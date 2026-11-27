@@ -1873,7 +1873,7 @@ void gObjSetDuelOption(int aIndex, int option);
 int GetMapMoveLevel(LPOBJ lpObj, int mapnumber, int max_over);
 void DbItemSetInByte(LPOBJ lpObj, struct SDHP_DBCHAR_INFORESULT* lpMsg, int ItemDbByte, bool* bAllItemExist);
 void gObjSetBP(int aIndex);
-int gObjSetCharacter(unsigned char* lpdata, int aIndex);
+int gObjSetCharacter(unsigned char* lpdata, int aIndex, bool hasSavedPosition);
 int gObjCanItemTouch(LPOBJ lpObj, int type);
 void gObjMagicTextSave(LPOBJ lpObj);
 void ItemIsBufExOption(unsigned char* buf, class CItem* lpItem);

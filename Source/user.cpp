@@ -3223,7 +3223,7 @@ void gObjSetBP(int aIndex)
 }
 
 
-BOOL gObjSetCharacter(LPBYTE lpdata, int aIndex)
+BOOL gObjSetCharacter(LPBYTE lpdata, int aIndex, bool hasSavedPosition)
 {
 	int itype;
 	int n;
@@ -3320,7 +3320,7 @@ BOOL gObjSetCharacter(LPBYTE lpdata, int aIndex)
 		MapC[lpObj->MapNumber].GetMapPos(lpObj->MapNumber, (short &)lpObj->X,(short &)lpObj->Y);
 	}
 
-	if ( lpObj->Level < 6 || DS_MAP_RANGE(lpObj->MapNumber) != FALSE )
+	if ( (lpObj->Level < 6 && !hasSavedPosition) || DS_MAP_RANGE(lpObj->MapNumber) != FALSE )
 	{
 		if ( lpObj->Class == CLASS_ELF )
 		{

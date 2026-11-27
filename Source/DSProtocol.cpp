@@ -86,10 +86,18 @@ Again2:
 
 		case 0x06:
 			{
-				if(ReadConfig.S6E2 == 0)
-					JGGetCharacterInfo((SDHP_DBCHAR_INFORESULT *)aRecv);
+				const int legacySize = ReadConfig.S6E2 == 0 ? sizeof(SDHP_DBCHAR_INFORESULT) : sizeof(SDHP_DBCHAR_INFORESULTS6E2);
+				// MySQL DataServer appends one byte after the entire legacy structure, including padding.
+				if ((aLen != legacySize && aLen != legacySize + 1) || (aLen == legacySize + 1 && aRecv[legacySize] > 1))
+				{
+					LogAdd("DataServer: invalid character load packet (size %d, expected %d or %d)", aLen, legacySize, legacySize + 1);
+					break;
+				}
+				const bool hasSavedPosition = aLen == legacySize + 1 && aRecv[legacySize] == 1;
+				if (ReadConfig.S6E2 == 0)
+					JGGetCharacterInfo((SDHP_DBCHAR_INFORESULT *)aRecv, hasSavedPosition);
 				else
-					JGGetCharacterInfoS6E2(( SDHP_DBCHAR_INFORESULTS6E2*)aRecv);
+					JGGetCharacterInfoS6E2((SDHP_DBCHAR_INFORESULTS6E2 *)aRecv, hasSavedPosition);
 			}break;
 
 		case 0x08:
@@ -1961,7 +1969,7 @@ struct PMSG_CHARMAPJOINRESULT
 	BYTE ExpandedVault;
 };
 
-void JGGetCharacterInfoS6E2( SDHP_DBCHAR_INFORESULTS6E2 * lpMsg)
+void JGGetCharacterInfoS6E2( SDHP_DBCHAR_INFORESULTS6E2 * lpMsg, bool hasSavedPosition)
 {
 	PMSG_CHARMAPJOINRESULT pjMsg;
 
@@ -2017,7 +2025,7 @@ void JGGetCharacterInfoS6E2( SDHP_DBCHAR_INFORESULTS6E2 * lpMsg)
 		}
 	}
 
-	if ( gObjSetCharacter( (UCHAR*)lpMsg, aIndex) == FALSE )
+	if ( gObjSetCharacter( (UCHAR*)lpMsg, aIndex, hasSavedPosition) == FALSE )
 	{
 		LogAddC(2, lMsg.Get(MSGGET(1, 172)), szName);
 		CloseClient(aIndex);
@@ -2268,7 +2276,7 @@ void JGGetCharacterInfoS6E2( SDHP_DBCHAR_INFORESULTS6E2 * lpMsg)
 }
 
 
-void JGGetCharacterInfo( SDHP_DBCHAR_INFORESULT * lpMsg)
+void JGGetCharacterInfo( SDHP_DBCHAR_INFORESULT * lpMsg, bool hasSavedPosition)
 {
 	PMSG_CHARMAPJOINRESULT pjMsg;
 
@@ -2325,7 +2333,7 @@ void JGGetCharacterInfo( SDHP_DBCHAR_INFORESULT * lpMsg)
 
 
 
-	if ( gObjSetCharacter( (UCHAR*)lpMsg, aIndex) == FALSE )
+	if ( gObjSetCharacter( (UCHAR*)lpMsg, aIndex, hasSavedPosition) == FALSE )
 	{
 		LogAddC(2, lMsg.Get(MSGGET(1, 172)), szName);
 		CloseClient(aIndex);
