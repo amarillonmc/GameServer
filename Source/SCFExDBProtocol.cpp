@@ -821,18 +821,19 @@ void GJSetPlayerMasterSkillInfo(SDHP_GETPLAYERMASTERSKILL_SAVE * lpMsg)
 
 	if (( lpObj->m_Index == aIndex) && (!strcmp(lpMsg->Name,lpObj->Name)))
 	{
+		if (lpObj->PlayerSkillTreeInfoReceived)
+			return;
 		for (int i=0;i<MAX_SKILLTREE;i++)
 		{
 			//memcpy(lpObj->CustomQuest, lpMsg->CustomQuest, 255);
 			lpObj->MasterCharacterInfo->Skill[i].Type = lpMsg->Skill[i].Type;
 			lpObj->MasterCharacterInfo->Skill[i].Level = lpMsg->Skill[i].Level;
 		}
-		if ( lpObj->Type == OBJ_USER && gObjIsNewClass(lpObj) == 1)
+		lpObj->PlayerSkillTreeInfoReceived = 1;
+		if (lpObj->PlayerExtraInfoReceived && lpObj->Type == OBJ_USER && gObjIsNewClass(lpObj))
 			Mastering2.GCMagicListMultiSend(lpObj->m_Index,true);
 
 		gObjCalCharacter(lpObj->m_Index);
-
-		lpObj->PlayerSkillTreeInfoReceived = 1;
 	}
 }
 
@@ -857,6 +858,8 @@ void DGGetPlayerExtraInfo(SDHP_GETPLAYEREXTRAINFO_SAVE * lpMsg)
 
 	if (( lpObj->m_Index == aIndex) && (!strcmp(lpMsg->Name,lpObj->Name)))
 	{
+		if (lpObj->PlayerExtraInfoReceived)
+			return;
 		lpObj->PlayerExtraInfoReceived = 1;
 
 		char sBuf[255]={0};
@@ -872,6 +875,8 @@ void DGGetPlayerExtraInfo(SDHP_GETPLAYEREXTRAINFO_SAVE * lpMsg)
 				GCServerMsgStringSend (sBuf,lpObj->m_Index,0x01 ) ;
 			}
 		}
+		if (lpObj->PlayerSkillTreeInfoReceived && lpObj->Type == OBJ_USER && gObjIsNewClass(lpObj))
+			Mastering2.GCMagicListMultiSend(aIndex, true);
 		lpObj->Resets = lpMsg->Resets;
 		lpObj->PCPoints = lpMsg->PCPoints;
 		

@@ -44,6 +44,7 @@ MapClass::MapClass()
 	SetRect(&this->gRegenRect[MAP_INDEX_SWAMP], 135, 105, 145, 115);
 	SetRect(&this->gRegenRect[MAP_INDEX_RAKLION], 220, 210, 223, 212);
 	SetRect(&this->gRegenRect[MAP_INDEX_VULCANUS], 110, 120, 125, 135);	
+	SetRect(&this->gRegenRect[MAP_INDEX_LORRENMARKET], 126, 142, 129, 148);
 	SetRect(&this->gRegenRect[MAP_INDEX_KARLUTAN1], 124, 123, 127, 125);
 	SetRect(&this->gRegenRect[MAP_INDEX_KARLUTAN2], 162, 16, 163, 17);
 	this->m_ItemCount=0;
@@ -191,7 +192,8 @@ void MapClass::GetMapPos(short Map, short& ox, short& oy)
 			Map = MAP_INDEX_SWAMP;
 		else if ( Map == MAP_INDEX_VULCANUS )
 			Map = MAP_INDEX_VULCANUS;
-		else if ( Map > MAP_INDEX_LOSTTOWER && Map != MAP_INDEX_ATLANS)
+		else if ( Map > MAP_INDEX_LOSTTOWER && Map != MAP_INDEX_ATLANS &&
+			Map != MAP_INDEX_LORRENMARKET && Map != MAP_INDEX_KARLUTAN1 && Map != MAP_INDEX_KARLUTAN2 )
 			Map = MAP_INDEX_LORENCIA;
 	}
 

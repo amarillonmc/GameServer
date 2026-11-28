@@ -11,6 +11,8 @@ struct MASTERSKILLS2_DATA
 	BYTE LevelReq;
 	BYTE LevelMax;
 	float Value;
+	float LevelValues[20];
+	bool HasLevelValues;
 	BYTE RequireClass[MAX_TYPE_PLAYER]; // 3E
 };
 
@@ -36,7 +38,7 @@ public:
 	void GetValuebyLevel(DWORD Skill,BYTE Level, float & Current, float & Next);
 	float GetValuebyLevel(int Skill, int Level);
 	bool CheckAddSkill(int PlayerID, DWORD Skill, int & SkillPosition);
-	bool CheckRanking(int aIndex, BYTE Ranking);
+	bool CheckRanking(int aIndex, BYTE Ranking, BYTE Category);
 	int GetSkillPosition(int Type);
 	int SkillCount;
 };

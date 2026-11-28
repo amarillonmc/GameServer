@@ -49,91 +49,14 @@ cMastering2 Mastering2;
 
 void cMastering2::GetValuebyLevel(DWORD Skill, BYTE Level, float & Current, float & Next)
 {
-	int SkillPos = this->GetSkillPosition(Skill);
-	Current = 0;
-	Next = 0;
-	if(SkillPos >= 0)
+	const int pos = this->GetSkillPosition(Skill);
+	Current = this->GetValuebyLevel((int)Skill, (int)Level);
+	Next = Current;
+	if (pos >= 0 && Level < this->Skill[pos].LevelMax)
 	{
-		if(Level == 1)
-			Current = this->Skill[SkillPos].Value;
-		else
-		{
-			if(this->Skill[SkillPos].Value != 1.0f)
-			{
-				if( Skill != 533)
-				{
-					float Val = this->Skill[SkillPos].Value + (this->Skill[SkillPos].Value * Level / ReadConfig.Master_Div1);
-					if(Val > ReadConfig.Master_ValueLimit)
-					{
-						Current = this->Skill[SkillPos].Value + (this->Skill[SkillPos].Value * Level / ReadConfig.Master_Div2);
-					}else
-						Current = Val;
-				}else
-				{
-					float Val = this->Skill[SkillPos].Value - (this->Skill[SkillPos].Value * Level / ReadConfig.Master_Div3);
-					if(Val >= 5)
-					{
-						Current = Val;
-					}else
-						Current = 5;
-				}
-			}
-			else
-				Current = this->Skill[SkillPos].Value + (this->Skill[SkillPos].Value * Level);
-		}
-
-		if(Level < this->Skill[SkillPos].LevelMax)
-		{
-			if(Level == 1)	
-			{
-				if(this->Skill[SkillPos].Value != 1.0f)	
-				{
-					if( Skill != 533)
-					{
-						float Val = this->Skill[SkillPos].Value + (this->Skill[SkillPos].Value * ((Level-1)+this->Skill[SkillPos].LevelReq) / ReadConfig.Master_Div1);
-						if(Val > ReadConfig.Master_ValueLimit)
-						{
-							Next = this->Skill[SkillPos].Value + (this->Skill[SkillPos].Value * ((Level-1)+this->Skill[SkillPos].LevelReq) / ReadConfig.Master_Div2);
-						}else
-							Next = Val;
-					}else
-					{
-						float Val = this->Skill[SkillPos].Value - (this->Skill[SkillPos].Value * ((Level-1)+this->Skill[SkillPos].LevelReq) / ReadConfig.Master_Div3);
-						if(Val >= 5)
-						{
-							Next = Val;
-						}else
-							Next = 5;
-					}
-				}
-				else
-					Next = this->Skill[SkillPos].Value + (this->Skill[SkillPos].Value * ((Level-1)+this->Skill[SkillPos].LevelReq));
-			}else				
-			{
-				if(this->Skill[SkillPos].Value != 1.0f)
-				{
-					if( Skill != 533)
-					{
-						float Val = this->Skill[SkillPos].Value + (this->Skill[SkillPos].Value * (Level+this->Skill[SkillPos].LevelReq) / ReadConfig.Master_Div1);
-						if(Val > ReadConfig.Master_ValueLimit)
-						{
-							Next = this->Skill[SkillPos].Value + (this->Skill[SkillPos].Value * (Level+this->Skill[SkillPos].LevelReq) / ReadConfig.Master_Div2);
-						}else
-							Next = Val;
-					}else
-					{
-						float Val = this->Skill[SkillPos].Value - (this->Skill[SkillPos].Value * (Level+this->Skill[SkillPos].LevelReq) / ReadConfig.Master_Div3);
-						if(Val >= 5)
-						{
-							Next = Val;
-						}else
-							Next = 5;
-					}
-				}else					
-					Next = this->Skill[SkillPos].Value + (this->Skill[SkillPos].Value * (Level+this->Skill[SkillPos].LevelReq));
-			}
-		}else
-			Next = Current;
+		int nextLevel = Level + this->Skill[pos].LevelReq;
+		if (nextLevel <= this->Skill[pos].LevelMax)
+			Next = this->GetValuebyLevel((int)Skill, nextLevel);
 	}
 }
 
@@ -142,8 +65,10 @@ float cMastering2::GetValuebyLevel(int Skill, int Level)
 {
 	int SkillPos = this->GetSkillPosition(Skill);
 
-	if(SkillPos >= 0)
+	if(SkillPos >= 0 && Level > 0)
 	{
+		if (this->Skill[SkillPos].HasLevelValues && Level <= 20)
+			return this->Skill[SkillPos].LevelValues[Level - 1];
 		if(Level == 1)
 			return this->Skill[SkillPos].Value;
 		else
@@ -172,6 +97,42 @@ float cMastering2::GetValuebyLevel(int Skill, int Level)
 	return 0;
 }
 
+// Old E3 tables also assigned the first attack-rate slot to the six-class skill.
+static void RestoreRageFighterAttackRate(LPOBJ player, cMastering2 &tree)
+{
+	if (player->Class != CLASS_RAGEFIGHTER)
+		return;
+
+	const int correct = tree.GetSkillPosition(599);
+	const int old = tree.GetSkillPosition(325);
+	int legacyIndex, currentIndex;
+	if (correct < 0 || tree.Skill[correct].RequireClass[CLASS_RAGEFIGHTER] != 37 ||
+		(old >= 0 && tree.Skill[old].RequireClass[CLASS_RAGEFIGHTER] != 0) ||
+		!tree.MagicExist(player->m_Index, 325, legacyIndex))
+		return;
+
+	MASTERSKILLS &legacy = player->MasterCharacterInfo->Skill[legacyIndex];
+	if (tree.MagicExist(player->m_Index, 599, currentIndex))
+	{
+		MASTERSKILLS &current = player->MasterCharacterInfo->Skill[currentIndex];
+		const int total = current.Level + legacy.Level;
+		const int cap = tree.Skill[correct].LevelMax;
+		current.Level = (BYTE)(total > cap ? cap : total);
+		if (total > cap)
+		{
+			player->MasterCharacterInfo->MasterPoints += total - cap;
+			player->PlayerExtraInfoModified = 1;
+			Mastering.InfoSend(player->m_Index);
+		}
+		legacy.Type = 0;
+		legacy.Level = 0;
+	}
+	else
+		legacy.Type = 599;
+
+	player->PlayerSkillTreeInfoModified = 1;
+}
+
 void cMastering2::GCMagicListMultiSend(int aIndex, bool SendMagicReplace) //, bool ReformuleValues)
 {	
 	if(OBJMAX_RANGE(aIndex) == 0)
@@ -187,41 +148,34 @@ void cMastering2::GCMagicListMultiSend(int aIndex, bool SendMagicReplace) //, bo
 	BYTE sendBuf[2048];
 	LPOBJ lpObj = &gObj[aIndex];
 	int skillcount = 0;
+	if (SendMagicReplace)
+		RestoreRageFighterAttackRate(lpObj, *this);
 
 	for(int n = 0; n < MAX_SKILLTREE; n++)
 	{
 		if(lpObj->MasterCharacterInfo->Skill[n].Type >= SKILL_SKILLTREE_START)
 		{
 			int Pos = this->GetSkillPosition(lpObj->MasterCharacterInfo->Skill[n].Type);
+			if (Pos < 0 || this->Skill[Pos].RequireClass[lpObj->Class] == 0)
+				continue;
+
 			pMsgSL.btPos = this->Skill[Pos].RequireClass[lpObj->Class];
-
-			if(Pos > -1)
+			MASTERSKILLS &learned = lpObj->MasterCharacterInfo->Skill[n];
+			if (learned.Level > this->Skill[Pos].LevelMax)
 			{
-				if (this->Skill[Pos].LevelMax < lpObj->MasterCharacterInfo->Skill[n].Level)
-				{
-					LogAddTD("[Master S6][Skill: %d][%s][%s] Level error detected: %d VS %d",
-						lpObj->MasterCharacterInfo->Skill[n].Type,
-						lpObj->AccountID, lpObj->Name,
-						lpObj->MasterCharacterInfo->Skill[n].Level, this->Skill[Pos].LevelMax
-					);
+				LogAddTD("[Master S6][Skill: %d][%s][%s] Restoring excess levels: %d/%d",
+					learned.Type, lpObj->AccountID, lpObj->Name, learned.Level, this->Skill[Pos].LevelMax);
+				lpObj->MasterCharacterInfo->MasterPoints += learned.Level - this->Skill[Pos].LevelMax;
+				learned.Level = this->Skill[Pos].LevelMax;
+				lpObj->PlayerExtraInfoModified = 1;
+				lpObj->PlayerSkillTreeInfoModified = 1;
+				Mastering.InfoSend(aIndex);
+			}
 
-					int diffLvl = 0;
-					diffLvl = lpObj->MasterCharacterInfo->Skill[n].Level - this->Skill[Pos].LevelMax;
-					lpObj->MasterCharacterInfo->MasterPoints += diffLvl;
-
-					lpObj->MasterCharacterInfo->Skill[n].Level = this->Skill[Pos].LevelMax;
-
-					Mastering.InfoSend(lpObj->m_Index);
-				}
-
-				if(lpObj->MasterCharacterInfo->Skill[n].Type >= 325)//Offensive
-				{
-					if(SendMagicReplace == true)
-					{
-						this->MagicReplace(aIndex,this->Skill[Pos].OriginalSkill,lpObj->MasterCharacterInfo->Skill[n].Type);
-						HaveOffensive = true;
-					}
-				}
+			if (SendMagicReplace && this->Skill[Pos].OriginalSkill > 0)
+			{
+				this->MagicReplace(aIndex, this->Skill[Pos].OriginalSkill, learned.Type);
+				HaveOffensive = true;
 			}
 
 			pMsgSL.btLevel = lpObj->MasterCharacterInfo->Skill[n].Level;
@@ -369,6 +323,26 @@ void cMastering2::Load(char * FilePath)
 		break;
 	}
 
+	// Optional section 1 contains the values for levels 1 through 20.
+	if (GetToken() == NUMBER && TokenNumber == 1)
+	{
+		while (GetToken() == NUMBER)
+		{
+			const int pos = this->GetSkillPosition((int)TokenNumber);
+			float values[20];
+			int level = 0;
+			for (; level < 20 && GetToken() == NUMBER; ++level)
+				values[level] = TokenNumber;
+			if (level != 20 || pos < 0)
+			{
+				LogAddTD("[SCF MasterSkillTreeData] Invalid level values in %s", FilePath);
+				break;
+			}
+			memcpy(this->Skill[pos].LevelValues, values, sizeof(values));
+			this->Skill[pos].HasLevelValues = true;
+		}
+	}
+
 	fclose(SMDFile);
 	LogAddTD("[SCF MasterSkillTreeData][Skills: %d] - %s file is Loaded",this->SkillCount,FilePath);
 }
@@ -503,7 +477,7 @@ void cMastering2::GCSkillAddRecv(PMSG_SKILLMASTERADD* lpMsg, int aIndex)
 	gObj[aIndex].m_IfState.type = 0;
 }
 
-bool cMastering2::CheckRanking(int aIndex, BYTE Ranking)
+bool cMastering2::CheckRanking(int aIndex, BYTE Ranking, BYTE Category)
 {
 	if(OBJMAX_RANGE(aIndex) == 0)
 	{
@@ -517,6 +491,8 @@ bool cMastering2::CheckRanking(int aIndex, BYTE Ranking)
 
 	for(int n = 0; n < this->SkillCount; n++)
 	{
+		if (Class == CLASS_RAGEFIGHTER && this->Skill[n].Category != Category)
+			continue;
 		if(this->Skill[n].Ranking == (Ranking-1) && this->Skill[n].RequireClass[Class] > 0)
 		{
 			int skillPosTmp = 0;
@@ -634,7 +610,10 @@ bool cMastering2::CheckAddSkill(int PlayerID, DWORD Skill, int & SkillPosition)
 		return false;
 	}
 
-	if(this->CheckRanking(PlayerID,this->Skill[skillPos].Ranking) == false)
+	if (!gObjIsNewClass(&gObj[PlayerID]) || !this->Skill[skillPos].RequireClass[gObj[PlayerID].Class])
+		return false;
+
+	if(this->CheckRanking(PlayerID,this->Skill[skillPos].Ranking,this->Skill[skillPos].Category) == false)
 	{
 		GCServerMsgStringSend ("Need more skill ranking!",PlayerID,0x01 ) ;
 		LogAddTD("[%s][%s] Need more skill ranking: %d/%d ",
@@ -659,7 +638,7 @@ bool cMastering2::CheckAddSkill(int PlayerID, DWORD Skill, int & SkillPosition)
 
 	if(this->MagicExist(PlayerID,Skill,ExistSkill) == 1)
 	{
-		if(gObj[PlayerID].MasterCharacterInfo->Skill[ExistSkill].Level < this->Skill[skillPos].LevelMax)
+		if(gObj[PlayerID].MasterCharacterInfo->Skill[ExistSkill].Level + this->Skill[skillPos].LevelReq <= this->Skill[skillPos].LevelMax)
 		{
 			return true;
 		}else
@@ -668,7 +647,7 @@ bool cMastering2::CheckAddSkill(int PlayerID, DWORD Skill, int & SkillPosition)
 			LogAddTD("[%s][%s] Your Level is too low: [%d] %d/%d ",
 				gObj[PlayerID].AccountID, gObj[PlayerID].Name, 
 				Skill, 
-				gObj[PlayerID].Magic[ExistSkill].m_Level, this->Skill[skillPos].LevelMax
+				gObj[PlayerID].MasterCharacterInfo->Skill[ExistSkill].Level, this->Skill[skillPos].LevelMax
 			);
 
 			return false;
@@ -687,6 +666,8 @@ bool cMastering2::CheckAddSkill(int PlayerID, DWORD Skill, int & SkillPosition)
 			if(this->Skill[skillPos].RequireSkill[0] >= SKILL_SKILLTREE_START)
 			{
 				Exist = this->MagicExist(PlayerID,this->Skill[skillPos].RequireSkill[0],SkillPos1);
+				if (Exist && gObj[PlayerID].Class == CLASS_RAGEFIGHTER)
+					Exist = gObj[PlayerID].MasterCharacterInfo->Skill[SkillPos1].Level >= 10;
 			}
 			else
 			{
@@ -701,6 +682,8 @@ bool cMastering2::CheckAddSkill(int PlayerID, DWORD Skill, int & SkillPosition)
 					if(this->Skill[skillPos].RequireSkill[1] >= SKILL_SKILLTREE_START)
 					{
 						Exist2 = this->MagicExist(PlayerID,this->Skill[skillPos].RequireSkill[1],SkillPos2);
+						if (Exist2 && gObj[PlayerID].Class == CLASS_RAGEFIGHTER)
+							Exist2 = gObj[PlayerID].MasterCharacterInfo->Skill[SkillPos2].Level >= 10;
 					}else
 					{
 						Exist2 = gObjMagicExist(&gObj[PlayerID],this->Skill[skillPos].RequireSkill[1],SkillPos2);
@@ -789,6 +772,9 @@ void cMastering2::AddSinglePassive(int aIndex, int Pos, int Exist)
 
 	if(gObj[aIndex].MasterCharacterInfo->Skill[Pos].Type >= SKILL_SKILLTREE_START)
 	{
+		const int definition = this->GetSkillPosition(gObj[aIndex].MasterCharacterInfo->Skill[Pos].Type);
+		if (definition < 0 || !this->Skill[definition].RequireClass[gObj[aIndex].Class])
+			return;
 		//gObj[aIndex].MasterCharacterInfo->IncMinSkillPower = 0;
 		//gObj[aIndex].MasterCharacterInfo->IncDefenseShield = 0;
 
@@ -1848,6 +1834,11 @@ void cMastering2::ApplyPassiveSkills(int aIndex)
 	}
 	if(gObj[aIndex].Class == CLASS_RAGEFIGHTER)
 	{
+		const int mastery = (int)gObj[aIndex].MasterCharacterInfo->IncPhysicalAttackPower;
+		gObj[aIndex].m_AttackDamageMinRight += mastery;
+		gObj[aIndex].m_AttackDamageMaxRight += mastery;
+		gObj[aIndex].m_AttackDamageMinLeft += mastery;
+		gObj[aIndex].m_AttackDamageMaxLeft += mastery;
 		CItem * Right = &gObj[aIndex].pInventory[0];
 		CItem * Left = &gObj[aIndex].pInventory[1];
 		if ( Left->IsItem() == TRUE )

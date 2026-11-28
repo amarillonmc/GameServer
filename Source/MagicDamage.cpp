@@ -148,14 +148,17 @@ void CMagicDamage::LogSkillList(char * filename)
 			Token = GetToken();
 			RequireClass[CLASS_DARKLORD] = TokenNumber;
 
-			Token = GetToken();
-			RequireClass[CLASS_SUMMONER] = TokenNumber;
-
-			if(ReadConfig.S6E1 == 1)
+			// Legacy files end each row at Summoner. Season 6 adds an RF column.
+			char classTail[1024];
+			int summoner = 0, fighter = 0;
+			if (!fgets(classTail, sizeof(classTail), SMDFile) ||
+				sscanf(classTail, "%d%d", &summoner, &fighter) < 1)
 			{
-				Token = GetToken();
-				RequireClass[CLASS_RAGEFIGHTER] = TokenNumber;
+				MsgBox("Missing class flags in %s (skill %d)", filename, number);
+				break;
 			}
+			RequireClass[CLASS_SUMMONER] = (BYTE)summoner;
+			RequireClass[CLASS_RAGEFIGHTER] = ReadConfig.S6E1 ? (BYTE)fighter : 0;
 
 			//if(number < SKILL_SKILLTREE_START)
 			//{

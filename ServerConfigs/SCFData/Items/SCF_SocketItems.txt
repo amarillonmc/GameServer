@@ -17,6 +17,7 @@
 
 	4	23	//Stinger Bow
 
+	5	20	//Eternal Wing Stick
 	5	30	//Deadly Staff
 	5	31	//Imperial Staff
 
@@ -25,6 +26,7 @@
 	6	19	//Frost Barrier
 	6	20	//Guardian Shield
 
+	7	44	//Eternal Wing Helm
 	7	45	//Titan Helm
 	7	46	//Brave Helm
 	7	49	//Seraphim Helm
@@ -33,6 +35,7 @@
 	7	52	//Hades Helm
 	7	53	//Queen Helm
 
+	8	44	//Eternal Wing Armor
 	8	45	//Titan Armor
 	8	46	//Brave Armor
 	8	47	//Destory Armor
@@ -43,6 +46,7 @@
 	8	52	//Hades Armor
 	8	53	//Queen Armor
 
+	9	44	//Eternal Wing Pants
 	9	45	//Titan Pants
 	9	46	//Brave Pants
 	9	47	//Destory Pants
@@ -53,6 +57,7 @@
 	9	52	//Hades Pants
 	9	53	//Queen Pants
 
+	10	44	//Eternal Wing Gloves
 	10	45	//Titan Gloves
 	10	46	//Brave Gloves
 	10	47	//Destory Gloves
@@ -63,6 +68,7 @@
 	10	52	//Hades Gloves
 	10	53	//Queen Gloves
 
+	11	44	//Eternal Wing Boots
 	11	45	//Titan Boots
 	11	46	//Brave Boots
 	11	47	//Destory Boots

@@ -44,3 +44,5 @@
 43	"Elbeland3"	"Elbeland3"	3000	10	269
 44	"Loren_Market"	"Loren_Market"	10000	1	333
 45	"Kanturu_ruin_island"	"Kanturu_ruin_island"	15000	160	334
+46	"Karutan1"	"Karutan1"	13000	170	335
+47	"Karutan2"	"Karutan2"	14000	170	344

@@ -17,7 +17,7 @@
 16	"Soul Barrier"				77	0	70	22	6	0	126	0	-1	1	0	0	0	0	0	0	1	0	0	0	0	0
 17	"Energy Ball"				2	3	1	0	6	0	100	0	-1	1	0	0	0	0	0	0	1	0	0	1	0	0
 18	"Defense"				0	0	30	0	0	0	100	0	-1	-1	0	0	0	0	0	0	0	1	0	1	1	0
-19	"Falling Slash"				0	0	9	0	3	0	100	0	-1	0	0	0	0	0	0	0	0	1	0	1	1	0
+19	"Falling Slash"				0	0	9	0	3	0	100	0	-1	0	0	0	0	0	0	0	0	1	0	1	1	0	1
 20	"Lunge"					0	0	9	0	2	0	100	0	-1	0	0	0	0	0	0	0	0	1	0	1	1	0
 21	"Uppercut"				0	0	8	0	2	0	100	0	-1	0	0	0	0	0	0	0	0	1	0	1	1	0
 22	"Cyclone"				0	0	9	0	2	0	100	0	-1	0	0	0	0	0	0	0	0	1	0	1	1	0
@@ -67,7 +67,7 @@
 72	"Cancel Magic"				0	0	90	70	0	0	0	0	-1	-1	1	0	8	1	0	0	0	0	0	0	1	0
 73	"Mana Rays"				0	85	130	7	6	0	0	0	-1	-1	0	75	0	0	0	0	0	0	0	1	0	0
 74	"Fire Blast"				0	150	30	10	6	0	0	0	-1	-1	0	75	0	0	0	0	0	0	0	0	1	0
-76	"Plasma Storm"				110	60	50	20	6	1500	0	0	-1	0	0	0	0	0	0	0	2	2	2	1	1	2
+76	"Plasma Storm"				110	60	50	20	6	1500	0	0	-1	0	0	0	0	0	0	0	2	2	2	1	1	2	1
 77	"Shadow Arrow"				220	0	50	10	6	200	0	0	-1	-1	0	0	0	0	0	0	0	0	1	0	0	0
 78	"Fire Scream"				102	130	45	10	6	0	32	70	-1	-1	0	0	0	0	0	0	0	0	0	0	1	0
 79	"unknown1"				0	0	0	0	2	0	1	255	1	1	0	0	0	0	0	0	0	0	0	0	1	0
@@ -353,8 +353,52 @@
 548	"Increase Lighting Shock Skill"		4	115	160	0	6	0	160	0	3	1	0	0	0	0	0	0	0	0	0	0	0	3
 549	"Increase Lighting Shock Skill"		5	120	170	0	6	0	160	0	3	1	0	0	0	0	0	0	0	0	0	0	0	3
 550	"Increase Drain Life Skill"		1	40	60	0	6	0	93	0	-1	-1	0	0	0	0	0	0	0	0	0	0	0	3
-551	"Increase Drain Life Skill"		2	45	70	0	6	0	93	0	-1	-1	0	0	0	0	0	0	0	0	0	0	0	3
-552	"Increase Drain Life Skill"		3	50	80	0	6	0	93	0	-1	-1	0	0	0	0	0	0	0	0	0	0	0	3
+551	"Killing Blow Strengthener"	0	22	10	0	2	0	0	0	4	-1	4	4	1	0	0	0	0	0	0	0	0	0	3
+552	"Beast Uppercut Strengthener"	0	22	10	0	2	0	0	0	3	-1	4	5	1	0	0	0	0	0	0	0	0	0	3
 553	"Increase Drain Life Skill"		4	55	90	0	6	0	93	0	-1	-1	0	0	0	0	0	0	0	0	0	0	0	3
-554	"Increase Drain Life Skill"		5	60	100	0	6	0	93	0	-1	-1	0	0	0	0	0	0	0	0	0	0	0	3
+554	"Killing Blow Mastery"	0	1	10	0	2	0	0	0	4	-1	4	39	2	0	0	0	0	0	0	0	0	0	3
+260	"Large Ring Blower"		0	0	9	0	2	0	0	0	4	-1	0	0	0	0	0	0	0	0	0	0	0	0	1
+261	"Upper Beast"			0	0	9	0	2	0	0	0	3	-1	0	0	0	0	0	0	0	0	0	0	0	0	1
+262	"Chain Drive"			150	0	15	20	4	700	0	0	0	-1	0	0	0	0	0	0	0	0	0	0	0	0	1
+263	"Dark Side"			180	0	70	0	4	0	0	0	5	-1	0	0	0	0	0	0	0	0	0	0	0	0	1
+264	"Dragon Lore"			150	0	50	30	3	700	0	0	4	-1	0	0	0	0	0	0	0	0	0	0	0	0	1
+265	"Dragon Slayer"			200	0	100	100	4	3000	0	0	5	-1	0	0	0	0	0	0	0	0	0	0	0	0	1
+266	"Red Armor Ignore"		120	0	50	10	3	0	80	0	-1	-1	0	0	0	0	0	0	0	0	0	0	0	0	1
+267	"Fitness"			80	0	50	10	7	0	35	0	-1	-1	0	0	0	0	0	0	0	0	0	0	0	0	1
+268	"Defense success rate increase"	50	0	50	10	7	0	30	0	-1	-1	0	0	0	0	0	0	0	0	0	0	0	0	1
+269	"Charge"			0	90	20	15	4	0	0	0	-1	-1	0	0	0	0	0	0	0	0	0	0	0	0	1
+270	"Phoenix G"			0	0	30	0	4	1200	0	0	4	-1	0	0	0	0	0	0	0	0	0	0	0	0	1
+555	"Beast Uppercut Mastery"	0	1	10	0	2	0	0	0	3	-1	4	40	2	0	0	0	0	0	0	0	0	0	3
+557	"Weapon Mastery"	0	22	0	0	0	0	0	0	-1	-1	3	0	0	0	0	0	0	0	0	0	0	0	3
+558	"Chain Drive Strengthener"	150	22	22	22	4	700	0	0	0	-1	4	6	1	0	0	0	0	0	0	0	0	0	3
+559	"Dark Side Strengthener"	180	22	84	0	4	0	0	0	5	-1	4	7	1	0	0	0	0	0	0	0	0	0	3
+560	"Dragon Roar Strengthener"	150	22	60	33	3	700	0	0	4	-1	4	8	1	0	0	0	0	0	0	0	0	0	3
+568	"Equipped Weapon Strengthener"	0	22	0	0	0	0	0	0	-1	-1	3	0	0	0	0	0	0	0	0	0	0	0	3
+569	"Def SuccessRate Increase PowUp"	50	22	55	11	7	0	30	0	-1	-1	4	12	1	0	0	0	0	0	0	0	0	0	3
+571	"Equipped Weapon Mastery"	0	1	0	0	0	0	0	0	-1	-1	3	0	0	0	0	0	0	0	0	0	0	0	3
+572	"DefSuccessRate Increase Mastery"	50	22	60	12	7	0	30	0	-1	-1	4	57	2	0	0	0	0	0	0	0	0	0	3
+573	"Stamina Increase Strengthener"	80	5	55	11	7	0	35	0	-1	-1	4	11	1	0	0	0	0	0	0	0	0	0	3
+578	"Durability Reduction (1)"	0	17	0	0	0	0	0	0	-1	-1	3	0	0	0	0	0	0	0	0	0	0	0	3
+579	"Increase PvP Defense Rate"	0	29	0	0	0	0	0	0	-1	-1	3	0	0	0	0	0	0	0	0	0	0	0	3
+580	"Increase Maximum SD"	0	33	0	0	0	0	0	0	-1	-1	3	0	0	0	0	0	0	0	0	0	0	0	3
+581	"Increase Mana Recovery Rate"	0	7	0	0	0	0	0	0	-1	-1	3	0	0	0	0	0	0	0	0	0	0	0	3
+582	"Increase Poison Resistance"	0	1	0	0	0	0	0	0	1	-1	3	0	0	0	0	0	0	0	0	0	0	0	3
+583	"Durability Reduction (2)"	0	17	0	0	0	0	0	0	-1	-1	3	0	0	0	0	0	0	0	0	0	0	0	3
+584	"Increase SD Recovery Rate"	0	1	0	0	0	0	0	0	-1	-1	3	0	0	0	0	0	0	0	0	0	0	0	3
+585	"Increase HP Recovery Rate"	0	1	0	0	0	0	0	0	-1	-1	3	0	0	0	0	0	0	0	0	0	0	0	3
+586	"Increase Lightning Resistance"	0	1	0	0	0	0	0	0	2	-1	3	0	0	0	0	0	0	0	0	0	0	0	3
+587	"Increases Defense"	0	35	0	0	0	0	0	0	-1	-1	3	0	0	0	0	0	0	0	0	0	0	0	3
+588	"Increases AG Recovery Rate"	0	1	0	0	0	0	0	0	-1	-1	3	0	0	0	0	0	0	0	0	0	0	0	3
+589	"Increase Ice Resistance"	0	1	0	0	0	0	0	0	0	-1	3	0	0	0	0	0	0	0	0	0	0	0	3
+590	"Durability Reduction(3)"	0	17	0	0	0	0	0	0	-1	-1	3	0	0	0	0	0	0	0	0	0	0	0	3
+591	"Increase Defense Success Rate"	0	1	0	0	0	0	0	0	-1	-1	3	0	0	0	0	0	0	0	0	0	0	0	3
+599	"Increase Attack Success Rate"	0	30	0	0	0	0	0	0	-1	-1	3	0	0	0	0	0	0	0	0	0	0	0	3
+600	"Increase Maximum HP"	0	34	0	0	0	0	0	0	-1	-1	3	0	0	0	0	0	0	0	0	0	0	0	3
+601	"Increase Maximum Mana"	0	34	0	0	0	0	0	0	-1	-1	3	0	0	0	0	0	0	0	0	0	0	0	3
+603	"Increase PvP Attack Rate"	0	31	0	0	0	0	0	0	-1	-1	3	0	0	0	0	0	0	0	0	0	0	0	3
+604	"Decrease Mana"	0	18	0	0	0	0	0	0	-1	-1	3	0	0	0	0	0	0	0	0	0	0	0	3
+605	"Recover SD from Monster Kills"	0	11	0	0	0	0	0	0	-1	-1	3	0	0	0	0	0	0	0	0	0	0	0	3
+606	"Recover HP from Monster Kills"	0	6	0	0	0	0	0	0	-1	-1	3	0	0	0	0	0	0	0	0	0	0	0	3
+607	"Increase Minimum Attack Power"	0	22	0	0	0	0	0	0	-1	-1	3	0	0	0	0	0	0	0	0	0	0	0	3
+608	"Recover Mana from Monster Kills"	0	6	0	0	0	0	0	0	-1	-1	3	0	0	0	0	0	0	0	0	0	0	0	3
 end

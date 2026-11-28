@@ -4902,7 +4902,7 @@ end
 245	79	0	118	109	3 // Wizard Izabel  => Loren Market
 231	79	0	124	145	3 // Thompson Kenel  => Loren Market
 246	79	0	125	153	3 // Weapons Merchant Zienna  => Loren Market
-230	79	0	124	149	3 // Wandering Merchant Alex  => Loren Market
+230	79	0	125	149	3 // Wandering Merchant Alex  => Loren Market
 250	79	0	131	106	3 // Wandering Merchant  => Loren Market
 248	79	0	95	137	1 // Wandering Merchant Martin  => Loren Market
 254	79	0	84	123	3 // Pasi the Mage  => Loren Market

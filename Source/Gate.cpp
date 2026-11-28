@@ -224,7 +224,7 @@ int CGate::GetGate(int mgt, short& x, short& y, BYTE& MapNumber, BYTE& dir, shor
 			ty = this->m_Sy[gt];	// If there is amistake while putting values in gate.txt
 		}
 
-		attr = MapC[MapNumber].GetAttr( tx, ty);
+		attr = MapC[this->m_MapNumber[gt]].GetAttr(tx, ty);
 
 		if ( (attr&4) != 4 && (attr&2) != 2 && (attr&8) != 8 )
 		{
