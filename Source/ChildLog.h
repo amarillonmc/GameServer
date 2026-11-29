@@ -1,3 +1,5 @@
+#include "LogWindowText.h"
+
 #define CHILD_LOG_TEXT_LENGTH	250
 #define CHILD_LOG_TEXT_LINE	25
 
@@ -25,13 +27,12 @@ private:
 	int gLogOutType;
 	CRITICAL_SECTION LogCritical;	// Critical Section For LOG
 
-	int m_cline;	// Current Line of Log
+	bool logFileIsUtf8;
 	FILE* logfp;	// FILE Variable for LOG
 	char m_szLogFileName[100];	// Log Name
 
-	char LogText[CHILD_LOG_TEXT_LINE][CHILD_LOG_TEXT_LENGTH];
-	short LogTextLength[CHILD_LOG_TEXT_LINE];
-	BYTE LogTextViewType[CHILD_LOG_TEXT_LINE];
+	typedef LogWindowBuffer<CHILD_LOG_TEXT_LINE, CHILD_LOG_TEXT_LENGTH> ChildLogWindow;
+	ChildLogWindow windowLines;
 
 	int LogMDay;
 	int LogMonth;

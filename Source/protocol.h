@@ -5,6 +5,8 @@
 #ifndef PROTOCOL_H
 #define PROTOCOL_H
 
+class LocalizedNotice;
+
 #if _MSC_VER > 1000
 #pragma once
 #endif // _MSC_VER > 1000
@@ -1954,6 +1956,7 @@ void vChatSend(LPOBJ lpObj, char* szChat, ...);
 void AllSendServerMsg(char* chatmsg);
 void DataSendAll(unsigned char* lpMsg, int iMsgSize);
 void ChatTargetSend(LPOBJ lpObj, char* szChat, int senduser);
+	void ChatTargetSend(LPOBJ lpObj, const LocalizedNotice& notice, int senduser);
 void PChatProc(PMSG_CHATDATA* lpChat, short aIndex);
 void CGChatRecv(PMSG_CHATDATA_NUMBER* lpMsg, int aIndex);
 void GCServerMsgSend(unsigned char msg, int aIndex);

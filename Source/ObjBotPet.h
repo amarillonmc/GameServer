@@ -71,8 +71,8 @@ private:
 	botStruct bot[MAX_BOTS];
 	BOOL BotTradeItemInventoryPutTest(int aIndex);
 	BOOL BotTradeitemInventoryPut(int aIndex);
-	int gObjMagicAdd(LPOBJ lpObj, BYTE Type, BYTE Index, BYTE Level, WORD & SkillNumber);
-	int gObjMagicAddCheck(LPOBJ lpObj, BYTE Type, BYTE Index, BYTE Level, WORD & SkillNumber);
+	int gObjMagicAdd(LPOBJ lpObj, BYTE Type, WORD Index, BYTE Level, WORD & SkillNumber);
+	int gObjMagicAddCheck(LPOBJ lpObj, BYTE Type, WORD Index, BYTE Level, WORD & SkillNumber);
 
 	int RelifeBot1;
 	int RelifeBot2;

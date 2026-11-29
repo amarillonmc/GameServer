@@ -3715,38 +3715,22 @@ void gObjMonsterDieGiveItem(LPOBJ lpObj, LPOBJ lpTargetObj)
 
 	if ( lpObj->Class == 295 )
 	{
-		char szBuff [512] = {0};
+		LocalizedNotice notice(0, MSGGET(12, 158));
 		if( gObjIsConnected(lpTargetObj->m_Index) )
 		{	
-			wsprintf(szBuff, lMsg.Get(MSGGET(12,157)), lpTargetObj->Name);
+			notice = LocalizedNotice(0, MSGGET(12, 157), lpTargetObj->Name);
 			LogAddTD("[CastleDeepEvent] [%s][%s] Boss Monster Killed (%d): %s",
 				lpTargetObj->AccountID, lpTargetObj->Name, lpObj->Class,lpObj->Name);
 			ErohimCastleZoneItemBoxOpen(lpTargetObj, lpTargetObj->MapNumber, lpTargetObj->X, lpTargetObj->Y);
 		}
 		else
 		{
-			wsprintf(szBuff, lMsg.Get(MSGGET(12,158)));
 			LogAddTD("[CastleDeepEvent] Boss Monster Killed (%d): %s",
 				lpObj->Class,lpObj->Name);	
 		}
 
 
-		PMSG_NOTICE pNotice;	
-		pNotice.type = 0;	// 3
-		pNotice.btCount = 0;	// 4
-		pNotice.wDelay = 0;	// 6	
-		pNotice.dwColor = 0;	// 8
-		pNotice.btSpeed = 0;	// C
-
-		TNotice::MakeNoticeMsg(&pNotice, 0, szBuff);
-			
-		for( int i = OBJ_STARTUSERINDEX; i < OBJMAX; i++ )
-		{
-			if( gObj[i].Connected == PLAYER_PLAYING && gObj[i].Type == OBJ_USER)
-			{
-				DataSend(i, (LPBYTE)&pNotice, pNotice.h.size);
-			}
-		}
+		notice.SendAll();
 		return;
 	}
 

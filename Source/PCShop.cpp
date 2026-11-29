@@ -263,12 +263,10 @@ void CPCShop::MonsterDie(LPOBJ lpObj, LPOBJ lmObj)
 		BYTE AddPoints = this->MonsterAddPoints[lmObj->Class];
 		if(AddPoints > 0)
 		{
-			char sBuf[255] = {0};
 
 			if (lpObj->PCPoints < PCPOINTS_MAX_VALUE)
 			{
-				wsprintf(sBuf, lMsg.Get(MSGGET(14, 56)),AddPoints);
-				GCServerMsgStringSend(sBuf, lpObj->m_Index, 1);
+				LocalizedNotice(1, MSGGET(14, 56), AddPoints).SendTo(lpObj->m_Index);
 
 				lpObj->PCPoints += AddPoints;
 				lpObj->PlayerExtraInfoModified = 1;

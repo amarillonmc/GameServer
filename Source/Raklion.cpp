@@ -79,7 +79,6 @@ int RaklionClass::PlayersCount()
 
 void RaklionClass__InsideTrigger(void * lpParam)
 {
-	char sBuf[1024] = {0};
 	int FiveMins=(1000 * (5*60));
 	Raklion.EnableWarp = 1;
 	Raklion.Stage = 0;
@@ -89,9 +88,8 @@ void RaklionClass__InsideTrigger(void * lpParam)
 
 	for(int i=5;i>0;i--)
 	{
-		wsprintf(sBuf, lMsg.Get(MSGGET(14, 32)), i);
 		LogAddTD("[Raklion Hatchery] Portal will close after %d minute(s).",i);
-		AllSendServerMsg(sBuf);
+		LocalizedNotice(0, MSGGET(14, 32), i).SendAll();
 		
 		Sleep(60000);
 	}
@@ -203,7 +201,6 @@ void RaklionClass::EventStart()
 
 void RaklionClass::MonsterDiePoint(LPOBJ lpObj, LPOBJ lmObj)
 {
-	char sBuf[1024] = {0};
 
 	if((Enabled == 1) && (Start == 1) && (MobLoad == 1))
 	{
@@ -219,14 +216,12 @@ void RaklionClass::MonsterDiePoint(LPOBJ lpObj, LPOBJ lmObj)
 
 					if((EggCount-EggKills>0) && (EggCount-EggKills<=5))
 					{
-						wsprintf(sBuf, lMsg.Get(MSGGET(14, 46)), lpObj->Name,(EggCount-EggKills));
-						GCServerMsgStringSendToMap(sBuf,MAP_INDEX_RAKLIONBOSS,1);
+						LocalizedNotice(1, MSGGET(14, 46), lpObj->Name, (EggCount-EggKills)).SendMap(MAP_INDEX_RAKLIONBOSS);
 
 						LogAddTD("[Raklion Hatchery][%s] Kill 1 Egg, %d Left!", lpObj->Name,(EggCount-EggKills));
 					} 
 					if (EggCount-EggKills<=0) {
-						wsprintf(sBuf, lMsg.Get(MSGGET(14, 48)), lpObj->Name);
-						GCServerMsgStringSendToMap(sBuf,MAP_INDEX_RAKLIONBOSS,0);
+						LocalizedNotice(0, MSGGET(14, 48), lpObj->Name).SendMap(MAP_INDEX_RAKLIONBOSS);
 
 						LogAddTD("[Raklion Hatchery][%s] Kill the last Egg!", lpObj->Name);
 					}
@@ -240,15 +235,13 @@ void RaklionClass::MonsterDiePoint(LPOBJ lpObj, LPOBJ lmObj)
 
 					if((BossCount-BossKills>0) && (BossCount-BossKills<=5))
 					{
-						wsprintf(sBuf, lMsg.Get(MSGGET(14, 47)), lpObj->Name,(BossCount-BossKills));
-						GCServerMsgStringSendToMap(sBuf,MAP_INDEX_RAKLIONBOSS,1);
+						LocalizedNotice(1, MSGGET(14, 47), lpObj->Name, (BossCount-BossKills)).SendMap(MAP_INDEX_RAKLIONBOSS);
 
 						LogAddTD("[Raklion Hatchery][%s] Kill 1 Selupan, %d Left!", lpObj->Name,(BossCount-BossKills));
 					}
 					if (BossCount-BossKills<=0) 
 					{
-						wsprintf(sBuf, lMsg.Get(MSGGET(14, 49)), lpObj->Name);
-						GCServerMsgStringSendToMap(sBuf,MAP_INDEX_RAKLIONBOSS,0);
+						LocalizedNotice(0, MSGGET(14, 49), lpObj->Name).SendMap(MAP_INDEX_RAKLIONBOSS);
 
 						LogAddTD("[Raklion Hatchery][%s] Kill the last Selupan!", lpObj->Name);
 					}

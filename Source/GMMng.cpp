@@ -1147,9 +1147,8 @@ int CGMMng::ManagementProc(LPOBJ lpObj, char* szCmd, int aIndex)
 
 								char szTemp[100];
 
-								wsprintf(szTemp, lMsg.Get(MSGGET(4, 129)), gObj[aIndex].lpGuild->Names[0] );
-								::GCServerMsgStringSendGuild(gObj[aIndex].lpGuild, szTemp, 1);
-								::GCServerMsgStringSendGuild(gObj[aIndex].lpGuild->lpTargetGuildNode, szTemp, 1);
+								LocalizedNotice(1, MSGGET(4, 129), gObj[aIndex].lpGuild->Names[0]).SendGuild(gObj[aIndex].lpGuild);
+								LocalizedNotice(1, MSGGET(4, 129), gObj[aIndex].lpGuild->Names[0]).SendGuild(gObj[aIndex].lpGuild->lpTargetGuildNode);
 							}
 						}
 					}
@@ -1601,9 +1600,7 @@ int CGMMng::ManagementProc(LPOBJ lpObj, char* szCmd, int aIndex)
 			{
 				if(lpObj->Level < ReadConfig.CmdPostLevel)
 				{
-					char levelmsg[100];
-					sprintf(levelmsg,lMsg.Get(MSGGET(14, 64)),ReadConfig.CmdPostLevel);
-					GCServerMsgStringSend(levelmsg,aIndex,1);
+					LocalizedNotice(1, MSGGET(14, 64), ReadConfig.CmdPostLevel).SendTo(aIndex);
 					return FALSE;
 				}
 				if(lpObj->Money < ReadConfig.CmdPostMoney)
@@ -1682,8 +1679,7 @@ int CGMMng::ManagementProc(LPOBJ lpObj, char* szCmd, int aIndex)
 					}
 					GCPkLevelSend(lpTargetObj->m_Index, 3);
 					char Msg[100] = {0};
-					strcpy(Msg,lMsg.Get(MSGGET(14, 65)));
-					GCServerMsgStringSend(Msg,lpTargetObj->m_Index,1);
+					LocalizedNotice(1, MSGGET(14, 65)).SendTo(lpTargetObj->m_Index);
 
 					wsprintf(sbuf,"[GMSystem][%s][%s] GM:[%s][%s] / Target:[%s][%s]",
 						"PK Clear", lpObj->Ip_addr, 
@@ -1700,8 +1696,7 @@ int CGMMng::ManagementProc(LPOBJ lpObj, char* szCmd, int aIndex)
 					if(lpObj->m_PK_Level <= 3) 
 					{
 						char Msg[100] = {0};
-						strcpy(Msg,lMsg.Get(MSGGET(14, 66)));
-						GCServerMsgStringSend(Msg,aIndex,1);
+						LocalizedNotice(1, MSGGET(14, 66)).SendTo(aIndex);
 						return TRUE;
 					}
 					else if(lpObj->Money < Money)
@@ -1748,15 +1743,13 @@ int CGMMng::ManagementProc(LPOBJ lpObj, char* szCmd, int aIndex)
 				if(Pontos > ReadConfig.CmdAddMaxNumber)
 				{
 					char sbuff[1024]={0};
-					wsprintf(sbuff,lMsg.Get(MSGGET(14, 77)),ReadConfig.CmdAddMaxNumber);
-					GCServerMsgStringSend(sbuff,lpObj->m_Index,1);
+					LocalizedNotice(1, MSGGET(14, 77), ReadConfig.CmdAddMaxNumber).SendTo(lpObj->m_Index);
 					return FALSE;
 				}
 				if((Pontos + lpObj->Strength) > ReadConfig.MaxPoints[lpObj->Class][0])
 				{
 					char sbuff[1024]={0};
-					wsprintf(sbuff,lMsg.Get(MSGGET(14, 78)),ReadConfig.CmdAddMaxNumber);
-					GCServerMsgStringSend(sbuff,lpObj->m_Index,1);
+					LocalizedNotice(1, MSGGET(14, 78)).SendTo(lpObj->m_Index);
 					return FALSE;
 				}
 
@@ -1765,8 +1758,7 @@ int CGMMng::ManagementProc(LPOBJ lpObj, char* szCmd, int aIndex)
 				lpObj->LevelUpPoint -= Pontos;
 				lpObj->Strength += Pontos;
 				char Msg[100];
-				sprintf(Msg, lMsg.Get(MSGGET(14, 71)), Pontos);
-				GCServerMsgStringSend(Msg,lpObj->m_Index,1);
+				LocalizedNotice(1, MSGGET(14, 71), Pontos).SendTo(lpObj->m_Index);
 				GCServerMsgStringSend(lMsg.Get(MSGGET(14, 70)),lpObj->m_Index,1);
 
 				return TRUE;
@@ -1798,15 +1790,13 @@ int CGMMng::ManagementProc(LPOBJ lpObj, char* szCmd, int aIndex)
 				if(Pontos > ReadConfig.CmdAddMaxNumber)
 				{
 					char sbuff[1024]={0};
-					wsprintf(sbuff,lMsg.Get(MSGGET(14, 77)),ReadConfig.CmdAddMaxNumber);
-					GCServerMsgStringSend(sbuff,lpObj->m_Index,1);
+					LocalizedNotice(1, MSGGET(14, 77), ReadConfig.CmdAddMaxNumber).SendTo(lpObj->m_Index);
 					return FALSE;
 				}
 				if((Pontos + lpObj->Dexterity) > ReadConfig.MaxPoints[lpObj->Class][1])
 				{
 					char sbuff[1024]={0};
-					wsprintf(sbuff,lMsg.Get(MSGGET(14, 78)),ReadConfig.CmdAddMaxNumber);
-					GCServerMsgStringSend(sbuff,lpObj->m_Index,1);
+					LocalizedNotice(1, MSGGET(14, 78)).SendTo(lpObj->m_Index);
 					return FALSE;
 				}
 				lpObj->Money -= ReadConfig.CmdAddMoney;
@@ -1814,8 +1804,7 @@ int CGMMng::ManagementProc(LPOBJ lpObj, char* szCmd, int aIndex)
 				lpObj->LevelUpPoint -= Pontos;
 				lpObj->Dexterity += Pontos;
 				char Msg[100];
-				sprintf(Msg, lMsg.Get(MSGGET(14, 72)), Pontos);
-				GCServerMsgStringSend(Msg,lpObj->m_Index,1);
+				LocalizedNotice(1, MSGGET(14, 72), Pontos).SendTo(lpObj->m_Index);
 				GCServerMsgStringSend(lMsg.Get(MSGGET(14, 70)),lpObj->m_Index,1);
 				return TRUE;
 			}
@@ -1846,15 +1835,13 @@ int CGMMng::ManagementProc(LPOBJ lpObj, char* szCmd, int aIndex)
 				if(Pontos > ReadConfig.CmdAddMaxNumber)
 				{
 					char sbuff[1024]={0};
-					wsprintf(sbuff,lMsg.Get(MSGGET(14, 77)),ReadConfig.CmdAddMaxNumber);
-					GCServerMsgStringSend(sbuff,lpObj->m_Index,1);
+					LocalizedNotice(1, MSGGET(14, 77), ReadConfig.CmdAddMaxNumber).SendTo(lpObj->m_Index);
 					return FALSE;
 				}
 				if((Pontos + lpObj->Vitality) > ReadConfig.MaxPoints[lpObj->Class][2])
 				{
 					char sbuff[1024]={0};
-					wsprintf(sbuff,lMsg.Get(MSGGET(14, 78)),ReadConfig.CmdAddMaxNumber);
-					GCServerMsgStringSend(sbuff,lpObj->m_Index,1);
+					LocalizedNotice(1, MSGGET(14, 78)).SendTo(lpObj->m_Index);
 					return FALSE;
 				}
 				lpObj->Money -= ReadConfig.CmdAddMoney;
@@ -1862,8 +1849,7 @@ int CGMMng::ManagementProc(LPOBJ lpObj, char* szCmd, int aIndex)
 				lpObj->LevelUpPoint -= Pontos;
 				lpObj->Vitality += Pontos;
 				char Msg[100];
-				sprintf(Msg, lMsg.Get(MSGGET(14, 73)), Pontos);
-				GCServerMsgStringSend(Msg,lpObj->m_Index,1);
+				LocalizedNotice(1, MSGGET(14, 73), Pontos).SendTo(lpObj->m_Index);
 				GCServerMsgStringSend(lMsg.Get(MSGGET(14, 70)),lpObj->m_Index,1);
 				return TRUE;
 			}
@@ -1894,15 +1880,13 @@ int CGMMng::ManagementProc(LPOBJ lpObj, char* szCmd, int aIndex)
 				if(Pontos > ReadConfig.CmdAddMaxNumber)
 				{
 					char sbuff[1024]={0};
-					wsprintf(sbuff,lMsg.Get(MSGGET(14, 77)),ReadConfig.CmdAddMaxNumber);
-					GCServerMsgStringSend(sbuff,lpObj->m_Index,1);
+					LocalizedNotice(1, MSGGET(14, 77), ReadConfig.CmdAddMaxNumber).SendTo(lpObj->m_Index);
 					return FALSE;
 				}
 				if((Pontos + lpObj->Energy) > ReadConfig.MaxPoints[lpObj->Class][3])
 				{
 					char sbuff[1024]={0};
-					wsprintf(sbuff,lMsg.Get(MSGGET(14, 78)),ReadConfig.CmdAddMaxNumber);
-					GCServerMsgStringSend(sbuff,lpObj->m_Index,1);
+					LocalizedNotice(1, MSGGET(14, 78)).SendTo(lpObj->m_Index);
 					return FALSE;
 				}
 				lpObj->Money -= ReadConfig.CmdAddMoney;
@@ -1910,8 +1894,7 @@ int CGMMng::ManagementProc(LPOBJ lpObj, char* szCmd, int aIndex)
 				lpObj->LevelUpPoint -= Pontos;
 				lpObj->Energy += Pontos;
 				char Msg[100];
-				sprintf(Msg, lMsg.Get(MSGGET(14, 74)), Pontos);
-				GCServerMsgStringSend(Msg,lpObj->m_Index,1);
+				LocalizedNotice(1, MSGGET(14, 74), Pontos).SendTo(lpObj->m_Index);
 				GCServerMsgStringSend(lMsg.Get(MSGGET(14, 70)),lpObj->m_Index,1);
 				return TRUE;
 			}
@@ -1948,15 +1931,13 @@ int CGMMng::ManagementProc(LPOBJ lpObj, char* szCmd, int aIndex)
 				if(Pontos > ReadConfig.CmdAddMaxNumber)
 				{
 					char sbuff[1024]={0};
-					wsprintf(sbuff,lMsg.Get(MSGGET(14, 77)),ReadConfig.CmdAddMaxNumber);
-					GCServerMsgStringSend(sbuff,lpObj->m_Index,1);
+					LocalizedNotice(1, MSGGET(14, 77), ReadConfig.CmdAddMaxNumber).SendTo(lpObj->m_Index);
 					return FALSE;
 				}
 				if((Pontos + lpObj->Leadership) > ReadConfig.MaxPoints[lpObj->Class][4])
 				{
 					char sbuff[1024]={0};
-					wsprintf(sbuff,lMsg.Get(MSGGET(14, 78)),ReadConfig.CmdAddMaxNumber);
-					GCServerMsgStringSend(sbuff,lpObj->m_Index,1);
+					LocalizedNotice(1, MSGGET(14, 78)).SendTo(lpObj->m_Index);
 					return FALSE;
 				}
 				lpObj->Money -= ReadConfig.CmdAddMoney;
@@ -1964,8 +1945,7 @@ int CGMMng::ManagementProc(LPOBJ lpObj, char* szCmd, int aIndex)
 				lpObj->LevelUpPoint -= Pontos;
 				lpObj->Leadership += Pontos;
 				char Msg[100];
-				sprintf(Msg, lMsg.Get(MSGGET(14, 75)), Pontos);
-				GCServerMsgStringSend(Msg,lpObj->m_Index,1);
+				LocalizedNotice(1, MSGGET(14, 75), Pontos).SendTo(lpObj->m_Index);
 				GCServerMsgStringSend(lMsg.Get(MSGGET(14, 70)),lpObj->m_Index,1);
 				return TRUE;
 			}
@@ -2967,8 +2947,7 @@ int CGMMng::ManagementProc(LPOBJ lpObj, char* szCmd, int aIndex)
 						lpObj->WarehouseExNum = num;
 
 						char sBuf[1024]={0};
-						wsprintf(sBuf, lMsg.Get(MSGGET(14, 117)),lpObj->WarehouseExNum);
-						GCServerMsgStringSend (sBuf,lpObj->m_Index,0x01 ) ;
+						LocalizedNotice(0x01, MSGGET(14, 117), lpObj->WarehouseExNum).SendTo(lpObj->m_Index);
 						return 1;
 					}else
 					{
@@ -2998,8 +2977,7 @@ int CGMMng::ManagementProc(LPOBJ lpObj, char* szCmd, int aIndex)
 
 					if(count + lpObj->WarehouseVipCount > ReadConfig.WareExLimit)
 					{
-						wsprintf(sBuf, lMsg.Get(MSGGET(14, 121)),ReadConfig.WareExLimit,lpObj->WarehouseVipCount,count);
-						GCServerMsgStringSend (sBuf,lpObj->m_Index,0x01 ) ;
+						LocalizedNotice(0x01, MSGGET(14, 121), ReadConfig.WareExLimit, lpObj->WarehouseVipCount, count).SendTo(lpObj->m_Index);
 						return 0;
 					}
 
@@ -3010,13 +2988,11 @@ int CGMMng::ManagementProc(LPOBJ lpObj, char* szCmd, int aIndex)
 						lpObj->WarehouseVipCount += count;
 						lpObj->AccountExtraInfoModified = 1;
 
-						wsprintf(sBuf, lMsg.Get(MSGGET(14, 122)),count,lpObj->WarehouseVipCount+1);
-						GCServerMsgStringSend (sBuf,lpObj->m_Index,0x01 ) ;
+						LocalizedNotice(0x01, MSGGET(14, 122), count, lpObj->WarehouseVipCount+1).SendTo(lpObj->m_Index);
 						return 1;
 					}else
 					{
-						wsprintf(sBuf, lMsg.Get(MSGGET(14, 123)),value,count);
-						GCServerMsgStringSend (sBuf,lpObj->m_Index,0x01 ) ;
+						LocalizedNotice(0x01, MSGGET(14, 123), value, count).SendTo(lpObj->m_Index);
 						return 0;
 					}
 				}

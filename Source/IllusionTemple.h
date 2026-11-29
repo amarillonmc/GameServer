@@ -2,6 +2,8 @@
 
 #define MAX_ILLUSION_TEMPLE_LEVEL		6
 
+class LocalizedNotice;
+
 #define ILLUSIONTEMPLE_TEAM_ORANGE		1
 #define ILLUSIONTEMPLE_TEAM_BLUE		2
 
@@ -197,6 +199,7 @@ public:
 	void DataSendRoom(BYTE Level, LPBYTE pMsg, int size);
 	void DataSendTeamRoom(BYTE Level, BYTE Team, LPBYTE pMsg, int size);
 	void GCServerMsgStringSendToRoom(BYTE Level, LPSTR szMsg, BYTE type);
+	void GCServerMsgStringSendToRoom(BYTE Level, const LocalizedNotice& notice);
 	void GCServerMsgStringSendToNoIllusion(LPSTR  szMsg, BYTE type);
 	void Warp_WaitRoom(LPOBJ lpObj, BYTE Level);
 	void Player_Check(BYTE Level);

@@ -3,6 +3,8 @@
 //////////////////////////////////////////////////////////////////////
 
 #include "stdafx.h"
+#include "NoticeRelay.h"
+#include "MuMsg.h"
 #include "CrywolfUtil.h"
 #include "DSProtocol.h"
 #include "MapServerManager.h"
@@ -33,8 +35,20 @@ void CCrywolfUtil::SendMapServerGroupMsg(LPSTR lpszMsg, ...)
 	if ( !lpszMsg )
 		return;
 
-	char szBuffer[512] = "";
-	va_list	pArguments;
+	int id = lMsg.IndexOf(lpszMsg);
+    if (id >= 0) {
+        int value = 0;
+        if (id >= MSGGET(12, 236) && id <= MSGGET(12, 239)) {
+            va_list args;
+            va_start(args, lpszMsg);
+            value = va_arg(args, int);
+            va_end(args);
+        }
+        SendMapCatalogNotice(g_MapServerManager.GetMapSvrGroup(), NoticeRelay(id, value));
+        return;
+    }
+    char szBuffer[512] = "";
+    va_list pArguments;
 
 	va_start(pArguments, lpszMsg);
 	vsprintf(szBuffer, lpszMsg, pArguments);
@@ -60,38 +74,28 @@ void CCrywolfUtil::SendAllUserAnyData(LPBYTE lpMsg, int iSize)
 
 
 
-void CCrywolfUtil::SendAllUserAnyMsg(int iType, LPSTR lpszMsg, ...)
+namespace {
+void sendCrywolfNotice(int type, bool mapOnly, const char *format, va_list args)
 {
-	if ( !lpszMsg )
+	if (!format || (type != 1 && type != 2))
 		return;
 
-	char szBuffer[512] = "";
-	va_list	pArguments;
+	LocalizedNotice notice = LocalizedNotice::FormatV(type == 1 ? 10 : 0, format, args);
+	if (type == 1)
+		notice.SetStyle(1, 0, _ARGB(255, 255, 200, 80), 20);
+	if (mapOnly)
+		notice.SendMap(MAP_INDEX_CRYWOLF_FIRSTZONE);
+	else
+		notice.SendAll();
+}
+}
 
-	va_start(pArguments, lpszMsg);
-	vsprintf(szBuffer, lpszMsg, pArguments);
-	va_end(pArguments);
-
-	PMSG_NOTICE pNotice;
-	pNotice.type = 0;	// 3
-	pNotice.btCount = 0;	// 4
-	pNotice.wDelay = 0;	// 6	
-	pNotice.dwColor = 0;	// 8
-	pNotice.btSpeed = 0;	// C
-
-	switch ( iType )
-	{
-		case 1:
-			TNotice::MakeNoticeMsg(&pNotice, 0, szBuffer);
-			TNotice::SetNoticeProperty(&pNotice, 10, _ARGB(255, 255, 200, 80), 1, 0, 20);
-			TNotice::SendNoticeToAllUser(&pNotice);
-			break;
-
-		case 2:
-			TNotice::MakeNoticeMsg(&pNotice, 0, szBuffer);
-			TNotice::SendNoticeToAllUser(&pNotice);
-			break;
-	}
+void CCrywolfUtil::SendAllUserAnyMsg(int iType, LPSTR lpszMsg, ...)
+{
+	va_list args;
+	va_start(args, lpszMsg);
+	sendCrywolfNotice(iType, false, lpszMsg, args);
+	va_end(args);
 }
 
 
@@ -117,49 +121,10 @@ void CCrywolfUtil::SendCrywolfUserAnyData(LPBYTE lpMsg, int iSize)
 
 void CCrywolfUtil::SendCrywolfUserAnyMsg(int iType, LPSTR lpszMsg, ...)
 {
-	if ( !lpszMsg )
-		return;
-
-	char szBuffer[512] = "";
-	va_list	pArguments;
-
-	va_start(pArguments, lpszMsg);
-	vsprintf(szBuffer, lpszMsg, pArguments);
-	va_end(pArguments);
-
-	PMSG_NOTICE pNotice;
-	pNotice.type = 0;	// 3
-	pNotice.btCount = 0;	// 4
-	pNotice.wDelay = 0;	// 6	
-	pNotice.dwColor = 0;	// 8
-	pNotice.btSpeed = 0;	// C
-
-	switch ( iType )
-	{
-		case 1:
-			TNotice::MakeNoticeMsg(&pNotice, 0, szBuffer);
-			TNotice::SetNoticeProperty(&pNotice, 10, _ARGB(255, 255, 200, 80), 1, 0, 20);
-			break;
-
-		case 2:
-			TNotice::MakeNoticeMsg(&pNotice, 0, szBuffer);
-			break;
-	}
-
-	for ( int i=OBJ_STARTUSERINDEX;i<OBJMAX;i++)
-	{
-		if ( gObj[i].Connected == PLAYER_PLAYING )
-		{
-			if ( gObj[i].Type == OBJ_USER )
-			{
-				if ( gObj[i].MapNumber == MAP_INDEX_CRYWOLF_FIRSTZONE )
-				{
-					DataSend(i, (LPBYTE)&pNotice, pNotice.h.size);
-				}
-			}
-		}
-	}
-
+	va_list args;
+	va_start(args, lpszMsg);
+	sendCrywolfNotice(iType, true, lpszMsg, args);
+	va_end(args);
 }
 
 #endif

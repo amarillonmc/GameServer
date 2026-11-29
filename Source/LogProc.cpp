@@ -7,20 +7,21 @@
 //	GS-N	1.00.18	JPN	0x004A37F0	-	Completed
 
 #include "stdafx.h"
+#include "ServerLogFile.h"
 #include "logproc.h"
+#include "LogWindowText.h"
 #include "logtofile.h"
 #include "GameMain.h"
 #include "GameServer.h"
 
 
 
-int m_cline;	// Current Line of Log
+static bool logFileIsUtf8;
 static FILE* logfp;	// FILE Variable for LOG
 static char m_szLogFileName[100];	// Log Name
 
-char LogText[LOG_TEXT_LINE][LOG_TEXT_LENGTH];
-short LogTextLength[LOG_TEXT_LINE];
-BYTE LogTextViewType[LOG_TEXT_LINE];
+typedef LogWindowBuffer<LOG_TEXT_LINE, LOG_TEXT_LENGTH> MainLogWindow;
+static MainLogWindow mainLogWindow;
 
 // Functions Pointers to Log Variables
 void (*LogAdd)(char* szLog,...);
@@ -103,7 +104,6 @@ void LogInit(int logprint)
 {
 	__try
 	{
-		int n;
 		InitializeCriticalSection(&LogCritical);
 
 		// Create yes no Log
@@ -118,12 +118,7 @@ void LogInit(int logprint)
 			LogTextPaint=LogTextPaintProc;
 			LogAddL=LogAddLocalFunc;
 
-			for (n=0;n<LOG_TEXT_LINE;n++)
-			{
-				memset(&LogText[n],0, sizeof(LogText[0]));
-				LogTextLength[n]=0;
-				LogTextViewType[n]=0;
-			}
+			mainLogWindow.Clear(LogCritical);
 			if (gLogOutType==0)
 			{
 				return;
@@ -178,7 +173,7 @@ void LogDataSet()
 			logfp=0;
 		}
 
-		logfp=fopen(szTemp,"a+t");
+		logfp=OpenServerLog(szTemp, logFileIsUtf8);
 		if (logfp==0)
 		{
 			LogAdd("Log file create error");
@@ -243,12 +238,17 @@ int LogDateChange()
 		EnterCriticalSection(&LogCritical);
 		EntCrit = true;
 		
-		if (logfp!=0)
+		bool nextUtf8 = false;
+		FILE* next = OpenServerLog(szTemp, nextUtf8);
+		if (!next)
 		{
-			fclose(logfp);
-			logfp=0;
+			LogMDay = 0; // Retry the next check; keep writing to the previous file.
+			LeaveCriticalSection(&LogCritical);
+			return 0;
 		}
-		logfp=fopen(szTemp, "a+t");
+		if (logfp) fclose(logfp);
+		logfp = next;
+		logFileIsUtf8 = nextUtf8;
 		strcpy(m_szLogFileName, szTemp);
 		LeaveCriticalSection(&LogCritical);
 		EntCrit = false;
@@ -275,18 +275,7 @@ void LogTextAdd(BYTE type, char* msg, int len)
 {
 	__try
 	{
-		if( len > LOG_TEXT_LENGTH-1 ) len = LOG_TEXT_LENGTH-1;
-
-		m_cline++;
-		if( m_cline > LOG_TEXT_LINE-1) m_cline = 0;
-
-		LogText[m_cline][0]			= '\0';
-		
-		memcpy(LogText[m_cline], msg, len);
-
-		LogText[m_cline][len]		= LogText[m_cline][len+1] = '\0';
-		LogTextLength[m_cline  ]	= len;
-		LogTextViewType[m_cline]	= type;	
+		mainLogWindow.Add(LogCritical, type, msg, len);
 	}__except( EXCEPTION_ACCESS_VIOLATION == GetExceptionCode() )
 	{
 	}
@@ -336,7 +325,7 @@ void LogAddFunc(char* szLog, ...)
 		{
 			EnterCriticalSection(&LogCritical);
 			EntCrit = true;
-			fprintf(logfp, "%s\n", szBuffer);
+			WriteServerLogLine(logfp, logFileIsUtf8, szBuffer);
 			LeaveCriticalSection(&LogCritical);
 			EntCrit = false;
 		}
@@ -385,7 +374,7 @@ void LogAddTimeColorDateFunc(BYTE Color, char* szLog, ...)
 			{
 				EnterCriticalSection(&LogCritical);
 				EntCrit = true;
-				fprintf(logfp, "%s\n", &tmpbuf);
+				WriteServerLogLine(logfp, logFileIsUtf8, tmpbuf);
 				LeaveCriticalSection(&LogCritical);
 				EntCrit = false;
 			}
@@ -419,7 +408,7 @@ void LogAddFuncColor(BYTE Color, char* szLog, ...)
 		{
 			EnterCriticalSection(&LogCritical);
 			EntCrit = true;
-			fprintf(logfp, "%s\n", szBuffer);
+			WriteServerLogLine(logfp, logFileIsUtf8, szBuffer);
 			LeaveCriticalSection(&LogCritical);
 			EntCrit = false;
 		}
@@ -453,7 +442,8 @@ void LogAddLocalFunc(char* szLog, ...)
 		else
 		{
 			EnterCriticalSection(&LogCritical);
-			fprintf(logfp, "[LOCAL] %s\n", szBuffer);
+			if (logfp) fputs("[LOCAL] ", logfp);
+			WriteServerLogLine(logfp, logFileIsUtf8, szBuffer);
 			LeaveCriticalSection(&LogCritical);
 		}
 
@@ -508,7 +498,7 @@ void LogAddTimeDateFunc(char* szLog, ...)
 			{
 				EnterCriticalSection(&LogCritical);
 				EntCrit = true;
-				fprintf(logfp, "%s\n", &tmpbuf);
+				WriteServerLogLine(logfp, logFileIsUtf8, tmpbuf);
 				LeaveCriticalSection(&LogCritical);
 				EntCrit = false;
 			}
@@ -608,7 +598,11 @@ void LogAddStrHexFunc(char* sT,char* str,char* data, int len)
 				EnterCriticalSection(&LogCritical);
 				EntCrit = true;
 				fprintf(logfp, "%.08s", asctime(today)+11);
-				fprintf(logfp, "[%s][%s][%d] : (", sT,str,len);
+				fputc('[', logfp);
+				WriteServerLogText(logfp, logFileIsUtf8, sT);
+				fputs("][", logfp);
+				WriteServerLogText(logfp, logFileIsUtf8, str);
+				fprintf(logfp, "][%d] : (", len);
 
 				for (n=0; n<len; n++ )
 				{
@@ -631,13 +625,7 @@ void LogTextClear()
 {
 	__try
 	{
-		int n;
-		for ( n=0; n<LOG_TEXT_LINE; n++)
-		{
-			memset(&LogText[n], 0, LOG_TEXT_LENGTH);
-			LogTextLength[n]=0;	// WORD
-			LogTextViewType[n]=0;	// BYTE
-		}
+		mainLogWindow.Clear(LogCritical);
 	}__except( EXCEPTION_ACCESS_VIOLATION == GetExceptionCode() )
 	{
 	}
@@ -654,19 +642,18 @@ void LogTextPaintProc(HWND hWnd)
 {
 	__try
 	{
-		HDC hdc;
-		int total;
-		int n;
-		
-		
-		hdc=GetDC(hWnd);
-		total= LOG_TEXT_LINE;
-
-		n=m_cline;
+		HDC hdc = GetDC(hWnd);
+		if (!hdc)
+			return;
+		HFONT font = CreateLogWindowFont();
+		HGDIOBJ oldFont = font ? SelectObject(hdc, font) : NULL;
+		MainLogWindow::Line rows[LOG_TEXT_LINE];
+		int n = mainLogWindow.Snapshot(LogCritical, rows);
+		int total = LOG_TEXT_LINE;
 
 		while(total-- != 0)
 		{
-			switch (LogTextViewType[n] )
+			switch (rows[n].color)
 			{
 			case 2:
 				SetTextColor(hdc, RGB(255, 0, 0) );	
@@ -708,25 +695,16 @@ void LogTextPaintProc(HWND hWnd)
 				SetTextColor(hdc, RGB(0, 0, 0));
 				break;
 			}
-			if (strlen(LogText[n])>1)
+			if (rows[n].length > 0)
 			{
+				int y = total * 15;
 #if (GS_OLDSTYLE == 1)
-
-#if (WL_PROTECT==1)
-				TextOut( hdc, 0, total*15 + 130, LogText[n], strlen(LogText[n])); 
-#else
-				TextOut( hdc, 0, total*15 + 100, LogText[n], strlen(LogText[n])); 
+				y += 100;
 #endif
-
-#else
-
-#if (WL_PROTECT==1)
-				TextOut( hdc, 0, total*15 + 30, LogText[n], strlen(LogText[n])); 
-#else
-				TextOut( hdc, 0, total*15, LogText[n], strlen(LogText[n])); 
+#if (WL_PROTECT == 1)
+				y += 30;
 #endif
-
-#endif
+				TextOutW(hdc, 0, y, rows[n].text, rows[n].length);
 			}
 			n--;
 			if (n<0)
@@ -734,6 +712,8 @@ void LogTextPaintProc(HWND hWnd)
 				n=LOG_TEXT_LINE-1;
 			}
 		}
+		if (oldFont) SelectObject(hdc, oldFont);
+		if (font) DeleteObject(font);
 		ReleaseDC(hWnd, hdc);
 	}__except( EXCEPTION_ACCESS_VIOLATION == GetExceptionCode() )
 	{
@@ -752,6 +732,7 @@ void LogClose()
 		if (logfp!=0)
 		{
 			fclose(logfp);
+			logfp = NULL;
 		}
 		DeleteCriticalSection(&LogCritical);
 	}__except( EXCEPTION_ACCESS_VIOLATION == GetExceptionCode() )

@@ -5,6 +5,8 @@
 #ifndef BLOODCASTLE_H
 #define BLOODCASTLE_H
 
+class LocalizedNotice;
+
 #if _MSC_VER > 1000
 #pragma once
 #endif // _MSC_VER > 1000
@@ -140,6 +142,7 @@ public:
 	void SendAllUserAnyMsg(LPBYTE lpMsg, int iSize);
 	void SendBridgeAnyMsg(LPBYTE lpMsg, int iSize, int iBridgeIndex);
 	void SendNoticeMessage(int iBridgeIndex, char* lpszMSG);
+	void SendNoticeMessage(int iBridgeIndex, const LocalizedNotice& notice);
 	void SendNoticeScore(int iBridgeIndex);
 	void SendNoticeState(int iBridgeIndex, int iPlayState);
 	bool CheckUserBridgeMember(int iBridgeIndex, int iIndex);

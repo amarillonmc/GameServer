@@ -48,8 +48,7 @@ void cHappyHour__InsideTrigger(void * lpParam)
 	}
 #endif
 
-	wsprintf(sBuf, lMsg.Get(MSGGET(14, 0)),totalExpMultiplyer,ItemDropPer);
-	AllSendServerMsg(sBuf);
+	LocalizedNotice(0, MSGGET(14, 0), totalExpMultiplyer, ItemDropPer).SendAll();
 	
 	wsprintf(sBuf, "[HappyHour] Event Duration is %d minutes",HappyHour.Minutes);
 	AllSendServerMsg(sBuf);

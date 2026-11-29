@@ -78,7 +78,6 @@ int MarrySystem::GetPos(LPOBJ lpObj)
 
 void MarrySystem::Propose(LPOBJ lpObj, char * MarryHusbandWife)
 {
-	char sBuf[255]={0};
 
 	if(lpObj->MarryCharacterInfo->Married == 0)
 	{
@@ -100,8 +99,7 @@ void MarrySystem::Propose(LPOBJ lpObj, char * MarryHusbandWife)
 						lpObj->MarryCharacterInfo->MarrySeconds = 60;
 						wsprintf(lpObj->MarryCharacterInfo->MarryTarget,"%s",gObj[WhoID].Name);
 
-						wsprintf(sBuf, lMsg.Get(MSGGET(14, 91)),lpObj->Name);
-						GCServerMsgStringSend (sBuf,WhoID,0x00 ) ;
+						LocalizedNotice(0x00, MSGGET(14, 91), lpObj->Name).SendTo(WhoID);
 					}else
 					{
 
@@ -113,34 +111,28 @@ void MarrySystem::Propose(LPOBJ lpObj, char * MarryHusbandWife)
 								}
 								VM_END
 						#endif					
-						wsprintf(sBuf, lMsg.Get(MSGGET(14, 92)));
-						GCServerMsgStringSend (sBuf,lpObj->m_Index,0x01 ) ;
+						LocalizedNotice(0x01, MSGGET(14, 92)).SendTo(lpObj->m_Index);
 					}
 				}else
 				{
-					wsprintf(sBuf, lMsg.Get(MSGGET(14, 93)));
-					GCServerMsgStringSend (sBuf,lpObj->m_Index,0x01 ) ;
+					LocalizedNotice(0x01, MSGGET(14, 93)).SendTo(lpObj->m_Index);
 				}
 			}else
 			{
-				wsprintf(sBuf, lMsg.Get(MSGGET(14, 94)),gObj[WhoID].Name);
-				GCServerMsgStringSend (sBuf,lpObj->m_Index,0x01 ) ;
+				LocalizedNotice(0x01, MSGGET(14, 94), gObj[WhoID].Name).SendTo(lpObj->m_Index);
 			}
 		}else
 		{
-			wsprintf(sBuf, lMsg.Get(MSGGET(14, 95)),MarryHusbandWife);
-			GCServerMsgStringSend (sBuf,lpObj->m_Index,0x01 ) ;		
+			LocalizedNotice(0x01, MSGGET(14, 95), MarryHusbandWife).SendTo(lpObj->m_Index);
 		}
 	}else
 	{
-		wsprintf(sBuf, lMsg.Get(MSGGET(14, 96)));
-		GCServerMsgStringSend (sBuf,lpObj->m_Index,0x01 ) ;
+		LocalizedNotice(0x01, MSGGET(14, 96)).SendTo(lpObj->m_Index);
 	}
 }
 
 void MarrySystem::Accept(LPOBJ lpObj)
 {
-	char sBuf[255]={0};
 	int WhoID = gObjGetIndex(lpObj->MarryCharacterInfo->MarryTarget);
 		
 	if(WhoID >= 0)
@@ -185,13 +177,10 @@ void MarrySystem::Accept(LPOBJ lpObj)
 			GCFireWorks(this->MapPos,this->rXPos1,this->rYPos1);
 			GCFireWorks(this->MapPos,this->rXPos2,this->rYPos2);
 
-			wsprintf(sBuf, lMsg.Get(MSGGET(14, 99)),lpObj->Name);
-			GCServerMsgStringSend (sBuf,gObj[WhoID].m_Index,0x01 ) ;
-			wsprintf(sBuf, lMsg.Get(MSGGET(14, 99)),gObj[WhoID].Name);
-			GCServerMsgStringSend (sBuf,lpObj->m_Index,0x01 ) ;
+			LocalizedNotice(0x01, MSGGET(14, 99), lpObj->Name).SendTo(gObj[WhoID].m_Index);
+			LocalizedNotice(0x01, MSGGET(14, 99), gObj[WhoID].Name).SendTo(lpObj->m_Index);
 
-			wsprintf(sBuf, lMsg.Get(MSGGET(14, 100)),gObj[WhoID].Name,lpObj->Name);
-			AllSendServerMsg(sBuf);
+			LocalizedNotice(0, MSGGET(14, 100), gObj[WhoID].Name, lpObj->Name).SendAll();
 			this->SendInfo(WhoID);
 			this->SendInfo(lpObj->m_Index);
 		} else {
@@ -200,14 +189,12 @@ void MarrySystem::Accept(LPOBJ lpObj)
 		}
 	}else
 	{
-		wsprintf(sBuf, lMsg.Get(MSGGET(14, 102)),lpObj->MarryCharacterInfo->MarryTarget);
-		GCServerMsgStringSend (sBuf,lpObj->m_Index,0x01 ) ;		
+		LocalizedNotice(0x01, MSGGET(14, 102), lpObj->MarryCharacterInfo->MarryTarget).SendTo(lpObj->m_Index);
 	}
 }
 
 void MarrySystem::Trace(LPOBJ lpObj)
 {
-	char sBuf[255]={0};
 
 	if(lpObj->MarryCharacterInfo->Married==1)
 	{
@@ -296,9 +283,7 @@ void MarrySystem::Trace(LPOBJ lpObj)
 #endif
 				if(lpObj->Level < this->Maps[WhoMap])
 				{
-					char buf[255]={0};
-					wsprintf(buf,lMsg.Get(MSGGET(14, 64)),this->Maps[WhoMap]);
-					GCServerMsgStringSend(buf,lpObj->m_Index, 0x01);
+					LocalizedNotice(0x01, MSGGET(14, 64), this->Maps[WhoMap]).SendTo(lpObj->m_Index);
 					return;
 				}
 				
@@ -317,20 +302,17 @@ void MarrySystem::Trace(LPOBJ lpObj)
 				gObjTeleport(lpObj->m_Index, gObj[WhoID].MapNumber, x, y);
 			}else
 			{
-				wsprintf(sBuf, lMsg.Get(MSGGET(14, 103)),lpObj->MarryCharacterInfo->MarriedName);
-				GCServerMsgStringSend (sBuf,lpObj->m_Index,0x01 ) ;
+				LocalizedNotice(0x01, MSGGET(14, 103), lpObj->MarryCharacterInfo->MarriedName).SendTo(lpObj->m_Index);
 			}
 		}else
 		{
-			wsprintf(sBuf, lMsg.Get(MSGGET(14, 104)),lpObj->MarryCharacterInfo->MarriedName);
-			GCServerMsgStringSend (sBuf,lpObj->m_Index,0x01 ) ;
+			LocalizedNotice(0x01, MSGGET(14, 104), lpObj->MarryCharacterInfo->MarriedName).SendTo(lpObj->m_Index);
 		}
 	}
 }
 
 void MarrySystem::Divorce(LPOBJ lpObj)
 {
-	char sBuf[255]={0};
 
 	if(lpObj->MarryCharacterInfo->Married == 1)
 	{
@@ -359,21 +341,17 @@ void MarrySystem::Divorce(LPOBJ lpObj)
 				memset( gObj[WhoID].MarryCharacterInfo->MarryTarget, 0, MAX_ACCOUNT_LEN);
 				memset( gObj[WhoID].MarryCharacterInfo->MarriedName, 0, MAX_ACCOUNT_LEN);
 
-				wsprintf(sBuf, lMsg.Get(MSGGET(14, 105)),ZenDivorce);
-				GCServerMsgStringSend (sBuf,lpObj->m_Index,0x01 ) ;
-				wsprintf(sBuf, lMsg.Get(MSGGET(14, 106)),ZenDivorce);
-				GCServerMsgStringSend (sBuf,gObj[WhoID].m_Index,0x01 ) ;
+				LocalizedNotice(0x01, MSGGET(14, 105), ZenDivorce).SendTo(lpObj->m_Index);
+				LocalizedNotice(0x01, MSGGET(14, 106), ZenDivorce).SendTo(gObj[WhoID].m_Index);
 				this->SendInfo(WhoID);
 				this->SendInfo(lpObj->m_Index);
 			}else
 			{
-				wsprintf(sBuf, lMsg.Get(MSGGET(14, 107)),this->ZenDivorce);
-				GCServerMsgStringSend (sBuf,lpObj->m_Index,0x01 ) ;
+				LocalizedNotice(0x01, MSGGET(14, 107), this->ZenDivorce).SendTo(lpObj->m_Index);
 			}
 		}else
 		{			
-			wsprintf(sBuf, lMsg.Get(MSGGET(14, 104)),lpObj->MarryCharacterInfo->MarriedName);
-			GCServerMsgStringSend (sBuf,lpObj->m_Index,0x01 ) ;
+			LocalizedNotice(0x01, MSGGET(14, 104), lpObj->MarryCharacterInfo->MarriedName).SendTo(lpObj->m_Index);
 		}
 	}else
 	{
@@ -383,7 +361,6 @@ void MarrySystem::Divorce(LPOBJ lpObj)
 
 void MarrySystem::ForceDivorce(LPOBJ lpObj)
 {
-	char sBuf[255]={0};
 
 	if(lpObj->MarryCharacterInfo->Married == 1)
 	{
@@ -395,8 +372,7 @@ void MarrySystem::ForceDivorce(LPOBJ lpObj)
 			
 			if(WhoID >= 0)
 			{
-				wsprintf(sBuf, lMsg.Get(MSGGET(14, 109)),lpObj->MarryCharacterInfo->MarriedName);
-				GCServerMsgStringSend (sBuf,lpObj->m_Index,0x01 ) ;
+				LocalizedNotice(0x01, MSGGET(14, 109), lpObj->MarryCharacterInfo->MarriedName).SendTo(lpObj->m_Index);
 			}else
 			{
 				lpObj->Money = MeZen;
@@ -413,8 +389,7 @@ void MarrySystem::ForceDivorce(LPOBJ lpObj)
 			}
 		}else
 		{
-			wsprintf(sBuf, lMsg.Get(MSGGET(14, 110)),this->ZenForceDivorce);
-			GCServerMsgStringSend (sBuf,lpObj->m_Index,0x01 ) ;
+			LocalizedNotice(0x01, MSGGET(14, 110), this->ZenForceDivorce).SendTo(lpObj->m_Index);
 		}
 	}else
 	{
@@ -449,7 +424,6 @@ void MarrySystem::Init(char * FilePath)
 
 int MarrySystem::HusWifeOnline(LPOBJ lpObj)
 {
-	char sBuf[255]={0};
 
 	if(lpObj->MarryCharacterInfo->Married == 1)
 	{
@@ -460,8 +434,7 @@ int MarrySystem::HusWifeOnline(LPOBJ lpObj)
 			return 2;
 		}else
 		{
-			wsprintf(sBuf, lMsg.Get(MSGGET(14, 104)),lpObj->MarryCharacterInfo->MarriedName);
-			GCServerMsgStringSend (sBuf,lpObj->m_Index,0x01 ) ;
+			LocalizedNotice(0x01, MSGGET(14, 104), lpObj->MarryCharacterInfo->MarriedName).SendTo(lpObj->m_Index);
 			return 1;
 		}
 	}else
@@ -542,15 +515,10 @@ void MarrySystem::CommandCore(LPOBJ lpObj,BYTE Command)
 		{
 			case 0:
 			{
-				char sbuff[1024]={0};
-				if(lpObj->MarryCharacterInfo->Married == 1)
-				{
-					wsprintf(sbuff,lMsg.Get(MSGGET(14, 111)),lpObj->MarryCharacterInfo->MarriedName);
-				}else
-				{
-					wsprintf(sbuff,lMsg.Get(MSGGET(14, 108)));
-				}
-				GCServerMsgStringSend (sbuff,lpObj->m_Index,0x01 ) ;
+				if (lpObj->MarryCharacterInfo->Married == 1)
+					LocalizedNotice(1, MSGGET(14, 111), lpObj->MarryCharacterInfo->MarriedName).SendTo(lpObj->m_Index);
+				else
+					LocalizedNotice(1, MSGGET(14, 108)).SendTo(lpObj->m_Index);
 			}break;
 			case 1:
 			{

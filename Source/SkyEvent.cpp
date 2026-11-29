@@ -183,16 +183,14 @@ void cSkyEvent::DropWinnerItem(int iLevel,int iUser)
 		gObj[iIndex].Y, iType, this->ItemWinLevel[iLevel], this->ItemWinDur[iLevel], this->ItemWinSkill[iLevel], this->ItemWinLuck[iLevel], this->ItemWinOpt[iLevel], iIndex, this->ItemWinExc[iLevel], 0);
 }
 
-void cSkyEvent::MsgStringSend(LPSTR  szMsg, BYTE type) 
+void cSkyEvent::MsgStringSend(LPSTR  szMsg, BYTE type)
 {
-	PMSG_NOTICE pNotice;
-	pNotice.type = 0;	// 3
-	pNotice.btCount = 0;	// 4
-	pNotice.wDelay = 0;	// 6	
-	pNotice.dwColor = 0;	// 8
-	pNotice.btSpeed = 0;	// C
-	
-	TNotice::MakeNoticeMsg((TNotice*)&pNotice, type, szMsg);
+	MsgStringSend(LocalizedNotice::FromText(type, szMsg));
+}
+
+void cSkyEvent::MsgStringSend(const LocalizedNotice& notice)
+{
+
 
 	for ( int n = OBJ_STARTUSERINDEX ; n < OBJMAX ; n++)
 	{
@@ -200,7 +198,7 @@ void cSkyEvent::MsgStringSend(LPSTR  szMsg, BYTE type)
 		{
 			if (( gObj[n].Type  == OBJ_USER ) && ( gObj[n].MapNumber == MAP_INDEX_ICARUS) && ( gObj[n].X >= 130))
 			{
-				DataSend(n, (UCHAR*)&pNotice, pNotice.h.size);
+				notice.SendTo(n);
 			}
 		}
 	}
@@ -382,15 +380,13 @@ void cSkyEvent__InsideTrigger(void * lpParam)
 {
 	SkyEvent.Start = 1;
 	SkyEvent.NPCEnabled = TRUE;
-	char sBuf[1024] = {0};
 	SkyEvent.CurrentStage = 0;
 	BYTE ActiveLevelsSum = 0;
 
 	for(int i=5;i>0;i--)
 	{
-		wsprintf(sBuf, lMsg.Get(MSGGET(14, 50)), i);
 		LogAddCTD(3, "[Sky Event] will close after %d minute(s)", i);
-		AllSendServerMsg(sBuf);
+		LocalizedNotice(0, MSGGET(14, 50), i).SendAll();
 		Sleep(60000);
 	}
 
@@ -453,8 +449,7 @@ void cSkyEvent__InsideTrigger(void * lpParam)
 
 	for(int i=3;i>0;i--)
 	{
-		wsprintf(sBuf, lMsg.Get(MSGGET(14, 53)), i*10);
-		SkyEvent.MsgStringSend(sBuf,0x01);
+		SkyEvent.MsgStringSend(LocalizedNotice(0x01, MSGGET(14, 53), i*10));
 		Sleep(10000);
 	}
 	
@@ -636,7 +631,6 @@ BOOL cSkyEvent::NpcTalk(LPOBJ lpNpc, LPOBJ lpObj)
 	int iIndex = lpObj->m_Index;
 	if((this->Enabled == 1) && (this->Start == 1) && (this->NPCEnabled == 1))
 	{
-		char sBuf[255]={0};
 		int iLevel = this->CheckEnterLevel(iIndex);
 		if(iLevel > -1)
 		{
@@ -650,13 +644,11 @@ BOOL cSkyEvent::NpcTalk(LPOBJ lpNpc, LPOBJ lpObj)
 					return TRUE;
 				}else
 				{
-					wsprintf(sBuf, lMsg.Get(MSGGET(14, 54)), ItemAttribute[0x1C33].Name, iLevel+1, iLevel+1);
-					ChatTargetSend(lpNpc, sBuf, lpObj->m_Index);
+					ChatTargetSend(lpNpc, LocalizedNotice(0, MSGGET(14, 54), ItemAttribute[0x1C33].Name, iLevel+1, iLevel+1), lpObj->m_Index);
 				}
 			}else
 			{
-				wsprintf(sBuf, lMsg.Get(MSGGET(14, 55)), iLevel+1);
-				ChatTargetSend(lpNpc, sBuf, lpObj->m_Index);
+				ChatTargetSend(lpNpc, LocalizedNotice(0, MSGGET(14, 55), iLevel+1), lpObj->m_Index);
 			}
 		}
 	}

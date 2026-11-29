@@ -158,7 +158,6 @@ void cMossShop::BuyItem(LPOBJ lpObj, BYTE Pos)
 		return;
 	}
 
-	char sBuf[1024] = {0};
 	CItem buyItem;
 	PMSG_BUYRESULT pResult;
 	PHeadSetB((LPBYTE)&pResult, 0x32, sizeof(pResult));
@@ -172,14 +171,12 @@ void cMossShop::BuyItem(LPOBJ lpObj, BYTE Pos)
 	}
 	if(lpObj->Level < this->LevelReq)
 	{
-		wsprintf(sBuf,lMsg.Get(MSGGET(14, 31)),this->LevelReq);
-		GCServerMsgStringSend (sBuf,lpObj->m_Index,0x01 ) ;
+		LocalizedNotice(0x01, MSGGET(14, 31), this->LevelReq).SendTo(lpObj->m_Index);
 		goto ExitFunction;
 	}
 	if(lpObj->Resets < this->ResetsReq)
 	{
-		wsprintf(sBuf,lMsg.Get(MSGGET(14, 30)),this->ResetsReq);
-		GCServerMsgStringSend (sBuf,lpObj->m_Index,0x01 ) ;
+		LocalizedNotice(0x01, MSGGET(14, 30), this->ResetsReq).SendTo(lpObj->m_Index);
 		goto ExitFunction;
 	}
 #if (PACK_EDITION>=2)
@@ -191,8 +188,7 @@ void cMossShop::BuyItem(LPOBJ lpObj, BYTE Pos)
 #endif
 	if(lpObj->Money < this->ZenReq)
 	{
-		wsprintf(sBuf,lMsg.Get(MSGGET(14, 28)),this->ZenReq);
-		GCServerMsgStringSend (sBuf,lpObj->m_Index,0x01 ) ;
+		LocalizedNotice(0x01, MSGGET(14, 28), this->ZenReq).SendTo(lpObj->m_Index);
 		goto ExitFunction;
 	}
 	if((this->ItemEnabledReq == 1) && (gObjCheckItemsCount(lpObj->m_Index,itemreq,this->ItemLevelReq,this->ItemOptionReq,this->ItemLuckReq,this->ItemSkillReq) < this->ItemCountReq))

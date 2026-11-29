@@ -532,7 +532,7 @@ void LoveHeartEventRecv( SDHP_LOVEHEARTEVENT_RESULT * lpMsg )
 	{
 		case 0: // Registered Hearts of Love PangPangEvent
 			{
-				wsprintf(Msg, lMsg.Get( MSGGET(4, 80)), number );
+				const LocalizedNotice registered(1, MSGGET(4, 80), number);
 
 				for (int n = OBJ_STARTUSERINDEX;n<OBJMAX;n++)
 				{
@@ -544,9 +544,8 @@ void LoveHeartEventRecv( SDHP_LOVEHEARTEVENT_RESULT * lpMsg )
 							{
 								if ( strcmp( gObj[n].Name, szName ) == 0 )
 								{
-									GCServerMsgStringSend(Msg, n, 1);
-									wsprintf(Msg, lMsg.Get( MSGGET( 4, 81 ) ) );
-									GCServerMsgStringSend(Msg, n, 1);
+									registered.SendTo(n);
+									LocalizedNotice(1, MSGGET( 4, 81 )).SendTo(n);
 									return;
 								}
 							}
@@ -558,8 +557,7 @@ void LoveHeartEventRecv( SDHP_LOVEHEARTEVENT_RESULT * lpMsg )
 		break;
 
 		case 1: // Winner of the Love Pang Pang Event
-			wsprintf(Msg, lMsg.Get( MSGGET ( 4, 82 ) ), szName, number);
-			AllSendServerMsg(Msg);
+			LocalizedNotice(0, MSGGET(4, 82), szName).SendAll();
 			break;
 	}
 }
@@ -777,15 +775,7 @@ void JGAnsMapSvrMove(PMSG_ANS_MAPSVRMOVE * lpMsg)
 	}
 	else
 	{
-		PMSG_NOTICE pNotice;
-		pNotice.type = 0;	// 3
-		pNotice.btCount = 0;	// 4
-		pNotice.wDelay = 0;	// 6	
-		pNotice.dwColor = 0;	// 8
-		pNotice.btSpeed = 0;	// C
-
-		TNotice::MakeNoticeMsgEx(&pNotice, 0, lMsg.Get(MSGGET(6, 77)));
-		DataSend(lpObj->m_Index, (LPBYTE)&pNotice, pNotice.h.size);
+		LocalizedNotice(0, MSGGET(6, 77)).SendTo(lpObj->m_Index);
 
 		LogAddC(2, "[MapServerMng] Packet Error JG [0x7A] - Failed to Authorize User [%s][%s] Result:%d",
 			lpObj->AccountID, lpObj->Name, lpMsg->iResult);

@@ -631,10 +631,8 @@ BOOL MapClass::ItemGive(int aIndex, int item_num, bool bFailNotSend)
 	{
 		if ( bFailNotSend == false )
 		{
-			char szTemp[256];
 
-			wsprintf(szTemp, lMsg.Get(MSGGET(4, 128)), gObj[aIndex].Name );
-			::GCServerMsgStringSend(szTemp, aIndex, 1);
+			LocalizedNotice(1, MSGGET(4, 128), gObj[aIndex].Name).SendTo(aIndex);
 			
 		}
 

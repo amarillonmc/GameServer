@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "ServerLogFile.h"
 #include "ChildLog.h"
 
 
@@ -8,15 +9,8 @@ void CHILDLOG::LogInit(int logprint, char * logName)
 	CreateDirectory(logName, NULL);
 
 	gLogOutType = logprint;
-	int n;
 	InitializeCriticalSection(&LogCritical);
-
-	for (n=0;n<CHILD_LOG_TEXT_LINE;n++)
-	{
-		memset(&LogText[n],0, sizeof(LogText[0]));
-		LogTextLength[n]=0;
-		LogTextViewType[n]=0;
-	}
+	windowLines.Clear(LogCritical);
 	if (gLogOutType==0)
 	{
 		return;
@@ -53,7 +47,7 @@ void CHILDLOG::LogDataSet()
 		logfp=0;
 	}
 
-	logfp=fopen(szTemp,"a+t");
+	logfp=OpenServerLog(szTemp, logFileIsUtf8);
 	if (logfp==0)
 	{
 		LogAdd("Log file create error");
@@ -97,12 +91,17 @@ int CHILDLOG::LogDateChange()
 
 	EnterCriticalSection(&LogCritical);
 	
-	if (logfp!=0)
+	bool nextUtf8 = false;
+	FILE* next = OpenServerLog(szTemp, nextUtf8);
+	if (!next)
 	{
-		fclose(logfp);
-		logfp=0;
+		LogMDay = 0; // Retry the next check; keep writing to the previous file.
+		LeaveCriticalSection(&LogCritical);
+		return 0;
 	}
-	logfp=fopen(szTemp, "a+t");
+	if (logfp) fclose(logfp);
+	logfp = next;
+	logFileIsUtf8 = nextUtf8;
 	strcpy(m_szLogFileName, szTemp);
 	LeaveCriticalSection(&LogCritical);
 	return 1;
@@ -110,22 +109,7 @@ int CHILDLOG::LogDateChange()
 
 void CHILDLOG::LogTextAdd(BYTE type, char* msg, int len)
 {
-	
-	if (len>CHILD_LOG_TEXT_LENGTH-1)
-	{
-		len=CHILD_LOG_TEXT_LENGTH-1;
-	}
-	m_cline++;
-	if (m_cline>CHILD_LOG_TEXT_LINE-1)
-	{
-		m_cline=0;
-	}
-	LogText[m_cline][0]=0;
-	memcpy(&LogText[m_cline], msg, len);
-	LogText[m_cline][1+len]=0;
-	LogText[m_cline][len]=0;
-	LogTextLength[m_cline]=len;
-	LogTextViewType[m_cline]=type;	// Phew, 
+	windowLines.Add(LogCritical, type, msg, len);
 }
 
 void CHILDLOG::LogAdd(char* szLog, ...)
@@ -149,7 +133,7 @@ void CHILDLOG::LogAdd(char* szLog, ...)
 	{
 		EnterCriticalSection(&LogCritical);
 		EntCrit = true;
-		fprintf(logfp, "%s\n", szBuffer);
+		WriteServerLogLine(logfp, logFileIsUtf8, szBuffer);
 		LeaveCriticalSection(&LogCritical);
 		EntCrit = false;
 	}
@@ -182,7 +166,7 @@ void CHILDLOG::LogAddC(BYTE Color, char* szLog, ...)
 	{
 		EnterCriticalSection(&LogCritical);
 		EntCrit = true;
-		fprintf(logfp, "%s\n", szBuffer);
+		WriteServerLogLine(logfp, logFileIsUtf8, szBuffer);
 		LeaveCriticalSection(&LogCritical);
 		EntCrit = false;
 	}
@@ -237,7 +221,7 @@ void CHILDLOG::LogAddTD(char* szLog, ...)
 		{
 			EnterCriticalSection(&LogCritical);
 			EntCrit = true;
-			fprintf(logfp, "%s\n", &tmpbuf);
+			WriteServerLogLine(logfp, logFileIsUtf8, tmpbuf);
 			LeaveCriticalSection(&LogCritical);
 			EntCrit = false;
 		}
@@ -333,7 +317,9 @@ void CHILDLOG::LogAddHeadHex(char* str,unsigned char* data, int len)
 			EnterCriticalSection(&LogCritical);
 			EntCrit = true;
 			fprintf(logfp, "%.08s", asctime(today)+11);
-			fprintf(logfp, "[%s][%d] : (", str,len);
+			fputc('[', logfp);
+			WriteServerLogText(logfp, logFileIsUtf8, str);
+			fprintf(logfp, "][%d] : (", len);
 
 			for (n=0; n<len; n++ )
 			{
@@ -354,30 +340,23 @@ void CHILDLOG::LogAddHeadHex(char* str,unsigned char* data, int len)
 
 void CHILDLOG::LogTextClear()
 {
-	int n;
-	for ( n=0; n<CHILD_LOG_TEXT_LINE; n++)
-	{
-		memset(&LogText[n], 0, CHILD_LOG_TEXT_LENGTH);
-		LogTextLength[n]=0;	// WORD
-		LogTextViewType[n]=0;	// BYTE
-	}
+	windowLines.Clear(LogCritical);
 }
 
 void CHILDLOG::LogTextPaint(HWND hWnd)
 {
-	HDC hdc;
-	int total;
-	int n;
-	
-	
-	hdc=GetDC(hWnd);
-	total= CHILD_LOG_TEXT_LINE;
-
-	n=m_cline;
+	HDC hdc = GetDC(hWnd);
+	if (!hdc)
+		return;
+	HFONT font = CreateLogWindowFont();
+	HGDIOBJ oldFont = font ? SelectObject(hdc, font) : NULL;
+	ChildLogWindow::Line rows[CHILD_LOG_TEXT_LINE];
+	int n = windowLines.Snapshot(LogCritical, rows);
+	int total = CHILD_LOG_TEXT_LINE;
 
 	while(total-- != 0)
 	{
-		switch (LogTextViewType[n] )
+		switch (rows[n].color)
 		{
 		case 2:
 			SetTextColor(hdc, RGB(255, 0, 0) );	
@@ -404,9 +383,9 @@ void CHILDLOG::LogTextPaint(HWND hWnd)
 			SetTextColor(hdc, RGB(0, 0, 0));
 			break;
 		}
-		if (strlen(LogText[n])>1)
+		if (rows[n].length > 0)
 		{
-			TextOut( hdc, 0, total*15 + 100, LogText[n], strlen(LogText[n])); 
+			TextOutW(hdc, 0, total*15 + 100, rows[n].text, rows[n].length);
 			SetBkMode(hdc,TRANSPARENT);
 		}
 		n--;
@@ -415,6 +394,8 @@ void CHILDLOG::LogTextPaint(HWND hWnd)
 			n=CHILD_LOG_TEXT_LINE-1;
 		}
 	}
+	if (oldFont) SelectObject(hdc, oldFont);
+	if (font) DeleteObject(font);
 	ReleaseDC(hWnd, hdc);
 }
 
@@ -428,6 +409,7 @@ void CHILDLOG::LogClose()
 	if (logfp!=0)
 	{
 		fclose(logfp);
+		logfp = NULL;
 	}
 	DeleteCriticalSection(&LogCritical);
 }

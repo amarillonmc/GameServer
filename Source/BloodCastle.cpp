@@ -635,15 +635,8 @@ void CBloodCastle::ProcState_Closed(int iBridgeIndex)
 
 				if ( iBridgeIndex == 0 )
 				{
-					PMSG_NOTICE pNotice;
-					pNotice.type = 0;	// 3
-					pNotice.btCount = 0;	// 4
-					pNotice.wDelay = 0;	// 6	
-					pNotice.dwColor = 0;	// 8
-					pNotice.btSpeed = 0;	// C
-
-					TNotice::MakeNoticeMsgEx(&pNotice, 0, lMsg.Get( MSGGET(4, 136)), this->m_BridgeData[iBridgeIndex].m_iBC_NOTIFY_COUNT+1);
-					this->SendAllUserAnyMsg((BYTE *)&pNotice, pNotice.h.size);
+					LocalizedNotice notice(0, MSGGET(4, 136), this->m_BridgeData[iBridgeIndex].m_iBC_NOTIFY_COUNT+1);
+					notice.SendAll();
 				}
 			}
 
@@ -733,17 +726,10 @@ void CBloodCastle::ProcState_Playing(int iBridgeIndex)
 		// Set Play Quest
 		if ( this->m_BridgeData[iBridgeIndex].m_iBC_REMAIN_MSEC <= ((this->m_iBC_TIME_MIN_PLAY*60-60)*1000) && this->m_BridgeData[iBridgeIndex].m_bBC_PLAY_START == false )
 		{
-			PMSG_NOTICE pNotice;
-			pNotice.type = 0;	// 3
-			pNotice.btCount = 0;	// 4
-			pNotice.wDelay = 0;	// 6	
-			pNotice.dwColor = 0;	// 8
-			pNotice.btSpeed = 0;	// C
-
 			this->m_BridgeData[iBridgeIndex].m_iBC_REMAIN_MSEC = (this->m_iBC_TIME_MIN_PLAY*60)*1000;
 			this->m_BridgeData[iBridgeIndex].m_bBC_CAN_PARTY = false;
-			TNotice::MakeNoticeMsgEx((TNotice*)&pNotice, 0, lMsg.Get(MSGGET(4, 137)), iBridgeIndex+1);
-			this->SendBridgeAnyMsg( (LPBYTE)&pNotice, pNotice.h.size, iBridgeIndex);
+			LocalizedNotice notice(0, MSGGET(4, 137), iBridgeIndex+1);
+			this->SendNoticeMessage(iBridgeIndex, notice);
 			this->ReleaseCastleEntrance(iBridgeIndex);
 			this->SendCastleEntranceBlockInfo(iBridgeIndex, 0);
 			this->m_BridgeData[iBridgeIndex].m_bBC_PLAY_START = true;
@@ -764,15 +750,8 @@ void CBloodCastle::ProcState_Playing(int iBridgeIndex)
 
 		if ( this->CheckEveryUserDie(iBridgeIndex) != false )
 		{
-			PMSG_NOTICE pNotice;
-			pNotice.type = 0;	// 3
-			pNotice.btCount = 0;	// 4
-			pNotice.wDelay = 0;	// 6	
-			pNotice.dwColor = 0;	// 8
-			pNotice.btSpeed = 0;	// C
-
-			TNotice::MakeNoticeMsg(&pNotice, 0, lMsg.Get(MSGGET(4, 138)));
-			this->SendBridgeAnyMsg( (LPBYTE)&pNotice, pNotice.h.size, iBridgeIndex);
+			LocalizedNotice notice(0, MSGGET(4, 138));
+			this->SendNoticeMessage(iBridgeIndex, notice);
 
 			LogAddTD("[Blood Castle] (%d) Blood Castle Quest Fail Result -> Destroy Castle Door [%s][%s]",
 				iBridgeIndex+1, this->m_BridgeData[iBridgeIndex].m_szKill_Door_AccountID,
@@ -962,15 +941,8 @@ void CBloodCastle::SetState_Playing(int iBridgeIndex)
 	this->m_BridgeData[iBridgeIndex].m_iBC_REMAIN_MSEC = this->m_iBC_TIME_MIN_PLAY*60*1000;
 	this->CheckUsersOnConnect(iBridgeIndex);
 
-	PMSG_NOTICE pNotice;
-	pNotice.type = 0;	// 3
-	pNotice.btCount = 0;	// 4
-	pNotice.wDelay = 0;	// 6	
-	pNotice.dwColor = 0;	// 8
-	pNotice.btSpeed = 0;	// C
-
-	TNotice::MakeNoticeMsgEx(&pNotice, 1, lMsg.Get(MSGGET(4, 139)), iBridgeIndex+1, 60);
-	this->SendBridgeAnyMsg( (LPBYTE)&pNotice, pNotice.h.size, iBridgeIndex);
+	LocalizedNotice notice(1, MSGGET(4, 139), iBridgeIndex+1, 60);
+	this->SendNoticeMessage(iBridgeIndex, notice);
 
 	PMSG_SERVERCMD ServerCmd;
 
@@ -2583,19 +2555,17 @@ void CBloodCastle::SendCastleDoorBlockInfo(int iBridgeIndex, bool bLive)
 
 void CBloodCastle::SendNoticeMessage(int iBridgeIndex, char * lpszMSG)
 {
+	SendNoticeMessage(iBridgeIndex, LocalizedNotice::FromText(0, lpszMSG));
+}
+
+void CBloodCastle::SendNoticeMessage(int iBridgeIndex, const LocalizedNotice& notice)
+{
 	if ( BC_BRIDGE_RANGE(iBridgeIndex) == FALSE )
 	{
 		return;
 	}
 
-	PMSG_NOTICE pNotice;
-	pNotice.type = 0;	// 3
-	pNotice.btCount = 0;	// 4
-	pNotice.wDelay = 0;	// 6	
-	pNotice.dwColor = 0;	// 8
-	pNotice.btSpeed = 0;	// C
 
-	TNotice::MakeNoticeMsg( &pNotice, 0, lpszMSG);
 
 	for ( int i=0;i<MAX_BLOOD_CASTLE_SUB_BRIDGE;i++)
 	{
@@ -2607,7 +2577,7 @@ void CBloodCastle::SendNoticeMessage(int iBridgeIndex, char * lpszMSG)
 				{
 					if ( gObj[this->m_BridgeData[iBridgeIndex].m_UserData[i].m_iIndex].m_cBloodCastleSubIndex != -1 )
 					{
-						DataSend(this->m_BridgeData[iBridgeIndex].m_UserData[i].m_iIndex, (UCHAR*)&pNotice, pNotice.h.size);
+						notice.SendTo(this->m_BridgeData[iBridgeIndex].m_UserData[i].m_iIndex);
 					}
 				}
 			}
@@ -2626,13 +2596,6 @@ void CBloodCastle::SendNoticeScore(int iBridgeIndex)
 		return;
 	}
 
-	PMSG_NOTICE pNotice;
-	pNotice.type = 0;	// 3
-	pNotice.btCount = 0;	// 4
-	pNotice.wDelay = 0;	// 6	
-	pNotice.dwColor = 0;	// 8
-	pNotice.btSpeed = 0;	// C
-
 	for ( int i=0;i<MAX_BLOOD_CASTLE_SUB_BRIDGE;i++)
 	{
 		if ( this->m_BridgeData[iBridgeIndex].m_UserData[i].m_iIndex != -1 )
@@ -2643,8 +2606,8 @@ void CBloodCastle::SendNoticeScore(int iBridgeIndex)
 				{
 					if ( gObj[this->m_BridgeData[iBridgeIndex].m_UserData[i].m_iIndex].m_cBloodCastleSubIndex != -1 )
 					{
-						TNotice::MakeNoticeMsgEx(&pNotice, 0, lMsg.Get(MSGGET(4, 140)), iBridgeIndex+1, this->m_BridgeData[iBridgeIndex].m_UserData[i].m_iEXP);
-						DataSend(this->m_BridgeData[iBridgeIndex].m_UserData[i].m_iIndex, (UCHAR*)&pNotice, pNotice.h.size);
+						LocalizedNotice notice(0, MSGGET(4, 140), iBridgeIndex+1, this->m_BridgeData[iBridgeIndex].m_UserData[i].m_iEXP);
+						notice.SendTo(this->m_BridgeData[iBridgeIndex].m_UserData[i].m_iIndex);
 					}
 				}
 			}
@@ -2967,7 +2930,6 @@ struct GCS_BC_GIVE_REWARD	//Send[C1:93] - #error WARNING (Deathway) - Check with
 void CBloodCastle::GiveReward_Win(int iIndex, int iBridgeIndex)
 {
 	this->FixUsersPlayStateWin(iBridgeIndex);
-	char szNOTIFY_MSG[256];
 	int iREWARD_EXP = 0;
 	int iREWARD_ZEN = 0;
 	int iREWARD_SCR = 0;
@@ -2993,15 +2955,13 @@ void CBloodCastle::GiveReward_Win(int iIndex, int iBridgeIndex)
 		return;
 	}
 
-	if ( gObj[iIndex].Connected > PLAYER_LOGGED )
-	{
+	const bool hasWinner = gObj[iIndex].Connected > PLAYER_LOGGED;
+	if (hasWinner)
 		gObj[iIndex].Name[MAX_ACCOUNT_LEN] = 0;
-		wsprintf(szNOTIFY_MSG, lMsg.Get(MSGGET(4, 141)), gObj[iIndex].Name);
-	}
-	else
-	{
-		wsprintf(szNOTIFY_MSG, lMsg.Get(MSGGET(4, 142)));
-	}
+	LocalizedNotice completion = hasWinner
+		? LocalizedNotice(10, MSGGET(4, 141), gObj[iIndex].Name)
+		: LocalizedNotice(10, MSGGET(4, 142));
+	completion.SetStyle(1, 0, _ARGB(255, 128, 149, 196), 20);
 
 	if ( this->m_BridgeData[iBridgeIndex].m_iMISSION_SUCCESS != -1 )
 	{
@@ -3026,16 +2986,7 @@ void CBloodCastle::GiveReward_Win(int iIndex, int iBridgeIndex)
 				continue;
 			}
 
-			PMSG_NOTICE pNotice;
-			pNotice.type = 0;	// 3
-			pNotice.btCount = 0;	// 4
-			pNotice.wDelay = 0;	// 6	
-			pNotice.dwColor = 0;	// 8
-			pNotice.btSpeed = 0;	// C
-
-			TNotice::MakeNoticeMsg(&pNotice, 10, szNOTIFY_MSG);
-			TNotice::SetNoticeProperty(&pNotice, 10, _ARGB(255, 128, 149, 196), 1, 0, 20);
-			TNotice::SendNoticeToUser(this->m_BridgeData[iBridgeIndex].m_UserData[i].m_iIndex, (TNotice*)&pNotice);
+			completion.SendTo(this->m_BridgeData[iBridgeIndex].m_UserData[i].m_iIndex);
 
 			int iADD_EXP = 0;
 

@@ -75,16 +75,13 @@ void cVipSystem::Init(char * FilePath)
 
 void cVipSystem::State(LPOBJ lpObj)
 {
-	char Tmp[512]={0};
 	if (lpObj->VipDays >= 1)
 	{
-		wsprintf(Tmp,lMsg.Get(MSGGET(14, 57)),lpObj->VipDays,lpObj->VipMoney);
-		GCServerMsgStringSend(Tmp,lpObj->m_Index, 0x00);
+		LocalizedNotice(0x00, MSGGET(14, 57), lpObj->VipDays, lpObj->VipMoney).SendTo(lpObj->m_Index);
 	} else {
 		if (lpObj->VipMoney > 0)
 		{
-			wsprintf(Tmp,lMsg.Get(MSGGET(14, 153)),lpObj->VipMoney);
-			GCServerMsgStringSend(Tmp,lpObj->m_Index, 0x00);
+			LocalizedNotice(0x00, MSGGET(14, 153), lpObj->VipMoney).SendTo(lpObj->m_Index);
 		}
 	}
 }

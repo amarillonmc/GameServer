@@ -341,16 +341,14 @@ void cObjTitanLottery::BuyTicket(int aIndex, BYTE Num1, BYTE Num2, BYTE Num3, BY
 	{
 		if(this->Cost > gObj[aIndex].Money)
 		{
-			wsprintf(sTmp,lMsg.Get(MSGGET(14, 160)),this->Cost);
-			GCServerMsgStringSend(sTmp ,aIndex, 0x01);
+			LocalizedNotice(0x01, MSGGET(14, 160), this->Cost).SendTo(aIndex);
 			return;
 		}
 	}else if(this->TypeCost == 1)
 	{
 		if(this->Cost > gObj[aIndex].VipMoney)
 		{
-			wsprintf(sTmp,lMsg.Get(MSGGET(14, 161)),this->Cost);
-			GCServerMsgStringSend(sTmp ,aIndex, 0x01);
+			LocalizedNotice(0x01, MSGGET(14, 161), this->Cost).SendTo(aIndex);
 			return;
 		}
 	}

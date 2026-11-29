@@ -8,6 +8,7 @@
 // GS-N	1.00.18	JPN	0x004A4780	-	Completed
 
 #include "stdafx.h"
+#include "ServerLogFile.h"
 #include "LogToFile.h"
 #include "logproc.h"
 #include "Gamemain.h"
@@ -86,21 +87,17 @@ void CLogToFile::Output( LPSTR fmt, ...)
 		strSystime.wYear, strSystime.wMonth, strSystime.wDay,
 		szServerName);
 
-	if ( (this->m_fLogFile = fopen(szLogFileName, "a+"))==0)	//flipe +'0
+	bool utf8 = false;
+	if (!(this->m_fLogFile = OpenServerLog(szLogFileName, utf8)))
 	{
 		LeaveCriticalSection(&this->m_critLogToFile );
 		EntCrit = false;
 	}
 	else
 	{
-		if (this->m_bWithDate ==0)
-		{
-			fprintf(this->m_fLogFile , "%s\n", this->m_cBUFFER);
-		}
-		else
-		{
-			fprintf(this->m_fLogFile , "%02d:%02d:%02d  %s\n", strSystime.wHour, strSystime.wMinute, strSystime.wSecond, this->m_cBUFFER);
-		}
+		if (this->m_bWithDate)
+			fprintf(this->m_fLogFile, "%02d:%02d:%02d  ", strSystime.wHour, strSystime.wMinute, strSystime.wSecond);
+		WriteServerLogLine(this->m_fLogFile, utf8, this->m_cBUFFER);
 		fclose(this->m_fLogFile );
 
 		LeaveCriticalSection(&this->m_critLogToFile );

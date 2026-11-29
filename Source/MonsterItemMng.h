@@ -17,7 +17,7 @@
 typedef struct DropRate
 {
 	BYTE Type;
-	BYTE Index;
+	WORD Index;
 	BYTE Level;
 	BYTE Opt;
 	BYTE Luck;

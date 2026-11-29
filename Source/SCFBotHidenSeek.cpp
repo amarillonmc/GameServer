@@ -219,9 +219,9 @@ void ObjBotHider__InsideTrigger(void * lpParam)
 
 	if(haveBot != 255)
 	{
-		wsprintf(tmp,lMsg.Get(MSGGET(14, 139)),BotHider.GetBotName());
-		LogAddTD(tmp);
-		AllSendServerMsg(tmp);
+		const LocalizedNotice startNotice(0, MSGGET(14, 139), BotHider.GetBotName());
+		LogAddTD("%s", startNotice.TextFor(-1));
+		startNotice.SendAll();
 		int EventSec = BotHider.Minutes * 60;
 
 		while(Seconds < EventSec)
@@ -234,8 +234,7 @@ void ObjBotHider__InsideTrigger(void * lpParam)
 			{
 				if(Seconds%BotHider.RepeatMsgAfterXSecs == 0)
 				{
-					wsprintf(tmp,lMsg.Get(MSGGET(14, 142)),BotHider.GetBotLocName(haveBot));
-					AllSendServerMsg(tmp);
+					LocalizedNotice(0, MSGGET(14, 142), BotHider.GetBotLocName(haveBot)).SendAll();
 
 					//int number = 12345;
 					//int digit = number % 10;			=> 5
@@ -284,9 +283,9 @@ void ObjBotHider__InsideTrigger(void * lpParam)
 		if(haveBot != 255)
 			BotHider.RemoveBot();
 
-		wsprintf(tmp,lMsg.Get(MSGGET(14, 140)),BotHider.GetBotName());
-		LogAddTD(tmp);
-		AllSendServerMsg(tmp);
+		const LocalizedNotice timeoutNotice(0, MSGGET(14, 140), BotHider.GetBotName());
+		LogAddTD("%s", timeoutNotice.TextFor(-1));
+		timeoutNotice.SendAll();
 	}
 
 	BotHider.Start = false;
@@ -488,10 +487,9 @@ BOOL ObjBotHider::TradeOpen(int index, int nindex)
 				ChatSend(&gObj[nindex],"Nice, you found me!");
 
 				this->Founded = true;
-				char tmp[255]={0};
-				wsprintf(tmp,lMsg.Get(MSGGET(14, 141)),gObj[index].Name,this->bot.Name);
-				AllSendServerMsg(tmp);
-				LogAddTD(tmp);
+				const LocalizedNotice foundNotice(0, MSGGET(14, 141), gObj[index].Name, this->bot.Name);
+				foundNotice.SendAll();
+				LogAddTD("%s", foundNotice.TextFor(-1));
 				this->GetReward(index);
 			}else
 			{

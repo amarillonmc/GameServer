@@ -196,7 +196,7 @@ int GetSkillNumberInex(int type, int Index, int level)
 
 
 
-int CMagicInf::Set(BYTE aType, BYTE aIndex, BYTE aLevel)
+int CMagicInf::Set(BYTE aType, WORD aIndex, BYTE aLevel)
 {
 	if ( this->m_Skill != 0xFFFF )
 	{

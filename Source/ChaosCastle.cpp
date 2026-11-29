@@ -407,15 +407,8 @@ void CChaosCastle::ProcState_Closed(int iChaosCastleIndex)
 
 				if ( iChaosCastleIndex == 0 )
 				{
-					PMSG_NOTICE pNotice;
-					pNotice.type = 0;	// 3
-					pNotice.btCount = 0;	// 4
-					pNotice.wDelay = 0;	// 6	
-					pNotice.dwColor = 0;	// 8
-					pNotice.btSpeed = 0;	// C
-
-					TNotice::MakeNoticeMsgEx(&pNotice, 0, lMsg.Get( MSGGET(4, 208)), this->m_stChaosCastleData[iChaosCastleIndex].m_iCC_NOTIFY_COUNT+1);
-					this->SendAllUserAnyMsg( (LPBYTE)&pNotice, pNotice.h.size);
+					LocalizedNotice notice(0, MSGGET(4, 208), this->m_stChaosCastleData[iChaosCastleIndex].m_iCC_NOTIFY_COUNT+1);
+					notice.SendAll();
 				}
 			}
 
@@ -500,17 +493,10 @@ void CChaosCastle::ProcState_Playing(int iChaosCastleIndex)
 		if ( this->m_stChaosCastleData[iChaosCastleIndex].m_iCC_REMAIN_MSEC <= ((this->m_iCC_TIME_MIN_PLAY*60-60)*1000) &&
 			this->m_stChaosCastleData[iChaosCastleIndex].m_bCC_PLAY_START == false )
 		{
-			PMSG_NOTICE pNotice;
-			pNotice.type = 0;	// 3
-			pNotice.btCount = 0;	// 4
-			pNotice.wDelay = 0;	// 6	
-			pNotice.dwColor = 0;	// 8
-			pNotice.btSpeed = 0;	// C
-
 			this->m_stChaosCastleData[iChaosCastleIndex].m_iCC_REMAIN_MSEC = (this->m_iCC_TIME_MIN_PLAY*60)*1000;
 			this->m_stChaosCastleData[iChaosCastleIndex].m_bCC_CAN_PARTY = false;
-			TNotice::MakeNoticeMsgEx((TNotice*)&pNotice, 0, lMsg.Get(MSGGET(4,209)), iChaosCastleIndex+1);
-			this->SendChaosCastleAnyMsg( (LPBYTE)&pNotice, pNotice.h.size, iChaosCastleIndex);
+			LocalizedNotice notice(0, MSGGET(4, 209), iChaosCastleIndex+1);
+			this->SendNoticeMessage(iChaosCastleIndex, notice);
 			this->UnSafetyCastleZone(iChaosCastleIndex);
 			this->SendCastleZoneSafetyInfo(iChaosCastleIndex, 0);
 			this->m_stChaosCastleData[iChaosCastleIndex].m_bCC_PLAY_START = true;
@@ -1410,18 +1396,17 @@ void CChaosCastle::SendChaosCastleAnyMsg(LPBYTE lpMsg, int iSize, int iChaosCast
 
 void CChaosCastle::SendNoticeMessage(int iChaosCastleIndex, LPSTR lpszMSG)
 {
+	SendNoticeMessage(iChaosCastleIndex, LocalizedNotice::FromText(0, lpszMSG));
+}
+
+void CChaosCastle::SendNoticeMessage(int iChaosCastleIndex, const LocalizedNotice& notice)
+{
 	if ( CC_FLOOR_RANGE(iChaosCastleIndex) == FALSE )
 	{
 		return;
 	}
 
-	PMSG_NOTICE pNotice;
-	pNotice.type = 0;	// 3
-	pNotice.btCount = 0;	// 4
-	pNotice.wDelay = 0;	// 6	
-	pNotice.dwColor = 0;	// 8
-	pNotice.btSpeed = 0;	// C
-	TNotice::MakeNoticeMsgEx((TNotice *)&pNotice, 0, lpszMSG);
+
 
 	for ( int i=0;i<MAX_CHAOSCASTLE_USER;i++)
 	{
@@ -1431,7 +1416,7 @@ void CChaosCastle::SendNoticeMessage(int iChaosCastleIndex, LPSTR lpszMSG)
 			{
 				if ( gObj[this->m_stChaosCastleData[iChaosCastleIndex].m_UserData[i].m_iIndex].m_cChaosCastleIndex != -1 && gObj[this->m_stChaosCastleData[iChaosCastleIndex].m_UserData[i].m_iIndex].m_cChaosCastleSubIndex != -1 )
 				{
-					DataSend(this->m_stChaosCastleData[iChaosCastleIndex].m_UserData[i].m_iIndex, (UCHAR*)&pNotice, pNotice.h.size);
+					notice.SendTo(this->m_stChaosCastleData[iChaosCastleIndex].m_UserData[i].m_iIndex);
 				}
 			}
 		}
@@ -1504,7 +1489,7 @@ void CChaosCastle::SendWinMessage(int iChaosCastleIndex, int iWinnerIndex)
 	}
 
 	this->RewardUserEXP(iChaosCastleIndex, gObj[iWinnerIndex].m_cChaosCastleSubIndex, true );
-	::GCServerMsgStringSend(lMsg.Get(MSGGET(4, 210)), iWinnerIndex, 1);
+	LocalizedNotice(1, MSGGET(4, 210)).SendTo(iWinnerIndex);
 	this->m_stChaosCastleData[iChaosCastleIndex].m_UserData[iChaosCastleSubIndex].m_bSendQuitMsg = true;
 }
 
@@ -1566,7 +1551,7 @@ void CChaosCastle::SendAllLoserFailMessage(int iChaosCastleIndex, int iWinnerInd
 				if ( this->m_stChaosCastleData[iChaosCastleIndex].m_UserData[i].m_bSendQuitMsg == false )
 				{
 					this->RewardUserEXP(iChaosCastleIndex, gObj[this->m_stChaosCastleData[iChaosCastleIndex].m_UserData[i].m_iIndex].m_cChaosCastleSubIndex, false);
-					::GCServerMsgStringSend(lMsg.Get(MSGGET(4, 211)), this->m_stChaosCastleData[iChaosCastleIndex].m_UserData[i].m_iIndex, 1);
+					LocalizedNotice(1, MSGGET(4, 211)).SendTo(this->m_stChaosCastleData[iChaosCastleIndex].m_UserData[i].m_iIndex);
 					this->m_stChaosCastleData[iChaosCastleIndex].m_UserData[i].m_bSendQuitMsg = true;
 				}
 			}
@@ -2938,16 +2923,9 @@ void CChaosCastle::PlayFailedRollBack(int iChaosCastleIndex)
 				GCMoneySend(this->m_stChaosCastleData[iChaosCastleIndex].m_UserData[i].m_iIndex, gObj[this->m_stChaosCastleData[iChaosCastleIndex].m_UserData[i].m_iIndex].Money);
 				gObjMoveGate(this->m_stChaosCastleData[iChaosCastleIndex].m_UserData[i].m_iIndex, 22);
 
-				PMSG_NOTICE Notice;
-				Notice.type = 0;	// 3
-				Notice.btCount = 0;	// 4
-				Notice.wDelay = 0;	// 6	
-				Notice.dwColor = 0;	// 8
-				Notice.btSpeed = 0;	// C
+				LocalizedNotice notice(1, MSGGET(4, 212));
 
-				TNotice::MakeNoticeMsgEx(&Notice, 1, lMsg.Get(MSGGET(4,212)));
-
-				DataSend(this->m_stChaosCastleData[iChaosCastleIndex].m_UserData[i].m_iIndex, (LPBYTE)&Notice, Notice.h.size);
+				notice.SendTo(this->m_stChaosCastleData[iChaosCastleIndex].m_UserData[i].m_iIndex);
 
 				LogAddTD("[Chaos Castle] (%d) [%s][%s] Payback to User ChaosCastle Money (FIRST:%d, PAYBACK:%d, FINAL:%d)",
 					iChaosCastleIndex+1, gObj[this->m_stChaosCastleData[iChaosCastleIndex].m_UserData[i].m_iIndex].AccountID,
@@ -3376,13 +3354,7 @@ int CChaosCastle::RewardZettoMoney(int iChaosCastleIndex)
 
 	GCMoneySend(iZettoWinnerIndex, gObj[iZettoWinnerIndex].Money);
 
-	PMSG_NOTICE pNotice;
-	pNotice.type = 0;	// 3
-	pNotice.btCount = 0;	// 4
-	pNotice.wDelay = 0;	// 6	
-	pNotice.dwColor = 0;	// 8
-	pNotice.btSpeed = 0;	// C
-	TNotice::MakeNoticeMsgEx(&pNotice, 0, lMsg.Get(MSGGET(4,213)), iChaosCastleIndex+1, szZettoWinnerName, iZettoMoney);
+	LocalizedNotice notice(0, MSGGET(4, 213), iChaosCastleIndex+1, szZettoWinnerName, iZettoMoney);
 
 	for(int i=0;i<MAX_CHAOSCASTLE_USER;i++)
 	{
@@ -3393,8 +3365,7 @@ int CChaosCastle::RewardZettoMoney(int iChaosCastleIndex)
 				if ( gObj[this->m_stChaosCastleData[iChaosCastleIndex].m_UserData[i].m_iIndex].m_cChaosCastleIndex != -1 && 
 					 gObj[this->m_stChaosCastleData[iChaosCastleIndex].m_UserData[i].m_iIndex].m_cChaosCastleSubIndex!= -1)
 				{
-					DataSend(this->m_stChaosCastleData[iChaosCastleIndex].m_UserData[i].m_iIndex,
-						(LPBYTE)&pNotice, pNotice.h.size);
+					notice.SendTo(this->m_stChaosCastleData[iChaosCastleIndex].m_UserData[i].m_iIndex);
 				}
 				int CCSum = 18;
 				if (gObj[iZettoWinnerIndex].MapNumber == MAP_INDEX_CHAOSCASTLE7)

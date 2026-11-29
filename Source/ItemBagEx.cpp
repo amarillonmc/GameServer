@@ -164,10 +164,10 @@ void CItemBagEx::LoadItem(char* script_file)
 						}
 					}
 
-					this->BagObject[n].m_type = TokenNumber;
+					const int itemType = (int)TokenNumber;
 
 					Token = GetToken();
-					this->BagObject[n].m_index = TokenNumber;
+					const int itemIndex = (int)TokenNumber;
 
 					Token = GetToken();
 					this->BagObject[n].m_minLevel = TokenNumber;
@@ -187,6 +187,10 @@ void CItemBagEx::LoadItem(char* script_file)
 					Token = GetToken();
 					this->BagObject[n].m_isexitem = TokenNumber;
 
+					if (!IsValidItemPosition(itemType, itemIndex))
+						continue;
+					this->BagObject[n].m_type = (BYTE)itemType;
+					this->BagObject[n].m_index = (WORD)itemIndex;
 					n++;
 					this->m_iBagObjectCount++;
 
@@ -3134,9 +3138,7 @@ BOOL CItemBagEx::DropSwampEventItem(int aIndex, BYTE btMapNumber, BYTE cX, BYTE 
 #if (GS_CASTLE==1)
 	if (g_Swamp.Start)
 	{
-		char sbuff[1024]={0};
-		wsprintf(sbuff,lMsg.Get(MSGGET(14, 129)), gObj[aIndex].Name);
-		g_Swamp.GCServerMsgStringSend(sbuff,0);
+		g_Swamp.GCServerMsgStringSend(LocalizedNotice(0, MSGGET(14, 129), gObj[aIndex].Name));
 	}
 #endif
 

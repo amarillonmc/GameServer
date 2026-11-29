@@ -1,0 +1,4 @@
+4 232  Test3: Specify the Kalima level after the move command. Example: /move Kalima3
+4 233  %s Test4 Castle opens in %d minute(s).
+13 232  Test1: A legion of monsters has appeared in the MU world!
+13 233  Test2: The forces of evil have been summoned to the tower!

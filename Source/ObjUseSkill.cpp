@@ -5620,16 +5620,14 @@ void CObjUseSkill::SkillRecallParty(int aIndex, int skill_level)
 	if(gMoveCommand.CheckMainToMove(lpObj) == 0)
 	{
 		char msg[255];
-		wsprintf(msg,lMsg.Get(1249));
-		GCServerMsgStringSend(msg,lpObj->m_Index,1);
+		LocalizedNotice(1, 1249).SendTo(lpObj->m_Index);
 		return;
 	}
 
 	if(gMoveCommand.CheckInterfaceToMove(lpObj) == 0)
 	{
 		char msg[255];
-		wsprintf(msg,lMsg.Get(1239));
-		GCServerMsgStringSend(msg,lpObj->m_Index,1);
+		LocalizedNotice(1, 1239).SendTo(lpObj->m_Index);
 		return;
 	}
 
@@ -5701,15 +5699,13 @@ void CObjUseSkill::SkillRecallParty(int aIndex, int skill_level)
 
 						char msg[255];
 
-						wsprintf(msg,lMsg.Get(1251));
-						GCServerMsgStringSend(msg,lpPartyObj->m_Index,1);
+						LocalizedNotice(1, 1251).SendTo(lpPartyObj->m_Index);
 						recallcount++;
 					}
 					else
 					{
 						char msg[255];
-						wsprintf(msg,lMsg.Get(1252));
-						GCServerMsgStringSend(msg,lpPartyObj->m_Index,1);
+						LocalizedNotice(1, 1252).SendTo(lpPartyObj->m_Index);
 					}
 				}
 			}
@@ -5719,8 +5715,7 @@ void CObjUseSkill::SkillRecallParty(int aIndex, int skill_level)
 	if(recallcount != 0)
 	{
 		char msg[255];
-		wsprintf(msg,lMsg.Get(1244),recallcount);
-		GCServerMsgStringSend(msg,lpObj->m_Index,1);
+		LocalizedNotice(1, 1244, recallcount).SendTo(lpObj->m_Index);
 	}
 }
 

@@ -600,14 +600,7 @@ void CDevilSquare::ProcClose()
 
 			if (this->m_iremainTimeSec < 1 )
 			{
-				PMSG_NOTICE pNotice;
-				pNotice.type = 0;	// 3
-				pNotice.btCount = 0;	// 4
-				pNotice.wDelay = 0;	// 6	
-				pNotice.dwColor = 0;	// 8
-				pNotice.btSpeed = 0;	// C
-
-				TNotice::MakeNoticeMsg((TNotice *)&pNotice, 0, lMsg.Get(MSGGET(2, 191)));
+				LocalizedNotice notice(0, MSGGET(2, 191));
 
 				for ( int i=OBJ_STARTUSERINDEX;i<OBJMAX;i++)
 				{
@@ -617,13 +610,13 @@ void CDevilSquare::ProcClose()
 						{
 							if ( CC_MAP_RANGE(gObj[i].MapNumber) == FALSE )
 							{
-								DataSend(i, (BYTE *)&pNotice, pNotice.h.size);
+								notice.SendTo(i);
 							}
 						}
 					}
 				}
 
-				LogAddTD(pNotice.Notice);
+				LogAddTD("%s", notice.TextFor(-1));
 				this->SetState(DevilSquare_OPEN);
 			}
 		
@@ -658,14 +651,7 @@ void CDevilSquare::ProcClose()
 		{
 			if ( (this->m_iRemainTime%5)== 0 )
 			{
-				PMSG_NOTICE pNotice;
-				pNotice.type = 0;	// 3
-				pNotice.btCount = 0;	// 4
-				pNotice.wDelay = 0;	// 6	
-				pNotice.dwColor = 0;	// 8
-				pNotice.btSpeed = 0;	// C
-
-				TNotice::MakeNoticeMsgEx((TNotice *)&pNotice, 0, lMsg.Get(MSGGET(2, 192)), this->m_iRemainTime);
+				LocalizedNotice notice(0, MSGGET(2, 192), this->m_iRemainTime);
 
 				for ( int i=OBJ_STARTUSERINDEX;i<OBJMAX;i++)
 				{
@@ -675,13 +661,13 @@ void CDevilSquare::ProcClose()
 						{
 							if ( CC_MAP_RANGE(gObj[i].MapNumber) == FALSE )
 							{
-								DataSend(i, (BYTE *)&pNotice, pNotice.h.size);
+								notice.SendTo(i);
 							}
 						}
 					}
 				}
 
-				LogAddTD((char*)pNotice.Notice);
+				LogAddTD("%s", notice.TextFor(-1));
 			}
 		}
 
@@ -753,14 +739,7 @@ void CDevilSquare::ProcOpen()
 
 			if ( this->m_iRemainTime > 0 )
 			{
-				PMSG_NOTICE pNotice;
-				pNotice.type = 0;	// 3
-				pNotice.btCount = 0;	// 4
-				pNotice.wDelay = 0;	// 6	
-				pNotice.dwColor = 0;	// 8
-				pNotice.btSpeed = 0;	// C
-
-				TNotice::MakeNoticeMsgEx(&pNotice, 0, lMsg.Get(MSGGET(2, 193)), this->m_iRemainTime);
+				LocalizedNotice notice(0, MSGGET(2, 193), this->m_iRemainTime);
 
 				for ( int i=OBJ_STARTUSERINDEX;i<OBJMAX;i++)
 				{
@@ -770,13 +749,13 @@ void CDevilSquare::ProcOpen()
 						{
 							if ( CC_MAP_RANGE(gObj[i].MapNumber) == FALSE )
 							{
-								DataSend(i, (BYTE *)&pNotice, pNotice.h.size);
+								notice.SendTo(i);
 							}
 						}
 					}
 				}
 
-				LogAddTD((char*)pNotice.Notice);
+				LogAddTD("%s", notice.TextFor(-1));
 
 				this->m_iTime = GetTickCount();
 			}
@@ -841,16 +820,9 @@ void CDevilSquare::ProcPlaying()
 			{
 				if ( (this->m_iRemainTime%5) == 0 )
 				{
-					PMSG_NOTICE pNotice;
-					pNotice.type = 0;	// 3
-					pNotice.btCount = 0;	// 4
-					pNotice.wDelay = 0;	// 6	
-					pNotice.dwColor = 0;	// 8
-					pNotice.btSpeed = 0;	// C
-
-					TNotice::MakeNoticeMsgEx((TNotice *)&pNotice, 0, lMsg.Get(MSGGET(2, 194)), this->m_iRemainTime);
-					LogAddTD((char*)pNotice.Notice);
-					AllSendSameMapMsg((UCHAR*)&pNotice, pNotice.h.size, MAP_INDEX_DEVILSQUARE);
+					LocalizedNotice notice(0, MSGGET(2, 194), this->m_iRemainTime);
+					LogAddTD("%s", notice.TextFor(-1));
+					notice.SendMap(MAP_INDEX_DEVILSQUARE);
 				}
 
 				for ( int i=0;i<MAX_DEVILSQUARE_GROUND;i++)
@@ -1019,22 +991,8 @@ void CDevilSquare::gDevilSquareMonsterRegen(LPOBJ lpObj)
 
 void CDevilSquare::SendEventStartMsg()
 {
-	PMSG_NOTICE pToEventer;
-	pToEventer.type = 0;	// 3
-	pToEventer.btCount = 0;	// 4
-	pToEventer.wDelay = 0;	// 6	
-	pToEventer.dwColor = 0;	// 8
-	pToEventer.btSpeed = 0;	// C
-
-	PMSG_NOTICE pWithOutEvneter;
-	pWithOutEvneter.type = 0;	// 3
-	pWithOutEvneter.btCount = 0;	// 4
-	pWithOutEvneter.wDelay = 0;	// 6	
-	pWithOutEvneter.dwColor = 0;	// 8
-	pWithOutEvneter.btSpeed = 0;	// C
-
-	TNotice::MakeNoticeMsg(&pToEventer, 0, lMsg.Get(MSGGET(2, 195)));
-	TNotice::MakeNoticeMsg(&pWithOutEvneter, 0, lMsg.Get(MSGGET(2, 196)));
+	LocalizedNotice eventNotice(0, MSGGET(2, 195));
+	LocalizedNotice outsideNotice(0, MSGGET(2, 196));
 
 	for ( int n=OBJ_STARTUSERINDEX;n<OBJMAX;n++)
 	{
@@ -1042,11 +1000,11 @@ void CDevilSquare::SendEventStartMsg()
 		{
 			if ( DS_MAP_RANGE(gObj[n].MapNumber) != FALSE )
 			{
-				DataSend(n, (BYTE *)&pToEventer, pToEventer.h.size);
+				eventNotice.SendTo(n);
 			}
 			else
 			{
-				DataSend(n, (BYTE *)&pWithOutEvneter, pWithOutEvneter.h.size);
+				outsideNotice.SendTo(n);
 			}
 		}
 	}
@@ -1060,10 +1018,7 @@ void CDevilSquare::SendEventStartMsg()
 
 void CDevilSquare::DieProcDevilSquare(LPOBJ lpObj)
 {
-	char msg[255];
-
-	wsprintf(msg, lMsg.Get(MSGGET(2, 197)), lpObj->m_nEventScore);
-	GCServerMsgStringSend(msg, lpObj->m_Index, 1);
+	LocalizedNotice(1, MSGGET(2, 197), lpObj->m_nEventScore).SendTo(lpObj->m_Index);
 
 	if ( lpObj->m_nEventScore <= 0 )
 		return;

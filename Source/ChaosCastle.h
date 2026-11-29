@@ -1,6 +1,8 @@
 #ifndef CHAOSCASTLE_H
 #define CHAOSCASTLE_H
 
+class LocalizedNotice;
+
 #if _MSC_VER > 1000
 #pragma once
 #endif // _MSC_VER > 1000
@@ -272,6 +274,7 @@ public:
 	void SendAllUserAnyMsg(LPBYTE lpMsg, int iSize);
 	void SendChaosCastleAnyMsg(LPBYTE lpMsg, int iSize, int iChaosCastleIndex);
 	void SendNoticeMessage(int iChaosCastleIndex, LPSTR lpszMSG);
+	void SendNoticeMessage(int iChaosCastleIndex, const LocalizedNotice& notice);
 	void SendNoticeState(int iChaosCastleIndex, int iPlayState);
 	void SendWinMessage(int iChaosCastleIndex, int iWinnerIndex);
 	void SendFailMessage(int iChaosCastleIndex, int iLoserIndex);

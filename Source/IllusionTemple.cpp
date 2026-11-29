@@ -223,7 +223,6 @@ void CIllusionTemple::SelectHero(LPOBJ lpObj,int Map)
 	{
 		if (IllusionTemple.Room[Level].Start == 1)
 		{
-			char sBuf[255]={0};
 
 			if(IllusionTemple.Room[Level].Hero == -1 && IllusionTemple.Room[Level].DroppedBall != 1)
 			{
@@ -265,8 +264,7 @@ void CIllusionTemple::SelectHero(LPOBJ lpObj,int Map)
 
 					ItemSerialCreateSend(lpObj->m_Index, 235, 0, 0, ITEMGET(14,64), 0, 255, 0, 0, 0, -1, 0, 0);
 					LogAddTD("[Illusion Temple](%d) [%s] Took the spark",Level+1,lpObj->Name);
-					wsprintf(sBuf,lMsg.Get(MSGGET(14, 14)),lpObj->Name);
-					GCServerMsgStringSendToRoom(Level,sBuf,0);
+					GCServerMsgStringSendToRoom(Level, LocalizedNotice(0, MSGGET(14, 14), lpObj->Name));
 					IllusionTemple.Room[Level].Hero = lpObj->m_Index;
 
 					int pIndex = Player_GetIndex(Level,lpObj->m_Index);
@@ -296,16 +294,14 @@ void CIllusionTemple::SelectHero(LPOBJ lpObj,int Map)
 	}
 }
 
-void CIllusionTemple::GCServerMsgStringSendToRoom(BYTE Level, LPSTR szMsg, BYTE type) 
+void CIllusionTemple::GCServerMsgStringSendToRoom(BYTE Level, LPSTR szMsg, BYTE type)
 {
-	PMSG_NOTICE pNotice;
-	pNotice.type = 0;	// 3
-	pNotice.btCount = 0;	// 4
-	pNotice.wDelay = 0;	// 6	
-	pNotice.dwColor = 0;	// 8
-	pNotice.btSpeed = 0;	// C
-	
-	TNotice::MakeNoticeMsg((TNotice*)&pNotice, type, szMsg);
+	GCServerMsgStringSendToRoom(Level, LocalizedNotice::FromText(type, szMsg));
+}
+
+void CIllusionTemple::GCServerMsgStringSendToRoom(BYTE Level, const LocalizedNotice& notice)
+{
+
 
 
 	for ( int n = OBJ_STARTUSERINDEX ; n < OBJMAX ; n++)
@@ -316,7 +312,7 @@ void CIllusionTemple::GCServerMsgStringSendToRoom(BYTE Level, LPSTR szMsg, BYTE 
 			{
 				if (gObj[n].MapNumber >= (MAP_INDEX_ILLUSIONTEMPLE1 + Level) &&
 					gObj[n].MapNumber < MAP_INDEX_ILLUSIONTEMPLE1 + MAX_ILLUSION_TEMPLE_LEVEL)
-					DataSend(n, (UCHAR*)&pNotice, pNotice.h.size);
+					notice.SendTo(n);
 			}
 		}
 	}
@@ -515,7 +511,6 @@ void CIllusionTemple__Time(void * lpParam)
 	while(true)
 	{
 		Sleep(1000);
-		char sBuf[255] = {0};
 		IllusionTemple.Time_Left = IllusionTemple.Time_Start - IllusionTemple.Time_Current;
 	   
 		if(IllusionTemple.Time_Current == IllusionTemple.Time_Start) 
@@ -555,9 +550,8 @@ void CIllusionTemple__Time(void * lpParam)
 				}
 			}
 
-			wsprintf(sBuf, lMsg.Get(MSGGET(14, 10)),IllusionTemple.IllusionCurrentCountdown);
 			LogAddTD("[Illusion Temple] Will Start In %d Minutes",IllusionTemple.IllusionCurrentCountdown);
-			AllSendServerMsg(sBuf);
+			LocalizedNotice(0, MSGGET(14, 10), IllusionTemple.IllusionCurrentCountdown).SendAll();
 
 			IllusionTemple.Time_Current++;
 			IllusionTemple.IllusionCurrentCountdown--;
@@ -1829,11 +1823,11 @@ void CIllusionTemple::GiveExp(LPOBJ lpObj,BYTE Level,BYTE Type)
 
 void CIllusionTemple::ReturnGift(LPOBJ lpObj,BYTE Level,WORD npc)
 {
-	char sBuf[1024]={0};
+	int scoreMessage = 0;
 	if (Room[Level].Start==1)
 	{
-		BOOL Flag = 0;
-		
+
+
 		if(Room[Level].Hero == lpObj->m_Index )
 		{
 			int pIndex = Player_GetIndex(Level,lpObj->m_Index);
@@ -1848,8 +1842,7 @@ void CIllusionTemple::ReturnGift(LPOBJ lpObj,BYTE Level,WORD npc)
 					this->GiveExp(lpObj,Level,0);
 					Room[Level].TeamBlue_Score++;
 					LogAddTD("[Illusion Temple](%d) [Blue Team][Hero:%s] Gift returned to the statue!",Level+1,lpObj->Name);
-					wsprintf(sBuf,lMsg.Get(MSGGET(14, 20)));
-					Flag=1;
+					scoreMessage = MSGGET(14, 20);
 				}else
 				{
 					LogAddTD("[Illusion Temple](%d) [Blue Team][Hero:%s] Is not the blue storage!",Level+1,lpObj->Name);
@@ -1863,19 +1856,18 @@ void CIllusionTemple::ReturnGift(LPOBJ lpObj,BYTE Level,WORD npc)
 					this->GiveExp(lpObj,Level,0);
 					Room[Level].TeamOrange_Score++;
 					LogAddTD("[Illusion Temple](%d) [Orange Team][Hero:%s] Gift returned to the statue!",Level+1,lpObj->Name);
-					wsprintf(sBuf,lMsg.Get(MSGGET(14, 22)));
-					Flag=1;
+					scoreMessage = MSGGET(14, 22);
 				}else
 				{
 					LogAddTD("[Illusion Temple](%d) [Orange Team][Hero:%s] Is not the orange storage!",Level+1,lpObj->Name);
 					GCServerMsgStringSend(lMsg.Get(MSGGET(14, 23)),lpObj->m_Index , 0x01);
 				}
 			}
-			if(Flag==1)
+			if (scoreMessage)
 			{
 				Room[Level].DroppedBall = 0;
 
-				GCServerMsgStringSendToRoom(Level,sBuf,1);
+				GCServerMsgStringSendToRoom(Level, LocalizedNotice(1, scoreMessage));
 
 				Room[Level].Player[pIndex].total_score += this->ScoreBallRankExp;
 

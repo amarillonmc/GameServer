@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "NoticeRelay.h"
 #include "..\common\MyWinsockBase.h"
 #include "wsJoinServerCli.h"
 #include "LogToFile.h"
@@ -60,7 +61,7 @@ void SCFPSServerProtocolCore(BYTE protoNum, LPBYTE aRecv, int aLen)
 			SCFPostServerRecvPost((SDHP_POSTINFO *)aRecv);
 			break;
 		case 0x02:
-			SCFAllServerMsgRecv((SDHP_ALLSVRMSGSENDINFO *)aRecv);
+			if (aLen == sizeof(SDHP_ALLSVRMSGSENDINFO)) SCFAllServerMsgRecv((SDHP_ALLSVRMSGSENDINFO *)aRecv);
 			break;
 	}
 }
@@ -108,11 +109,29 @@ void SCFPostSend(int aIndex, char * chat)
 
 void SCFAllServerMsgRecv(SDHP_ALLSVRMSGSENDINFO * lpMsg)
 {
-	AllSendServerMsg(lpMsg->Chat);
+	NoticeRelay message;
+    if (NoticeRelay::Read(lpMsg->Chat, sizeof(lpMsg->Chat), message)) {
+        message.Format(0).SendAll();
+        return;
+    }
+    char raw[sizeof(lpMsg->Chat) + 1] = {};
+    memcpy(raw, lpMsg->Chat, sizeof(lpMsg->Chat));
+    if (*raw) AllSendServerMsg(raw);
+}
+
+void SendPostCatalogNotice(const NoticeRelay& message)
+{
+    SDHP_ALLSVRMSGSENDINFO pResult = {};
+    PHeadSetB((LPBYTE)&pResult, 0x02, sizeof(pResult));
+    pResult.ServerCode = gGameServerCode;
+    static_assert(sizeof(message) <= sizeof(pResult.Chat), "post notice relay capacity");
+    memcpy(pResult.Chat, &message, sizeof(message));
+    wsSCFPSCli.DataSend((char*)&pResult, pResult.h.size);
 }
 
 void SCFAllServerMsgSend(char * chat)
 {
+    if (!chat || !*chat) return;
 	int Len = strlen(chat);
 	if(Len > 60)
 		Len = 60;

@@ -568,12 +568,12 @@ void QuestS5::SendDialogReq(int aIndex,BYTE SubCode,int QuestID,int NextStatus,W
 						reqAddS5[pResult.ReqCount].MobNum = ITEMGET(this->quest[QuestID].Req[i].Monster,this->quest[QuestID].Req[i].ItemIndex);
 						reqAddS5[pResult.ReqCount].ItemType = this->quest[QuestID].Req[i].Monster * 16;
 						reqAddS5[pResult.ReqCount].Killed = MAKE_NUMBERW(HIBYTE(MonsterKilled),LOBYTE(MonsterKilled));
-						reqAddS5[pResult.ReqCount].ItemIndex = this->quest[QuestID].Req[i].ItemIndex;					
+						reqAddS5[pResult.ReqCount].ItemIndex = LOBYTE(this->quest[QuestID].Req[i].ItemIndex);
 						reqAddS5[pResult.ReqCount].ToKill[0] = LOBYTE(Tmp2);
 						reqAddS5[pResult.ReqCount].ToKill[1] = HIBYTE(Tmp2);
 						reqAddS5[pResult.ReqCount].ToKill[2] = LOBYTE(Tmp1);
 						reqAddS5[pResult.ReqCount].ToKill[3] = HIBYTE(Tmp1);
-						reqAddS5[pResult.ReqCount].iExcellent = this->quest[QuestID].Req[i].iExc;
+						reqAddS5[pResult.ReqCount].iExcellent = this->quest[QuestID].Req[i].iExc | ((this->quest[QuestID].Req[i].ItemIndex & 0x100) >> 1);
 						reqAddS5[pResult.ReqCount].iAncient = this->quest[QuestID].Req[i].iAnc;
 						reqAddS5[pResult.ReqCount].iDurability = this->quest[QuestID].Req[i].iDur;
 						reqAddS5[pResult.ReqCount].iOpts = ( (this->quest[QuestID].Req[i].iOpt/4) + (this->quest[QuestID].Req[i].iLuck*4) + (this->quest[QuestID].Req[i].iLevel*8) + (this->quest[QuestID].Req[i].iSkill*128) );
@@ -583,12 +583,12 @@ void QuestS5::SendDialogReq(int aIndex,BYTE SubCode,int QuestID,int NextStatus,W
 						reqAddS6[pResult.ReqCount].MobNum = ITEMGET(this->quest[QuestID].Req[i].Monster,this->quest[QuestID].Req[i].ItemIndex);
 						reqAddS6[pResult.ReqCount].ItemType = this->quest[QuestID].Req[i].Monster * 16;
 						reqAddS6[pResult.ReqCount].Killed = MAKE_NUMBERW(HIBYTE(MonsterKilled),LOBYTE(MonsterKilled));
-						reqAddS6[pResult.ReqCount].ItemIndex = this->quest[QuestID].Req[i].ItemIndex;					
+						reqAddS6[pResult.ReqCount].ItemIndex = LOBYTE(this->quest[QuestID].Req[i].ItemIndex);
 						reqAddS6[pResult.ReqCount].ToKill[0] = LOBYTE(Tmp2);
 						reqAddS6[pResult.ReqCount].ToKill[1] = HIBYTE(Tmp2);
 						reqAddS6[pResult.ReqCount].ToKill[2] = LOBYTE(Tmp1);
 						reqAddS6[pResult.ReqCount].ToKill[3] = HIBYTE(Tmp1);
-						reqAddS6[pResult.ReqCount].iExcellent = this->quest[QuestID].Req[i].iExc;
+						reqAddS6[pResult.ReqCount].iExcellent = this->quest[QuestID].Req[i].iExc | ((this->quest[QuestID].Req[i].ItemIndex & 0x100) >> 1);
 						reqAddS6[pResult.ReqCount].iAncient = this->quest[QuestID].Req[i].iAnc;
 						reqAddS6[pResult.ReqCount].iDurability = this->quest[QuestID].Req[i].iDur;
 						reqAddS6[pResult.ReqCount].iOpts = ( (this->quest[QuestID].Req[i].iOpt/4) + (this->quest[QuestID].Req[i].iLuck*4) + (this->quest[QuestID].Req[i].iLevel*8) + (this->quest[QuestID].Req[i].iSkill*128) );
@@ -659,10 +659,10 @@ void QuestS5::SendDialogReq(int aIndex,BYTE SubCode,int QuestID,int NextStatus,W
 				{
 					rewAdd[pResult.RewCount].ItemType = this->quest[QuestID].Rew[i].iType * 16;
 					rewAdd[pResult.RewCount].Ammount[0] = this->quest[QuestID].Rew[i].iCount;
-					rewAdd[pResult.RewCount].ItemIndex = this->quest[QuestID].Rew[i].iIndex;
+					rewAdd[pResult.RewCount].ItemIndex = LOBYTE(this->quest[QuestID].Rew[i].iIndex);
 					rewAdd[pResult.RewCount].ItemID = ITEMGET(this->quest[QuestID].Rew[i].iType,this->quest[QuestID].Rew[i].iIndex);
 					
-					rewAdd[pResult.RewCount].iExcellent = this->quest[QuestID].Rew[i].iExc;
+					rewAdd[pResult.RewCount].iExcellent = this->quest[QuestID].Rew[i].iExc | ((this->quest[QuestID].Rew[i].iIndex & 0x100) >> 1);
 					rewAdd[pResult.RewCount].iAncient = this->quest[QuestID].Rew[i].iAnc;
 					rewAdd[pResult.RewCount].iDurability = this->quest[QuestID].Rew[i].iDur;
 					rewAdd[pResult.RewCount].iOpts = ( (this->quest[QuestID].Rew[i].iOpt/4) + (this->quest[QuestID].Rew[i].iLuck*4) + (this->quest[QuestID].Rew[i].iLevel*8) + (this->quest[QuestID].Rew[i].iSkill*128) );

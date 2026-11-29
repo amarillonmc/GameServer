@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "NoticeRelay.h"
 #include "GameServer.h"
 #include "LogProc.h"
 #include "GameMain.h"
@@ -44,6 +45,12 @@ void cSwampEvent::ReadConfigs(char * FilePath)
 	this->Clean();
 	
 	LogAddTD("[Swamp Event] - %s file is Loaded",FilePath);
+}
+
+static void sendSwampNotice(const NoticeRelay& message)
+{
+    if (ReadConfig.SCFPSON) SendPostCatalogNotice(message);
+    else message.Format(0).SendAll();
 }
 
 void cSwampEvent::SendMessageToAllGS(char * Msg)
@@ -375,16 +382,14 @@ void cSwampEvent::DataSendInside(LPBYTE lpMsg, int iMsgSize)
 	}
 }
 
-void cSwampEvent::GCServerMsgStringSend(LPSTR szMsg, BYTE type) 
+void cSwampEvent::GCServerMsgStringSend(LPSTR szMsg, BYTE type)
 {
-	PMSG_NOTICE pNotice;
-	pNotice.type = 0;	// 3
-	pNotice.btCount = 0;	// 4
-	pNotice.wDelay = 0;	// 6	
-	pNotice.dwColor = 0;	// 8
-	pNotice.btSpeed = 0;	// C
-	
-	TNotice::MakeNoticeMsg((TNotice*)&pNotice, type, szMsg);
+	GCServerMsgStringSend(LocalizedNotice::FromText(type, szMsg));
+}
+
+void cSwampEvent::GCServerMsgStringSend(const LocalizedNotice& notice)
+{
+
 
 
 	for ( int n = OBJ_STARTUSERINDEX ; n < OBJMAX ; n++)
@@ -393,7 +398,7 @@ void cSwampEvent::GCServerMsgStringSend(LPSTR szMsg, BYTE type)
 		{
 			if ( gObj[n].Type  == OBJ_USER && gObj[n].MapNumber == MAP_INDEX_SWAMP)
 			{
-				::DataSend(n, (UCHAR*)&pNotice, pNotice.h.size);
+				notice.SendTo(n);
 			}
 		}
 	}
@@ -548,20 +553,18 @@ void cSwampEvent::WarpOutside()
 void cSwampEvent__InsideTrigger(void *  lpParam)
 {
 	int Seconds = 0;
-	char sBuf[512]={0};
 	
 	for(int i=6;i>0;i--)
 	{
 		if (i == 6)
 		{
 			LogAddCTD(3, lMsg.Get(MSGGET(14, 124)));
-			g_Swamp.SendMessageToAllGS(lMsg.Get(MSGGET(14, 124)));
+			sendSwampNotice(NoticeRelay(MSGGET(14,124)));
 		}
 		else
 		{
-			wsprintf(sBuf,lMsg.Get(MSGGET(14, 125)),i);
-			LogAddCTD(3, sBuf);
-			g_Swamp.SendMessageToAllGS(sBuf);
+			LogAddCTD(3, lMsg.Get(MSGGET(14,125)), i);
+			sendSwampNotice(NoticeRelay(MSGGET(14,125), i));
 		}
 		Sleep(60000);
 	}
@@ -587,9 +590,7 @@ void cSwampEvent__InsideTrigger(void *  lpParam)
 		Overflow++;
 	}
 
-	memset(sBuf,0,sizeof(sBuf));
-	wsprintf(sBuf, lMsg.Get(MSGGET(14, 132)), g_Swamp.pRoom[g_Swamp.CurrentRoom - 1].Territory);
-	g_Swamp.SendMessageToAllGS(sBuf);
+	sendSwampNotice(NoticeRelay(MSGGET(14,132), 0, g_Swamp.pRoom[g_Swamp.CurrentRoom - 1].Territory));
 	g_Swamp.SendMessageToAllGS("Find Medusa troops and destroy them!");
 	g_Swamp.SetMonsters(g_Swamp.CurrentRoom,g_Swamp.CurrentGroup);
 
@@ -667,10 +668,8 @@ void cSwampEvent__InsideTrigger(void *  lpParam)
 			int secondsopen = 0;
 			secondsopen = g_Swamp.SwampIfWonKeepOpenMapMinutes*60*60;
 
-			memset(sBuf,0,sizeof(sBuf));
-			wsprintf(sBuf,lMsg.Get(MSGGET(13, 63)),"Swamp",g_Swamp.SwampIfWonKeepOpenMapMinutes);
-			LogAddCTD(3, sBuf);
-			g_Swamp.SendMessageToAllGS(sBuf);
+			LogAddCTD(3, lMsg.Get(MSGGET(13,63)), "Swamp", g_Swamp.SwampIfWonKeepOpenMapMinutes);
+			sendSwampNotice(NoticeRelay(MSGGET(13,63), g_Swamp.SwampIfWonKeepOpenMapMinutes, "Swamp"));
 
 			LogAddC(13, "[Swamp Event] State -> PRECLOSURE: Keep Map Open");
 
@@ -683,10 +682,8 @@ void cSwampEvent__InsideTrigger(void *  lpParam)
 					secondsopen == 60 
 					)
 				{
-					memset(sBuf,0,sizeof(sBuf));
-					wsprintf(sBuf,lMsg.Get(MSGGET(13, 64)),"Swamp",secondsopen/60);
-					LogAddCTD(3, sBuf);
-					g_Swamp.SendMessageToAllGS(sBuf);
+					LogAddCTD(3, lMsg.Get(MSGGET(13,64)), "Swamp", secondsopen/60);
+					sendSwampNotice(NoticeRelay(MSGGET(13,64), secondsopen/60, "Swamp"));
 				}	
 
 				secondsopen--;
@@ -699,9 +696,7 @@ void cSwampEvent__InsideTrigger(void *  lpParam)
 		if (Activate == TRUE)
 		{
 			//Final Warp Out Message
-			memset(sBuf,0,sizeof(sBuf));
-			wsprintf(sBuf, lMsg.Get(MSGGET(14, 127)), SWAMP_STANBYSECONDS);
-			g_Swamp.GCServerMsgStringSend(sBuf,1);
+			g_Swamp.GCServerMsgStringSend(LocalizedNotice(1, MSGGET(14, 127), SWAMP_STANBYSECONDS));
 			Sleep(SWAMP_STANBYSECONDS*1000);
 		}
 		g_Swamp.WarpOutside();

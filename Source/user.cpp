@@ -4917,6 +4917,7 @@ short gObjAdd(SOCKET aSocket, char* ip, int aIndex)
 	}
 
 	gObjCharZeroSet(aIndex);
+	ResetNoticeLanguage(aIndex);
 	gNSerialCheck[aIndex].init();
 	gObj[aIndex].LoginMsgSnd = FALSE;
 	gObj[aIndex].LoginMsgCount = 0;
@@ -5147,11 +5148,9 @@ void gObjTradeSave(LPOBJ lpObj, int index)
 
 		if ( tObjNum > 0 )
 		{
-			char szTemp[256];
 
 			CGTradeResult(tObjNum, 0);
-			wsprintf(szTemp, lMsg.Get(MSGGET(4, 77)), lpObj->Name);
-			GCServerMsgStringSend((char*)szTemp, tObjNum, 1);
+			LocalizedNotice(1, MSGGET(4, 77), lpObj->Name).SendTo(tObjNum);
 			gObjTradeCancel(tObjNum);
 			if(ReadConfig.TradeLog == TRUE)
 				TRADE_LOG.Output(lMsg.Get(MSGGET(2, 1)), gObj[tObjNum].AccountID, gObj[tObjNum].Name);
@@ -5172,19 +5171,19 @@ void gObjTradeSave(LPOBJ lpObj, int index)
 
 void gObjBillRequest(LPOBJ lpObj)
 {
-	char szMsg[128];
+	LocalizedNotice notice = LocalizedNotice::FromText(1, "");
 
 	if ( m_ObjBill[lpObj->m_Index].GetPayCode() == 0 )
 	{
 		if ( m_ObjBill[lpObj->m_Index].GetCertify() == 0 )
 		{
-			wsprintf(szMsg, lMsg.Get(MSGGET(4, 85)), m_ObjBill[lpObj->m_Index].GetEndTime());
+			notice = LocalizedNotice(1, MSGGET(4, 85), m_ObjBill[lpObj->m_Index].GetEndTime());
 		}
 		else if ( m_ObjBill[lpObj->m_Index].GetCertify() == 1 )
 		{
 			if ( m_ObjBill[lpObj->m_Index].GetEndTime() != 0 )
 			{
-				wsprintf(szMsg, lMsg.Get(MSGGET(4, 86)), m_ObjBill[lpObj->m_Index].GetEndTime());
+				notice = LocalizedNotice(1, MSGGET(4, 86), m_ObjBill[lpObj->m_Index].GetEndTime());
 			}
 		}
 	}
@@ -5205,11 +5204,11 @@ void gObjBillRequest(LPOBJ lpObj)
 
 		if ( m_ObjBill[lpObj->m_Index].GetCertify() == 0 )	// Account Based
 		{
-			wsprintf(szMsg, lMsg.Get(MSGGET(4, 87)), Day, Month, Year);
+			notice = LocalizedNotice(1, MSGGET(4, 87), Day, Month, Year);
 		}
 		else if ( m_ObjBill[lpObj->m_Index].GetCertify() == 1 )	// IP Based
 		{
-			wsprintf(szMsg, lMsg.Get(MSGGET(4, 88)), Day, Month, Year);
+			notice = LocalizedNotice(1, MSGGET(4, 88), Day, Month, Year);
 		}
 	}
 	else if ( m_ObjBill[lpObj->m_Index].GetPayCode() == 3)
@@ -5226,7 +5225,7 @@ void gObjBillRequest(LPOBJ lpObj)
 		strncpy(szHour, m_ObjBill[lpObj->m_Index].GetEndsDays()+8, 2);
 		strncpy(szMin, m_ObjBill[lpObj->m_Index].GetEndsDays()+10, 2);
 
-		wsprintf(szMsg, lMsg.Get(MSGGET(5, 220)), m_ObjBill[lpObj->m_Index].GetEndTime(), szYear, szMonth,
+		notice = LocalizedNotice(1, MSGGET(5, 220), m_ObjBill[lpObj->m_Index].GetEndTime(), szYear, szMonth,
 			szDay, szHour, szMin);
 
 		LogAddTD("[%s][%s] BillType : (Time) RemainPoint : (%d)",
@@ -5242,24 +5241,27 @@ void gObjBillRequest(LPOBJ lpObj)
 		strncpy(szMonth, m_ObjBill[lpObj->m_Index].GetEndsDays()+4, 2);
 		strncpy(szDay, m_ObjBill[lpObj->m_Index].GetEndsDays()+6, 2);
 
-		wsprintf(szMsg, lMsg.Get(MSGGET(5, 221)),  szYear, szMonth,	szDay);
+		notice = LocalizedNotice(1, MSGGET(5, 221),  szYear, szMonth,	szDay);
 
 		LogAddTD("[%s][%s] BillType : (Date) RemainDate : (%s-%s-%s)",
 			lpObj->AccountID, lpObj->Name, szYear, szMonth, szDay);
 	}
 	else if ( m_ObjBill[lpObj->m_Index].GetPayCode() == 5)		// FREE
 	{
-		wsprintf(szMsg, lMsg.Get(MSGGET(5, 222)));
+		notice = LocalizedNotice(1, MSGGET(5, 222));
 		LogAddTD("[%s][%s] BillType : (NoCharge)", lpObj->AccountID, lpObj->Name);
 	}
 	else	// Pospaid Account
 	{
-		wsprintf(szMsg, lMsg.Get(MSGGET(4, 89)));
+		notice = LocalizedNotice(1, MSGGET(4, 89));
 	}
 
 
-	LogAdd(szMsg);
-	GCServerMsgStringSend(szMsg, lpObj->m_Index, 1);
+	if (notice.TextFor(-1)[0])
+	{
+		LogAdd("%s", notice.TextFor(-1));
+		notice.SendTo(lpObj->m_Index);
+	}
 }
 
 
@@ -10591,12 +10593,10 @@ void gObjCheckSelfDefense(LPOBJ lpObj, int aTargetIndex)
 	lpObj->SelfDefense[blank] = aTargetIndex;
 	lpObj->SelfDefenseTime[blank] = GetTickCount() + 30000;
 
-	char szTemp[64];
 
-	wsprintf(szTemp,lMsg.Get(1114),lpObj->Name,gObj[aTargetIndex].Name);
 
-	GCServerMsgStringSend(szTemp,lpObj->m_Index,1);
-	GCServerMsgStringSend(szTemp,aTargetIndex,1);
+	LocalizedNotice(1, 1114, lpObj->Name).SendTo(lpObj->m_Index);
+	LocalizedNotice(1, 1114, lpObj->Name).SendTo(aTargetIndex);
 
 	LogAddTD("[%s][%s] Set SelfDefence [%s][%s]",lpObj->AccountID,lpObj->Name,gObj[aTargetIndex].AccountID,gObj[aTargetIndex].Name);
 }
@@ -10608,7 +10608,6 @@ void gObjCheckSelfDefense(LPOBJ lpObj, int aTargetIndex)
 
 void gObjTimeCheckSelfDefense(LPOBJ lpObj)
 {
-	char szTemp[64];
 
 	for ( int n=0;n<MAX_SELF_DEFENSE;n++)
 	{
@@ -10616,9 +10615,8 @@ void gObjTimeCheckSelfDefense(LPOBJ lpObj)
 		{
 			if ( GetTickCount() > lpObj->SelfDefenseTime[n] )
 			{
-				wsprintf(szTemp, lMsg.Get(MSGGET(4, 91)), lpObj->Name);
-				GCServerMsgStringSend(szTemp, lpObj->m_Index, 1);
-				GCServerMsgStringSend(szTemp, lpObj->SelfDefense[n], 1);
+				LocalizedNotice(1, MSGGET(4, 91), lpObj->Name).SendTo(lpObj->m_Index);
+				LocalizedNotice(1, MSGGET(4, 91), lpObj->Name).SendTo(lpObj->SelfDefense[n]);
 				lpObj->SelfDefense[n] = -1;
 				
 				LogAddTD("[%s][%s] ReSet SelfDefence [%s][%s]",
@@ -11587,9 +11585,8 @@ void gObjLifeCheck(LPOBJ lpTargetObj, LPOBJ lpObj, int AttackDamage, int DamageS
 					{
 						char szMsg[256];
 
-						wsprintf(szMsg,lMsg.Get(1178),gObj[TopHitUser].Name);
 
-						g_BloodCastle.SendNoticeMessage(lpObj->MapNumber - BCRest,szMsg);
+						g_BloodCastle.SendNoticeMessage(lpObj->MapNumber - BCRest, LocalizedNotice(0, 1178, gObj[TopHitUser].Name));
 
 						g_BloodCastle.m_BridgeData[lpObj->m_cBloodCastleIndex].m_iExtraEXP_Kill_Door_Party = gObj[TopHitUser].PartyNumber;
 						g_BloodCastle.m_BridgeData[lpObj->m_cBloodCastleIndex].m_iExtraEXP_Kill_Door_Index = TopHitUser;
@@ -11643,9 +11640,8 @@ void gObjLifeCheck(LPOBJ lpTargetObj, LPOBJ lpObj, int AttackDamage, int DamageS
 							BCRest = 45;
 						char szMsg[256];
 
-						wsprintf(szMsg,lMsg.Get(1179),gObj[TopHitUser].Name);
 
-						g_BloodCastle.SendNoticeMessage(lpObj->MapNumber - BCRest,szMsg);
+						g_BloodCastle.SendNoticeMessage(lpObj->MapNumber - BCRest, LocalizedNotice(0, 1179, gObj[TopHitUser].Name));
 
 
 						g_BloodCastle.m_BridgeData[lpObj->m_cBloodCastleIndex].m_iExtraEXP_Kill_Statue_Party = gObj[TopHitUser].PartyNumber;
@@ -20213,9 +20209,7 @@ void gObjSecondProc()
 			}
 			else
 			{
-				char Msg[128];
-				wsprintf(Msg,lMsg.Get(1116),lpObj->CloseCount-1);
-				GCServerMsgStringSend(Msg,lpObj->m_Index,1);
+				LocalizedNotice(1, 1116, lpObj->CloseCount-1).SendTo(lpObj->m_Index);
 			}
 			lpObj->CloseCount--;
 		}
@@ -22686,9 +22680,8 @@ void gObjSkillUseProc(LPOBJ lpObj)
 				|| m_check3 == false)
 			{
 				char szMsg[256];
-				wsprintf(szMsg,lMsg.Get(1254));
 
-				GCServerMsgStringSend(szMsg,lpObj->m_Index,1);
+				LocalizedNotice(1, 1254).SendTo(lpObj->m_Index);
 			}
 			else
 			{
@@ -22705,9 +22698,8 @@ void gObjSkillUseProc(LPOBJ lpObj)
 		else if(lpObj->SkillRecallParty_Time <= 5)
 		{
 			char szMsg[256];
-			wsprintf(szMsg,lMsg.Get(1243),lpObj->SkillRecallParty_Time);
 
-			GCServerMsgStringSend(szMsg,lpObj->m_Index,1);
+			LocalizedNotice(1, 1243, lpObj->SkillRecallParty_Time).SendTo(lpObj->m_Index);
 		}
 	}
 
@@ -23478,10 +23470,8 @@ BOOL gObjMoveGate(int aIndex, int gt)
 
 	if(lpObj->SkillRecallParty_Time != 0)
 	{
-		char szMsg[255];
 		lpObj->SkillRecallParty_Time = 0;
-		wsprintf(szMsg,lMsg.Get(1254));
-		GCServerMsgStringSend(szMsg,aIndex,1);
+		LocalizedNotice(1, 1254).SendTo(aIndex);
 	}
 
 	//MOVED HIGHER
@@ -24345,7 +24335,7 @@ int gObjPosMagicAttack(LPOBJ lpObj, CMagicInf * lpMagic, BYTE x, BYTE y)	// Not 
 
 
 
-int  gObjMagicAdd(LPOBJ lpObj, BYTE Type, BYTE Index, BYTE Level, WORD & SkillNumber)
+int  gObjMagicAdd(LPOBJ lpObj, BYTE Type, WORD Index, BYTE Level, WORD & SkillNumber)
 {
 
 	int skill = -1,n,reqeng,reqleadership;
@@ -27687,23 +27677,10 @@ void gObjNProtectGGCheckSum(int aIndex)
 		{
 			LogAddTD("[NPgg] Checksum Time Out [%s][%s]",lpObj->AccountID,lpObj->Name);
 
-			PMSG_NOTICE pNotice;
-			pNotice.type = 0;	// 3
-			pNotice.btCount = 0;	// 4
-			pNotice.wDelay = 0;	// 6	
-			pNotice.dwColor = 0;	// 8
-			pNotice.btSpeed = 0;	// C
-
-			TNotice::SetNoticeProperty(&pNotice,10,_ARGB(0xFF,0xFE,0x51,0x51),1,0,20);
-
-			TNotice::MakeNoticeMsg(&pNotice,10,lMsg.Get(1201));
-			TNotice::SendNoticeToUser(aIndex,&pNotice);
-
-			TNotice::MakeNoticeMsg(&pNotice,10,lMsg.Get(1202));
-			TNotice::SendNoticeToUser(aIndex,&pNotice);
-
-			TNotice::MakeNoticeMsg(&pNotice,10,lMsg.Get(1203));
-			TNotice::SendNoticeToUser(aIndex,&pNotice);
+			for (int id = 1201; id <= 1203; ++id)
+			{
+				LocalizedNotice(10, id).SetStyle(1, 0, _ARGB(0xFF,0xFE,0x51,0x51), 20).SendTo(aIndex);
+			}
 
 			gObjCloseSet(aIndex,0);
 		}
@@ -29005,7 +28982,14 @@ void MsgOutput(int aIndex, char* msg, ...)
 	va_list pArguments;
 
 	va_start(pArguments, msg );
-	vsprintf(&szBuffer[0], msg, pArguments);
+	const int id = lMsg.IndexOf(msg);
+	if (id >= 0)
+	{
+		LocalizedNotice::FormatV(1, id, pArguments).SendTo(aIndex);
+		va_end(pArguments);
+		return;
+	}
+	_vsnprintf_s(szBuffer, sizeof(szBuffer), _TRUNCATE, msg, pArguments);
 	va_end(pArguments);
 	
 	GCServerMsgStringSend(&szBuffer[0], aIndex, 1);

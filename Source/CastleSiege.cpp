@@ -1,4 +1,6 @@
 #include "stdafx.h"
+#include "NoticeRelay.h"
+#include "MuMsg.h"
 #include "CastleSiege.h"
 
 // GS-CS 0.99.60T 0x00533AC0
@@ -2113,7 +2115,7 @@ int CCastleSiege::CheckCastleSiegeResult()
 	//DebugLog("%s START",__FUNCTION__);
 	__try
 	{
-		char szMsg[0x100] = {0};
+		int winnerMessage = MSGGET(6, 199);
 		int bRETVAL = FALSE;
 
 		if(m_btIsCastleOccupied == TRUE && strcmp(m_szCastleOwnerGuild,"") != FALSE)
@@ -2121,7 +2123,7 @@ int CCastleSiege::CheckCastleSiegeResult()
 			if(strcmp(m_szMiddleWinnerGuild,"") == FALSE || strcmp(m_szMiddleWinnerGuild,m_szCastleOwnerGuild) == FALSE)
 			{
 				m_btIsCastleOccupied = TRUE;
-				wsprintf(szMsg,lMsg.Get(MSGGET(6, 197)),m_szCastleOwnerGuild);
+				winnerMessage = MSGGET(6, 197);
 				bRETVAL = FALSE;
 			}
 			else
@@ -2132,7 +2134,7 @@ int CCastleSiege::CheckCastleSiegeResult()
 
 				g_CastleSiegeSync.SetCastleOwnerGuild(this->m_szCastleOwnerGuild);
 
-				wsprintf(szMsg,lMsg.Get(MSGGET(6, 198)),m_szCastleOwnerGuild);
+				winnerMessage = MSGGET(6, 198);
 				bRETVAL = TRUE;
 			}
 		}
@@ -2141,7 +2143,7 @@ int CCastleSiege::CheckCastleSiegeResult()
 			if(strcmp(m_szMiddleWinnerGuild,"") == FALSE)
 			{
 				m_btIsCastleOccupied = FALSE;
-				wsprintf(szMsg,lMsg.Get(MSGGET(6, 199)));
+				winnerMessage = MSGGET(6, 199);
 				bRETVAL = FALSE;
 			}
 			else
@@ -2152,7 +2154,7 @@ int CCastleSiege::CheckCastleSiegeResult()
 
 				g_CastleSiegeSync.SetCastleOwnerGuild(this->m_szCastleOwnerGuild);
 
-				wsprintf(szMsg,lMsg.Get(MSGGET(6, 198)),m_szCastleOwnerGuild);
+				winnerMessage = MSGGET(6, 198);
 				bRETVAL = TRUE;
 			}
 		}
@@ -2160,7 +2162,7 @@ int CCastleSiege::CheckCastleSiegeResult()
 		m_btIsSiegeEnded = TRUE;
 
 		LogAddTD("[CastleSiege] Castle Final Winner Guild : %s",(strcmp(m_szCastleOwnerGuild,"") == FALSE) ? "NONE" : m_szCastleOwnerGuild);
-		SendMapServerGroupMsg(szMsg);
+		SendMapCatalogNotice(this->m_iMapSvrGroup, NoticeRelay(winnerMessage, 0, m_szCastleOwnerGuild));
 
 		return bRETVAL;
 	}__finally
@@ -2774,43 +2776,13 @@ void CCastleSiege::NotifyAllUserCsStartState(BYTE btStartState)
 
 void CCastleSiege::SendAllUserAnyMsg(char * lpszMsg, int iType)
 {
-	//DebugLog("%s START",__FUNCTION__);
-	__try
-	{
-		PMSG_NOTICE pNotice;
-		pNotice.type = 0;	// 3
-		pNotice.btCount = 0;	// 4
-		pNotice.wDelay = 0;	// 6	
-		pNotice.dwColor = 0;	// 8
-		pNotice.btSpeed = 0;	// C
+	if (!lpszMsg || (iType != 1 && iType != 2))
+		return;
 
-		if( lpszMsg == NULL )
-			return;
-
-		switch( iType )
-		{
-			case 1:
-				TNotice::MakeNoticeMsg(&pNotice, 0, lpszMsg);
-				TNotice::SetNoticeProperty(&pNotice, 10, _ARGB(255, 255, 200, 80), 1, 0, 20);
-				TNotice::SendNoticeToAllUser(&pNotice);
-			break;
-
-			case 2:
-				TNotice::MakeNoticeMsg(&pNotice, 0, lpszMsg);
-			break;
-		}
-
-		for( int i = OBJ_STARTUSERINDEX; i < OBJMAX; i++ )
-		{
-			if( (gObj[i].Connected == PLAYER_PLAYING) && (gObj[i].Type == OBJ_USER) )
-			{
-				::DataSend(i, (LPBYTE)&pNotice, pNotice.h.size);
-			}
-		}
-	}__finally
-	{
-		//DebugLog("%s END",__FUNCTION__);
-	}
+	LocalizedNotice notice = LocalizedNotice::FromText(iType == 1 ? 10 : 0, lpszMsg);
+	if (iType == 1)
+		notice.SetStyle(1, 0, _ARGB(255, 255, 200, 80), 20);
+	notice.SendAll();
 }
 
 void CCastleSiege::SendMapServerGroupMsg(char * lpszMsg)
@@ -4295,10 +4267,7 @@ void CCastleSiege::ProcState_READYSIEGE()
 			{
 				if( ( GetTickCount() - this->m_dwCS_STARTTIME_TICK_COUNT ) > 60000 )
 				{
-					char szBuff[256]={0};
-					wsprintf(szBuff, lMsg.Get(MSGGET(6,188)), (this->m_iCS_REMAIN_MSEC/60000)+1);
-					//this->SendAllUserAnyMsg(szBuff, 2);
-					SendMapServerGroupMsg(szBuff);
+					SendMapCatalogNotice(this->m_iMapSvrGroup, NoticeRelay(MSGGET(6,188), (this->m_iCS_REMAIN_MSEC/60000)+1));
 					this->m_dwCS_STARTTIME_TICK_COUNT = GetTickCount();
 				}
 			}

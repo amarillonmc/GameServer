@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "DirPath.h"
 #include "ItemBag.h"
+#include "..\common\zzzitem.h"
 #include "GameMain.h"
 #include "..\include\readscript.h"
 #include "logproc.h"
@@ -54,10 +55,10 @@ void CItemBag::LoadItem(char* script_file)
 		{
 			n = this->BagObjectCount;
 
-			this->BagObject[n].m_type = TokenNumber;
+			const int itemType = (int)TokenNumber;
 
 			Token = GetToken();
-			this->BagObject[n].m_index = TokenNumber;
+			const int itemIndex = (int)TokenNumber;
 
 			Token = GetToken();
 			this->BagObject[n].m_level = TokenNumber;
@@ -71,6 +72,10 @@ void CItemBag::LoadItem(char* script_file)
 			Token = GetToken();
 			this->BagObject[n].m_op3 = TokenNumber;
 
+			if (!IsValidItemPosition(itemType, itemIndex))
+				continue;
+			this->BagObject[n].m_type = (BYTE)itemType;
+			this->BagObject[n].m_index = (WORD)itemIndex;
 			this->BagObjectCount++;
 
 			if ( this->BagObjectCount > MAX_ITEMBAG_ATTR-1 )
@@ -96,7 +101,7 @@ BYTE CItemBag::GetType(int n)
 	return this->BagObject[n].m_type;
 }
 
-BYTE CItemBag::GetIndex(int n)
+WORD CItemBag::GetIndex(int n)
 {
 	if ( n< 0 || n > MAX_ITEMBAG_ATTR-1 )
 	{

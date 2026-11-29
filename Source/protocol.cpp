@@ -345,7 +345,11 @@ void ProtocolCore(BYTE protoNum, unsigned char * aRecv, int aLen, int aIndex, BO
 
 					switch ( lpDef->subcode )
 					{
+						case 0x7E:
+							ReceiveNoticeLanguage(aIndex, aRecv, aLen);
+							break;
 						case 0x00:
+							ReceiveNoticeLanguage(aIndex, aRecv, aLen);
 							DataServerGetCharListRequest(aIndex);
 							break;
 						case 0x01:
@@ -1610,6 +1614,18 @@ void GCResultSend(int aIndex, BYTE headcode, BYTE result)
 
 void ChatSend(LPOBJ lpObj, char* szChat)
 {
+	const int id = lMsg.IndexOf(szChat);
+	if (id >= 0)
+	{
+		const LocalizedNotice notice = LocalizedNotice::FromText(0, szChat);
+		for (int n = 0; n < MAX_VIEWPORT; ++n)
+		{
+			if (lpObj->VpPlayer2[n].type == OBJ_USER && lpObj->VpPlayer2[n].state != 0)
+				ChatTargetSend(lpObj, notice, lpObj->VpPlayer2[n].number);
+		}
+		return;
+	}
+
 	int len = strlen(szChat);
 
 	if ( len < 1 )
@@ -1691,25 +1707,7 @@ void vChatSend(LPOBJ lpObj, char* szChat, ...)
 
 void AllSendServerMsg( char* chatmsg)
 {
-	PMSG_NOTICE pNotice;
-	pNotice.type = 0;	// 3
-	pNotice.btCount = 0;	// 4
-	pNotice.wDelay = 0;	// 6	
-	pNotice.dwColor = 0;	// 8
-	pNotice.btSpeed = 0;	// C
-	
-	TNotice::MakeNoticeMsg((TNotice*)&pNotice, 0x00,  chatmsg);
-
-	for ( int n = OBJ_STARTUSERINDEX ; n < OBJMAX ; n++)
-	{
-		if ( gObj[n].Connected == PLAYER_PLAYING )
-		{
-			if ( gObj[n].Type == OBJ_USER )
-			{
-				DataSend(n, (unsigned char*)&pNotice , pNotice.h.size );
-			}
-		}
-	}
+	LocalizedNotice::FromText(0, chatmsg).SendAll();
 }
 
 
@@ -1737,6 +1735,13 @@ void DataSendAll(unsigned char* lpMsg, int iMsgSize)
 
 void ChatTargetSend(LPOBJ lpObj, char * szChat, int senduser)
 {
+	const int id = lMsg.IndexOf(szChat);
+	if (id >= 0)
+	{
+		ChatTargetSend(lpObj, LocalizedNotice::FromText(0, szChat), senduser);
+		return;
+	}
+
 	int len = strlen(szChat);
 
 	if ( len < 1 || len > MAX_CHAT_LEN-1)
@@ -1761,6 +1766,16 @@ void ChatTargetSend(LPOBJ lpObj, char * szChat, int senduser)
 
 	DataSend(senduser, (UCHAR*)&pMsg, pMsg.h.size);
 }
+
+void ChatTargetSend(LPOBJ lpObj, const LocalizedNotice& notice, int senduser)
+{
+	char text[MAX_CHAT_LEN];
+	if (notice.LocalTextFor(senduser, text, sizeof(text)))
+		ChatTargetSend(lpObj, text, senduser);
+	else
+		notice.SendTo(senduser);
+}
+
 
 
 void PChatProc(PMSG_CHATDATA * lpChat, short aIndex)
@@ -2084,25 +2099,7 @@ void GCFireWorks(BYTE Map, BYTE X, BYTE Y)
 
 void GCServerMsgStringSendToMap(LPSTR  szMsg, BYTE Map, BYTE type) 
 {
-	PMSG_NOTICE pNotice;
-	pNotice.type = 0;	// 3
-	pNotice.btCount = 0;	// 4
-	pNotice.wDelay = 0;	// 6	
-	pNotice.dwColor = 0;	// 8
-	pNotice.btSpeed = 0;	// C
-	
-	TNotice::MakeNoticeMsg((TNotice*)&pNotice, type, szMsg);
-
-	for ( int n = OBJ_STARTUSERINDEX ; n < OBJMAX ; n++)
-	{
-		if ( gObj[n].Connected == PLAYER_PLAYING )
-		{
-			if (( gObj[n].Type  == OBJ_USER ) && ( gObj[n].MapNumber == Map))
-			{
-				DataSend(n, (UCHAR*)&pNotice, pNotice.h.size);
-			}
-		}
-	}
+	LocalizedNotice::FromText(type, szMsg).SendMap(Map);
 }
 
 void GCServerMsgStringSendToNoMap(LPSTR  szMsg, BYTE Map, BYTE type) 
@@ -2132,15 +2129,7 @@ void GCServerMsgStringSendToNoMap(LPSTR  szMsg, BYTE Map, BYTE type)
 
 void GCServerMsgStringSend(LPSTR  szMsg, int aIndex, BYTE type) 
 {
-	PMSG_NOTICE pNotice;
-	pNotice.type = 0;	// 3
-	pNotice.btCount = 0;	// 4
-	pNotice.wDelay = 0;	// 6	
-	pNotice.dwColor = 0;	// 8
-	pNotice.btSpeed = 0;	// C
-	
-	TNotice::MakeNoticeMsg((TNotice*)&pNotice, type, szMsg);
-	DataSend(aIndex, (UCHAR*)&pNotice, pNotice.h.size);
+	LocalizedNotice::FromText(type, szMsg).SendTo(aIndex);
 }
 
 
@@ -2149,18 +2138,7 @@ void GCServerMsgStringSend(LPSTR  szMsg, int aIndex, BYTE type)
 
 void GCServerMsgStringSendGuild(_GUILD_INFO_STRUCT* lpNode, LPSTR szMsg, BYTE type)
 {
-	if ( lpNode == NULL )
-	{
-		return;
-	}
-
-	for ( int n = 0; n<MAX_USER_GUILD ; n++)
-	{
-		if (lpNode->Use[n] > 0 && lpNode->Index[n] >= 0 )
-		{
-			GCServerMsgStringSend((char*)szMsg, lpNode->Index[n], type);
-		}
-	}
+	LocalizedNotice::FromText(type, szMsg).SendGuild(lpNode);
 }
 
 
@@ -4360,18 +4338,15 @@ void CGItemGetRequest(PMSG_ITEMGETREQUEST * lpMsg, int aIndex)
 								switch ( lpItem->m_Level )
 								{
 									case 0:	// Staff of Archangel
-										wsprintf(szTempMsg, lMsg.Get(MSGGET(4, 150)), gObj[aIndex].Name);
-										g_BloodCastle.SendNoticeMessage(gObj[aIndex].MapNumber-BCRest, szTempMsg);
+										g_BloodCastle.SendNoticeMessage(gObj[aIndex].MapNumber-BCRest, LocalizedNotice(0, MSGGET(4, 150), gObj[aIndex].Name));
 										break;
 
 									case 1:	// Sword of Archangel
-										wsprintf(szTempMsg, lMsg.Get(MSGGET(4, 151)), gObj[aIndex].Name);
-										g_BloodCastle.SendNoticeMessage(gObj[aIndex].MapNumber-BCRest, szTempMsg);
+										g_BloodCastle.SendNoticeMessage(gObj[aIndex].MapNumber-BCRest, LocalizedNotice(0, MSGGET(4, 151), gObj[aIndex].Name));
 										break;
 
 									case 2:	// Crossbow of Archangel
-										wsprintf(szTempMsg, lMsg.Get(MSGGET(4, 152)), gObj[aIndex].Name);
-										g_BloodCastle.SendNoticeMessage(gObj[aIndex].MapNumber-BCRest, szTempMsg);
+										g_BloodCastle.SendNoticeMessage(gObj[aIndex].MapNumber-BCRest, LocalizedNotice(0, MSGGET(4, 152), gObj[aIndex].Name));
 										break;
 
 									default:
@@ -5102,16 +5077,7 @@ BOOL CGItemDropRequest(PMSG_ITEMTHROW * lpMsg, int aIndex, BOOL drop_type, BYTE 
 				}
 				else
 				{
-					PMSG_NOTICE pNotice;
-					pNotice.type = 0;	// 3
-					pNotice.btCount = 0;	// 4
-					pNotice.wDelay = 0;	// 6	
-					pNotice.dwColor = 0;	// 8
-					pNotice.btSpeed = 0;	// C
-	
-					TNotice::MakeNoticeMsg((TNotice *)&pNotice, 10, lMsg.Get(MSGGET(4, 187)));
-					TNotice::SetNoticeProperty((TNotice *)&pNotice, 10, _ARGB(255, 128, 149, 196), 1, 0, 20);
-					TNotice::SendNoticeToUser(aIndex, (TNotice *)&pNotice);
+					LocalizedNotice(10, MSGGET(4, 187)).SetStyle(1, 0, _ARGB(255, 128, 149, 196), 20).SendTo(aIndex);
 					pResult.Result = false;
 					DataSend(aIndex, (LPBYTE)&pResult, pResult.h.size);
 
@@ -5127,16 +5093,7 @@ BOOL CGItemDropRequest(PMSG_ITEMTHROW * lpMsg, int aIndex, BOOL drop_type, BYTE 
 				}
 				else
 				{
-					PMSG_NOTICE pNotice;
-					pNotice.type = 0;	// 3
-					pNotice.btCount = 0;	// 4
-					pNotice.wDelay = 0;	// 6	
-					pNotice.dwColor = 0;	// 8
-					pNotice.btSpeed = 0;	// C
-
-					TNotice::MakeNoticeMsg((TNotice *)&pNotice, 10, lMsg.Get(MSGGET(4, 191)));
-					TNotice::SetNoticeProperty((TNotice *)&pNotice, 10, _ARGB(255, 128, 149, 196), 1, 0, 20);
-					TNotice::SendNoticeToUser(aIndex, (TNotice *)&pNotice);
+					LocalizedNotice(10, MSGGET(4, 191)).SetStyle(1, 0, _ARGB(255, 128, 149, 196), 20).SendTo(aIndex);
 					pResult.Result = false;
 					DataSend(aIndex, (LPBYTE)&pResult, pResult.h.size);
 
@@ -5598,9 +5555,7 @@ void CGInventoryItemMove(PMSG_INVENTORYITEMMOVE * lpMsg, int aIndex)
 		if ( (lpObj->Money - money ) < 1 && (lpObj->WarehouseMoney - money) < 1)
 		{
 			::GCItemMoveResultSend(aIndex, -1, 0, (LPBYTE)&ItemInfo);
-			char szTemp[256];
-			wsprintf(szTemp, lMsg.Get(MSGGET(6, 69)), money);
-			::GCServerMsgStringSend(szTemp, lpObj->m_Index, 1);
+			LocalizedNotice(1, MSGGET(6, 69), money).SendTo(lpObj->m_Index);
 
 			return;
 		}
@@ -9269,9 +9224,7 @@ void CGPartyRequestRecv(PMSG_PARTYREQUEST * lpMsg, int aIndex)
 
 		if (gParty.Isleader(gObj[number].PartyNumber,number,gObj[number].DBNumber ) == FALSE)
 		{
-			char szTemp[256];
-			wsprintf(szTemp, lMsg.Get(MSGGET(4, 84)), gObj[number].Name);
-			GCServerMsgStringSend(szTemp, aIndex, 1);
+			LocalizedNotice(1, MSGGET(4, 84), gObj[number].Name).SendTo(aIndex);
 			return;
 		}
 
@@ -9373,7 +9326,6 @@ void CGPartyRequestResultRecv(PMSG_PARTYREQUESTRESULT * lpMsg, int aIndex)
 {
 	int number;
 	BYTE result = true;
-	char szTemp[256];
 	int pnumber = -1;
 
 	if(OBJMAX_RANGE(aIndex) == 0)
@@ -9481,10 +9433,8 @@ void CGPartyRequestResultRecv(PMSG_PARTYREQUESTRESULT * lpMsg, int aIndex)
 			{
 				gObj[aIndex].PartyNumber = gObj[number].PartyNumber ;
 				result = true;
-				wsprintf(szTemp, lMsg.Get(MSGGET(4, 83)), gObj[aIndex].Name);
-				::GCServerMsgStringSend(szTemp, number, 1);
-				wsprintf(szTemp, lMsg.Get(MSGGET(4, 83)), gObj[number].Name);
-				::GCServerMsgStringSend(szTemp, aIndex, 1);
+				LocalizedNotice(1, MSGGET(4, 83), gObj[aIndex].Name).SendTo(number);
+				LocalizedNotice(1, MSGGET(4, 83), gObj[number].Name).SendTo(aIndex);
 
 				gParty.Paint(pnumber);
 			}
@@ -9496,8 +9446,7 @@ void CGPartyRequestResultRecv(PMSG_PARTYREQUESTRESULT * lpMsg, int aIndex)
 			else if ( iPartyPos == -2 )
 			{
 				result = 2;
-				wsprintf(szTemp, lMsg.Get(MSGGET(4, 84)), gObj[aIndex].Name);
-				GCServerMsgStringSend(szTemp, aIndex, 1);
+				LocalizedNotice(1, MSGGET(4, 84), gObj[aIndex].Name).SendTo(aIndex);
 			}
 		}
 	}
@@ -10822,16 +10771,7 @@ void GCGuildWarRequestSendRecv(PMSG_GUILDWARSEND_RESULT * lpMsg, int aIndex)
 #endif
 			 DS_MAP_RANGE(gObj[iTarGetIndex].MapNumber)  )
 		{
-			PMSG_NOTICE pNotice;
-			pNotice.type = 0;	// 3
-			pNotice.btCount = 0;	// 4
-			pNotice.wDelay = 0;	// 6	
-			pNotice.dwColor = 0;	// 8
-			pNotice.btSpeed = 0;	// C
-
-			TNotice::MakeNoticeMsgEx(&pNotice, 1, lMsg.Get(MSGGET(4, 199)));
-
-			DataSend(aIndex, (LPBYTE)&pNotice, pNotice.h.size);
+			LocalizedNotice(1, MSGGET(4, 199)).SendTo(aIndex);
 
 			lpMsg->Result = 0;
 		}
@@ -11238,10 +11178,8 @@ void CGWarehouseMoneyInOut(int aIndex, PMSG_WAREHOUSEMONEYINOUT* lpMsg)
 					lpObj->WarehouseMoney +=money;
 					lpObj->Money -= money;
 					GCWarehouseInventoryMoneySend(aIndex, 0, 0, 0);
-					char msg[255];
 
-					wsprintf(msg, lMsg.Get(MSGGET(6, 69)), rZen);
-					GCServerMsgStringSend(msg, lpObj->m_Index, 1);
+					LocalizedNotice(1, MSGGET(6, 69), rZen).SendTo(lpObj->m_Index);
 					return;
 				}
 			}
@@ -11747,9 +11685,7 @@ void PMoveProc(PMSG_MOVE* lpMove, int aIndex)
 	if ( lpObj->SkillRecallParty_Time )
 	{
 		lpObj->SkillRecallParty_Time = 0;
-		char msg[255];
-		wsprintf(msg, lMsg.Get(MSGGET(4, 230)));
-		GCServerMsgStringSend(msg, lpObj->m_Index, 1);
+		LocalizedNotice(1, MSGGET(4, 230)).SendTo(lpObj->m_Index);
 	}
 
 	if ( (GetTickCount()-lpObj->m_LastMoveTime) < 100 )
@@ -17306,9 +17242,7 @@ void CGRequestEnterBloodCastle(PMSG_REQ_MOVEBLOODCASTLE* lpMsg, int iIndex)
 	gObj[iIndex].m_IfState.use = 0;
 
 	g_BloodCastle.SearchUserDeleteQuestItem(iIndex);
-	char szTemp[256];
-	wsprintf(szTemp, lMsg.Get(MSGGET(4, 147)), iITEM_LEVEL);
-	GCServerMsgStringSend(szTemp, iIndex, 1);
+	LocalizedNotice(1, MSGGET(4, 147), iITEM_LEVEL).SendTo(iIndex);
 
 	switch ( iITEM_LEVEL )
 	{
@@ -17382,14 +17316,7 @@ void CGRequestEnterChaosCastle(PMSG_REQ_MOVECHAOSCASTLE* lpMsg, int iIndex)
 #endif
 		 DS_MAP_RANGE(gObj[iIndex].MapNumber) )
 	{
-		PMSG_NOTICE pNotice;
-		pNotice.type = 0;	// 3
-		pNotice.btCount = 0;	// 4
-		pNotice.wDelay = 0;	// 6	
-		pNotice.dwColor = 0;	// 8
-		pNotice.btSpeed = 0;	// C
-		TNotice::MakeNoticeMsgEx(&pNotice, 1, lMsg.Get(MSGGET(4, 200)));
-		DataSend(iIndex, (LPBYTE)&pNotice, pNotice.h.size);
+		LocalizedNotice(1, MSGGET(4, 200)).SendTo(iIndex);
 		return;
 	}
 
@@ -17400,14 +17327,7 @@ void CGRequestEnterChaosCastle(PMSG_REQ_MOVECHAOSCASTLE* lpMsg, int iIndex)
 	{
 		if ( gObj[iIndex].m_PK_Level >= 5 )
 		{
-			PMSG_NOTICE pNotice;
-			pNotice.type = 0;	// 3
-			pNotice.btCount = 0;	// 4
-			pNotice.wDelay = 0;	// 6	
-			pNotice.dwColor = 0;	// 8
-			pNotice.btSpeed = 0;	// C
-			TNotice::MakeNoticeMsgEx(&pNotice, 1, lMsg.Get(MSGGET(4, 201)));
-			DataSend(iIndex, (LPBYTE)&pNotice, pNotice.h.size);
+			LocalizedNotice(1, MSGGET(4, 201)).SendTo(iIndex);
 			return;
 		}
 	}
@@ -17421,14 +17341,7 @@ void CGRequestEnterChaosCastle(PMSG_REQ_MOVECHAOSCASTLE* lpMsg, int iIndex)
 
 	if ( g_DuelManager.gObjDuelCheck(&gObj[iIndex]) == TRUE )
 	{
-		PMSG_NOTICE pNotice;
-		pNotice.type = 0;	// 3
-		pNotice.btCount = 0;	// 4
-		pNotice.wDelay = 0;	// 6	
-		pNotice.dwColor = 0;	// 8
-		pNotice.btSpeed = 0;	// C
-		TNotice::MakeNoticeMsgEx(&pNotice, 1, lMsg.Get(MSGGET(4, 202)));
-		DataSend(iIndex, (LPBYTE)&pNotice, pNotice.h.size);
+		LocalizedNotice(1, MSGGET(4, 202)).SendTo(iIndex);
 		return;
 	}
 
@@ -17436,14 +17349,7 @@ void CGRequestEnterChaosCastle(PMSG_REQ_MOVECHAOSCASTLE* lpMsg, int iIndex)
 	{
 		if ( gObj[iIndex].lpGuild->WarState == 1 )
 		{
-			PMSG_NOTICE pNotice;
-			pNotice.type = 0;	// 3
-			pNotice.btCount = 0;	// 4
-			pNotice.wDelay = 0;	// 6	
-			pNotice.dwColor = 0;	// 8
-			pNotice.btSpeed = 0;	// C
-			TNotice::MakeNoticeMsgEx(&pNotice, 1, lMsg.Get(MSGGET(4, 203)));
-			DataSend(iIndex, (LPBYTE)&pNotice, pNotice.h.size);
+			LocalizedNotice(1, MSGGET(4, 203)).SendTo(iIndex);
 			return;
 		}
 	}
@@ -17452,14 +17358,7 @@ void CGRequestEnterChaosCastle(PMSG_REQ_MOVECHAOSCASTLE* lpMsg, int iIndex)
 		 gObj[iIndex].pInventory[8].m_Type == ITEMGET(13,2) ||	// Uniria
 		 gObj[iIndex].pInventory[8].m_Type == ITEMGET(13,37) )	// Fenrir
 	{
-		PMSG_NOTICE pNotice;
-		pNotice.type = 0;	// 3
-		pNotice.btCount = 0;	// 4
-		pNotice.wDelay = 0;	// 6	
-		pNotice.dwColor = 0;	// 8
-		pNotice.btSpeed = 0;	// C
-		TNotice::MakeNoticeMsgEx(&pNotice, 1, lMsg.Get(MSGGET(4, 204)));
-		DataSend(iIndex, (LPBYTE)&pNotice, pNotice.h.size);
+		LocalizedNotice(1, MSGGET(4, 204)).SendTo(iIndex);
 		return;
 	}
 
@@ -17588,9 +17487,7 @@ void CGRequestEnterChaosCastle(PMSG_REQ_MOVECHAOSCASTLE* lpMsg, int iIndex)
 		gObjMonsterCallKill(iIndex);
 	}
 
-	char szTemp[256];
-	wsprintf(szTemp, lMsg.Get(MSGGET(4, 206)), iENTER_LEVEL+1);
-	GCServerMsgStringSend(szTemp, iIndex, 1);
+	LocalizedNotice(1, MSGGET(4, 206), iENTER_LEVEL+1).SendTo(iIndex);
 
 	switch ( iENTER_LEVEL+1 )
 	{
@@ -18916,6 +18813,7 @@ void GCAnsMapSvrAuth(int iIndex, int iResult)
 	pMsgResult.iResult = iResult;
 
 	DataSend(iIndex, (LPBYTE)&pMsgResult, pMsgResult.h.size);
+	if (iResult == 1) RequestNoticeLanguage(iIndex);
 }
 
 

@@ -29,13 +29,13 @@ public:
 	}	// line : 36
 
 	BYTE m_type;	// 0
-	BYTE m_index;	// 1
-	BYTE m_minLevel;	// 2
-	BYTE m_maxLevel;	// 3
-	BYTE m_isskill;	// 4
-	BYTE m_isluck;	// 5
-	BYTE m_isoption;	// 6
-	BYTE m_isexitem;	// 7
+	WORD m_index;
+	BYTE m_minLevel;
+	BYTE m_maxLevel;
+	BYTE m_isskill;
+	BYTE m_isluck;
+	BYTE m_isoption;
+	BYTE m_isexitem;
 
 };
 

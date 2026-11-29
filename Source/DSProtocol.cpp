@@ -7,6 +7,7 @@
 
 
 #include "stdafx.h"
+#include "NoticeRelay.h"
 #include "DSProtocol.h"
 #include "logproc.h"
 #include "DBSockMng.h"
@@ -213,7 +214,7 @@ Again2:
 						break;
 
 					case 0x0F:
-						GS_DGAnsMapSvrMsgMultiCast(aRecv);
+						GS_DGAnsMapSvrMsgMultiCast(aRecv, aLen);
 						break;
 
 					case 0x10:
@@ -2225,8 +2226,7 @@ void JGGetCharacterInfoS6E2( SDHP_DBCHAR_INFORESULTS6E2 * lpMsg, bool hasSavedPo
 	if (XMasEvent.Enabled == 1)
 	{
 		char sBuf[256]={0};
-		wsprintf(sBuf, lMsg.Get(MSGGET(14, 154)),XMasEvent.ExtraExperience,XMasEvent.ExtraDropPercent);
-		GCServerMsgStringSend(sBuf,lpObj->m_Index, 0x00);
+		LocalizedNotice(0x00, MSGGET(14, 154), XMasEvent.ExtraExperience, XMasEvent.ExtraDropPercent).SendTo(lpObj->m_Index);
 	}
 #endif
 
@@ -5774,6 +5774,17 @@ struct CSP_REQ_MAPSVRMULTICAST
 };
 
 
+void SendMapCatalogNotice(int group, const NoticeRelay& message)
+{
+    if (group < 0) return;
+    CSP_REQ_MAPSVRMULTICAST pMsg = {};
+    pMsg.h.set((LPBYTE)&pMsg, 0x80, 0x0F, sizeof(pMsg));
+    pMsg.wMapSvrNum = (WORD)group;
+    static_assert(sizeof(message) <= sizeof(pMsg.szMsgText), "map notice relay capacity");
+    memcpy(pMsg.szMsgText, &message, sizeof(message));
+    cDBSMng.Send((char*)&pMsg, pMsg.h.size);
+}
+
 void GS_GDReqMapSvrMsgMultiCast( int iMapSvrGroup,char * lpszMsgText)
 {
 	if ( iMapSvrGroup < 0 )
@@ -5787,12 +5798,12 @@ void GS_GDReqMapSvrMsgMultiCast( int iMapSvrGroup,char * lpszMsgText)
 	}
 
 
-	CSP_REQ_MAPSVRMULTICAST pMsg;
+	CSP_REQ_MAPSVRMULTICAST pMsg = {};
 
 	pMsg.h.set((LPBYTE)&pMsg, 0x80, 0x0F, sizeof(CSP_REQ_MAPSVRMULTICAST));
 	pMsg.wMapSvrNum = iMapSvrGroup;
-	strcpy(pMsg.szMsgText, lpszMsgText);
-	pMsg.szMsgText[127] = 0;
+	if (!*lpszMsgText) return;
+	strncpy_s(pMsg.szMsgText, sizeof(pMsg.szMsgText), lpszMsgText, _TRUNCATE);
 	
 	cDBSMng.Send((char*)&pMsg, pMsg.h.size);
 }
@@ -6828,8 +6839,9 @@ struct CSP_ANS_MAPSVRMULTICAST
 };
 
 
-void GS_DGAnsMapSvrMsgMultiCast(LPBYTE lpRecv)
+void GS_DGAnsMapSvrMsgMultiCast(LPBYTE lpRecv, int length)
 {
+	if (length != sizeof(CSP_ANS_MAPSVRMULTICAST)) return;
 	CSP_ANS_MAPSVRMULTICAST * lpMsg = (CSP_ANS_MAPSVRMULTICAST *)lpRecv;
 
 	if ( lpMsg == NULL )
@@ -6843,7 +6855,13 @@ void GS_DGAnsMapSvrMsgMultiCast(LPBYTE lpRecv)
 		return;
 	}
 
-	char szNotice[144] = {0};
+	NoticeRelay message;
+    if (NoticeRelay::Read(lpMsg->szMsgText, sizeof(lpMsg->szMsgText), message)) {
+        message.Format(0).SetStyle(1, 0, _ARGB(255,255,200,80), 20).SendAll();
+        return;
+    }
+
+    char szNotice[144] = {0};
 	memcpy(szNotice, lpMsg->szMsgText, 128);
 
 	if ( strlen(szNotice) > 1 )

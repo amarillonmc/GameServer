@@ -2083,7 +2083,7 @@ int gObjMagicAddResetCheck(LPOBJ lpObj, WORD aSkill, unsigned char Level);
 BOOL gObjMagicExist(LPOBJ lpObj, WORD Skill, int & SkillPosition);
 int gObjMagicDel(LPOBJ lpObj, WORD aSkill, unsigned char Level);
 void gObjMagicDelAll(LPOBJ lpObj);
-int gObjMagicAdd(LPOBJ lpObj, unsigned char Type, unsigned char Index, unsigned char Level, WORD& SkillNumber);
+int gObjMagicAdd(LPOBJ lpObj, unsigned char Type, WORD Index, unsigned char Level, WORD& SkillNumber);
 int gObjWeaponMagicAdd(LPOBJ lpObj, WORD aSkill, BYTE Level);
 int gObjMonsterMagicAdd(LPOBJ lpObj, WORD aSkill, BYTE Level);
 int gObjMagicEnergyCheck(LPOBJ lpObj, WORD aSkill);

@@ -337,7 +337,7 @@ void GS_DGAnsSiegeEndedChange(LPBYTE lpRecv);
 void GS_DGAnsCastleOwnerChange(LPBYTE lpRecv);
 void GS_DGAnsRegAttackGuild(LPBYTE lpRecv);
 void GS_DGAnsRestartCastleState(LPBYTE lpRecv);
-void GS_DGAnsMapSvrMsgMultiCast(LPBYTE lpRecv);
+void GS_DGAnsMapSvrMsgMultiCast(LPBYTE lpRecv, int length);
 void GS_DGAnsRegGuildMark(LPBYTE lpRecv);
 void GS_DGAnsGuildMarkReset(LPBYTE lpRecv);
 void GS_DGAnsGuildSetGiveUp(LPBYTE lpRecv);

@@ -416,10 +416,8 @@ void CBUPR_ItemRequestRecv( CB_PMSG_REQ_PRESENT_RESULT * lpMsg)
 
 	if ( lpMsg->present != -1 )
 	{
-		char szTemp[256]="";
 
-		wsprintf(szTemp, lMsg.Get(MSGGET(6, 65)), szName, szPresentName);
-		AllSendServerMsg(szTemp);
+		LocalizedNotice(0, MSGGET(6, 65), szName, szPresentName).SendAll();
 
 		pMsg.h.c = 0xC1;
 		pMsg.h.headcode = 0x02;

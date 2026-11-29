@@ -531,20 +531,17 @@ BOOL ObjBotRacer::TradeOpen(int index, int nindex)
 	{
 		if(this->req.MinLevel > gObj[index].Level)
 		{
-			wsprintf(tmp,lMsg.Get(MSGGET(14, 159)),this->req.MinLevel);
-			GCServerMsgStringSend(tmp ,lpObj->m_Index, 0x01);
+			LocalizedNotice(0x01, MSGGET(14, 159), this->req.MinLevel).SendTo(lpObj->m_Index);
 			return 1;
 		}
 		if(this->req.Zen > gObj[index].Money)
 		{
-			wsprintf(tmp,lMsg.Get(MSGGET(14, 160)),this->req.Zen);
-			GCServerMsgStringSend(tmp ,lpObj->m_Index, 0x01);
+			LocalizedNotice(0x01, MSGGET(14, 160), this->req.Zen).SendTo(lpObj->m_Index);
 			return 1;		
 		}
 		if(this->req.VipMoney > gObj[index].VipMoney)
 		{
-			wsprintf(tmp,lMsg.Get(MSGGET(14, 161)),this->req.VipMoney);
-			GCServerMsgStringSend(tmp ,lpObj->m_Index, 0x01);
+			LocalizedNotice(0x01, MSGGET(14, 161), this->req.VipMoney).SendTo(lpObj->m_Index);
 			return 1;
 		}
 		if(this->req.OnlyVIP == 1 && gObj[index].Vip == 0)
@@ -574,8 +571,7 @@ BOOL ObjBotRacer::TradeOpen(int index, int nindex)
 	{
 		if(lpObj->RaceCheck == 1)
 		{
-			wsprintf(tmp,lMsg.Get(MSGGET(14, 163)),lpObj->RaceTime);
-			GCServerMsgStringSend(tmp ,lpObj->m_Index, 0x01);
+			LocalizedNotice(0x01, MSGGET(14, 163), lpObj->RaceTime).SendTo(lpObj->m_Index);
 			SendRaceInfo(index);
 			this->ResetTime(index);
 		}else

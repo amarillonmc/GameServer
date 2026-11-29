@@ -19,6 +19,14 @@
 #define MAX_TYPE_ITEMS 16
 #define MAX_SUBTYPE_ITEMS 512
 
+// The appearance packet reserves index 511 for empty armor, and the DB reserves 15/511.
+inline bool IsValidItemPosition(int type, int index)
+{
+	if (type < 0 || type >= MAX_TYPE_ITEMS || index < 0 || index >= MAX_SUBTYPE_ITEMS)
+		return false;
+	return index != MAX_SUBTYPE_ITEMS - 1 || ((type < 7 || type > 11) && type != 15);
+}
+
 #define MAX_EXOPTION_SIZE 8
 
 // ********************

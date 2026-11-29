@@ -1156,9 +1156,9 @@ LRESULT CALLBACK ParentMDI(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam
 							{
 								char szTemp[256];
 
-								wsprintf( szTemp, lMsg.Get(MSGGET(1, 194)), gCloseMsgTime);
-								AllSendServerMsg(szTemp);
-								LogAddC(2, szTemp);
+								const LocalizedNotice notice(0, MSGGET(1, 194), gCloseMsgTime);
+						notice.SendAll();
+						LogAddC(2, "%s", notice.TextFor(-1));
 							}
 						}
 

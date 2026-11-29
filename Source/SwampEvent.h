@@ -3,6 +3,8 @@
 #if !defined(AFX_SWAMPEVENT_H__F6667979_5AD8_4879_AA04_5C25C47DFADE__INCLUDED_)
 #define AFX_SWAMPEVENT_H__F6667979_5AD8_4879_AA04_5C25C47DFADE__INCLUDED_
 
+class LocalizedNotice;
+
 #if _MSC_VER > 1000
 #pragma once
 #endif // _MSC_VER > 1000
@@ -55,6 +57,7 @@ public:
 	void MonsterDie(LPOBJ lpMon, int pIndex);
 	void StartEvent();
 	void GCServerMsgStringSend(LPSTR szMsg, BYTE type);
+	void GCServerMsgStringSend(const LocalizedNotice& notice);
 	void Timer(int Seconds, BYTE State);
 	bool GateMove(int aIndex, int Gate);
 	void Clean();

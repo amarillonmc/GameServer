@@ -567,10 +567,8 @@ BOOL CMoveCommand::Move(LPOBJ lpObj, int MapIndex)
 		}
 		else
 		{
-			char szTemp[256];
 
-			wsprintf(szTemp, lMsg.Get(MSGGET(4, 93)), NeedLevel);
-			::GCServerMsgStringSend(szTemp, lpObj->m_Index, 1);
+			LocalizedNotice(1, MSGGET(4, 93), NeedLevel).SendTo(lpObj->m_Index);
 		}
 	}
 
@@ -672,10 +670,8 @@ BOOL CMoveCommand::Move(LPOBJ lpObj, LPSTR mapname)
 		}
 		else
 		{
-			char szTemp[256];
 
-			wsprintf(szTemp, lMsg.Get(MSGGET(4, 93)), NeedLevel);
-			::GCServerMsgStringSend(szTemp, lpObj->m_Index, 1);
+			LocalizedNotice(1, MSGGET(4, 93), NeedLevel).SendTo(lpObj->m_Index);
 		}
 	}
 

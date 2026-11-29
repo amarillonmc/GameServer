@@ -45,9 +45,7 @@ BOOL CRingMonsterHerd::MonsterHerdItemDrop(LPOBJ lpObj)
 				itemnumber, 0, 0, 0, 0, 0, iIndex, 0, 0);
 		}
 
-		char szTemp[256];
-		wsprintf(szTemp, lMsg.Get(MSGGET(4, 181)), gObj[iIndex].Name, gMapName[lpObj->MapNumber]);	// #error Apply Deathway fix here
-		AllSendServerMsg( szTemp ); 
+		LocalizedNotice(0, MSGGET(4, 181), gObj[iIndex].Name).SendAll();
 		LogAddTD("[Ring Event] White Wizard Killed by [%s][%s], MapNumber:%d",
 			gObj[iIndex].AccountID, gObj[iIndex].Name, gObj[iIndex].MapNumber);
 
@@ -563,8 +561,7 @@ void CRingAttackEvent::ProcState_Closed()
 				if ( (this->m_iTIME_NOTIFY_COUNT+1) == 3 )
 				{
 					char szTemp[256];
-					wsprintf(szTemp, lMsg.Get(MSGGET(4, 183)));
-					AllSendServerMsg(szTemp);
+					LocalizedNotice(0, MSGGET(4, 183)).SendAll();
 
 					PMSG_ANS_CL_EFFECT pMsg;
 
@@ -582,8 +579,7 @@ void CRingAttackEvent::ProcState_Closed()
 	if ( this->m_iTIME_MSEC_REMAIN <= 0 )
 	{
 		char szTemp[256];
-		wsprintf(szTemp, lMsg.Get(MSGGET(4, 184)));
-		AllSendServerMsg(szTemp);
+		LocalizedNotice(0, MSGGET(4, 184)).SendAll();
 
 		PMSG_ANS_CL_EFFECT pMsg;
 
@@ -675,9 +671,7 @@ void CRingAttackEvent::ProcState_Playing()
 
 	if ( this->m_iTIME_MSEC_REMAIN <= 0 )
 	{
-		char szTemp[256];
-		wsprintf(szTemp, lMsg.Get(MSGGET(4, 185)));
-		AllSendServerMsg(szTemp);
+		LocalizedNotice(0, MSGGET(4, 185)).SendAll();
 
 		PMSG_ANS_CL_EFFECT pMsg;
 
@@ -792,10 +786,8 @@ void CRingAttackEvent::Start_Menual()
 	LogAddTD("[Event Management] [Start] RingAttack Event!");
 	this->m_iTIME_MIN_PLAY = 30;
 
-	char szTemp[256];
 
-	wsprintf(szTemp, lMsg.Get(MSGGET(4, 184)));
-	AllSendServerMsg(szTemp);
+	LocalizedNotice(0, MSGGET(4, 184)).SendAll();
 
 	PMSG_ANS_CL_EFFECT pMsg;
 

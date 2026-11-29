@@ -42,6 +42,8 @@ x	y
 */
 
 #define MAX_SKY_EVENT_SUB_LEVEL			 10
+
+class LocalizedNotice;
 #define MAX_SKY_EVENT_LEVEL				  5
 #define MAX_SKY_EVENT_STAGES			  3
 #define MAX_SKY_EVENT_STAGE_MOB_COUNT	255
@@ -76,6 +78,7 @@ public:
 	int MonsterDie(LPOBJ lpObj);
 	void ExitPlayers();
 	void MsgStringSend(LPSTR  szMsg, BYTE type) ;
+	void MsgStringSend(const LocalizedNotice& notice);
 	void AddUser(BYTE iLevel,int iIndex);
 	BOOL NpcTalk(LPOBJ lpNpc, LPOBJ lpObj);
 	int CheckEnterLevel(int iIndex);

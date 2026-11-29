@@ -2232,9 +2232,7 @@ void EGRecvStoneInfo( PMSG_ANS_VIEW_STONES* aRecv)
 
 	DataSend(lpObj->m_Index, (LPBYTE)&Result, Result.h.size);
 
-	char msg[128];
-	wsprintf(msg, lMsg.Get(MSGGET(4, 153)), Result.ChipCount);
-	ChatTargetSend(pEventObj, msg, lpObj->m_Index);
+	ChatTargetSend(pEventObj, LocalizedNotice(0, MSGGET(4, 153), Result.ChipCount), lpObj->m_Index);
 }
 
 
@@ -3125,10 +3123,8 @@ void EGAnsRegCCOfflineGift( PMSG_ANS_REG_CC_OFFLINE_GIFT* lpMsg)
 	szAccountID[10] = 0;
 	szName[10] = 0;
 	szGIFT_NAME[49] = 0;
-	char szText[256] = {0};
 
-	wsprintf(szText, lMsg.Get(MSGGET(6,74)), szName, szGIFT_NAME);
-	AllSendServerMsg(szText);
+	LocalizedNotice(0, MSGGET(6,74), szName, szGIFT_NAME).SendAll();
 
 	ITEMBAG_DROP_LOG.Output("[Chaos Castle] [%s][%s] Success to Register OffLine Gift (GIFT:%s)",
 		szAccountID, szName, szGIFT_NAME);

@@ -374,8 +374,7 @@ BOOL ObjBotWarper::TradeOpen(int index, int nindex)
 	}
 	if(this->bot[number].Zen > gObj[index].Money)
 	{
-		wsprintf(sbuf,lMsg.Get(MSGGET(14, 160)),this->bot[number].Zen);
-		GCServerMsgStringSend(sbuf ,lpObj->m_Index, 0x01);
+		LocalizedNotice(0x01, MSGGET(14, 160), this->bot[number].Zen).SendTo(lpObj->m_Index);
 		return 1;		
 	}
 	if(this->bot[number].VipMoney > gObj[index].VipMoney)
@@ -408,10 +407,8 @@ BOOL ObjBotWarper::TradeOpen(int index, int nindex)
 		|| m_check2 == false
 		|| m_check3 == false)
 	{
-		char szMsg[256];
-		wsprintf(szMsg,lMsg.Get(1254));
 
-		GCServerMsgStringSend(szMsg,lpObj->m_Index,1);
+		LocalizedNotice(1, 1254).SendTo(lpObj->m_Index);
 		ChatTargetSend(&gObj[this->bot[number].index],"I cant warp you there!",index);
 	}
 	int addx;

@@ -25,11 +25,11 @@ public:
 public:
 
 	BYTE m_type;	// 0
-	BYTE m_index;	// 1
-	BYTE m_level;	// 2
-	BYTE m_op1;	// 3
-	BYTE m_op2;	// 4
-	BYTE m_op3;	// 5
+	WORD m_index;
+	BYTE m_level;
+	BYTE m_op1;
+	BYTE m_op2;
+	BYTE m_op3;
 
 };
 
@@ -49,7 +49,7 @@ public:
 		return this->BagObjectCount;
 	};	// line : 64
 	BYTE GetType(int n);
-	BYTE GetIndex(int n);
+	WORD GetIndex(int n);
 	BYTE GetLevel(int n);
 	BYTE GetOp1(int n);
 	BYTE GetOp2(int n);

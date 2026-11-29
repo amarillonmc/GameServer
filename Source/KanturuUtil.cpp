@@ -3,6 +3,7 @@
 //////////////////////////////////////////////////////////////////////
 
 #include "stdafx.h"
+#include "MuMsg.h"
 #include "Gamemain.h"
 #include "Kanturu.h"
 #include "KanturuUtil.h"
@@ -176,41 +177,20 @@ void CKanturuUtil::NotifyKanturuUserMonsterCount(int iMonsterCount, int iUserCou
 
 void CKanturuUtil::SendMsgKanturuBattleUser(LPSTR lpszMsg, ...)
 {
-	__try
-	{
-	if ( !lpszMsg )
+	if (!lpszMsg)
 		return;
 
-	char szBuffer[512] = "";
-	va_list pArguments;
+	va_list args;
+	va_start(args, lpszMsg);
+	LocalizedNotice notice = LocalizedNotice::FormatV(0, lpszMsg, args);
+	va_end(args);
 
-	va_start(pArguments, lpszMsg);
-	vsprintf(szBuffer, lpszMsg, pArguments);
-	va_end(pArguments);
-
-	PMSG_NOTICE pNotice;
-	pNotice.type = 0;	// 3
-	pNotice.btCount = 0;	// 4
-	pNotice.wDelay = 0;	// 6	
-	pNotice.dwColor = 0;	// 8
-	pNotice.btSpeed = 0;	// C
-
-	TNotice::MakeNoticeMsg(&pNotice, 0, szBuffer);
-
-	int iUserIndex = 0;
-
-	for ( int iCount=0;iCount<MAX_KANTURU_BATTLE_USER;iCount++)
+	for (int slot = 0; slot < MAX_KANTURU_BATTLE_USER; ++slot)
 	{
-		iUserIndex = g_KanturuBattleUserMng.m_BattleUser[iCount].GetIndex();
-
-		if ( gObj[iUserIndex].Connected == PLAYER_PLAYING &&
-			 gObj[iUserIndex].Type == OBJ_USER )
-		{
-			TNotice::SendNoticeToUser(iUserIndex, &pNotice);
-		}
-	}
-	}__except( EXCEPTION_ACCESS_VIOLATION == GetExceptionCode() )
-	{
+		int index = g_KanturuBattleUserMng.m_BattleUser[slot].GetIndex();
+		if (index >= OBJ_STARTUSERINDEX && index < OBJMAX &&
+			gObj[index].Connected == PLAYER_PLAYING && gObj[index].Type == OBJ_USER)
+			notice.SendTo(index);
 	}
 }
 
@@ -235,39 +215,14 @@ void CKanturuUtil::SendDataKanturuBattleUser(LPBYTE lpMsg, int iSize)
 
 void CKanturuUtil::SendMsgKauturuBossMapUser(LPSTR lpszMsg, ...)
 {
-	__try
-	{
-	if ( !lpszMsg )
+	if (!lpszMsg)
 		return;
 
-	char szBuffer[512] = "";
-	va_list pArguments;
-
-	va_start(pArguments, lpszMsg);
-	vsprintf(szBuffer, lpszMsg, pArguments);
-	va_end(pArguments);
-
-	PMSG_NOTICE pNotice;
-	pNotice.type = 0;	// 3
-	pNotice.btCount = 0;	// 4
-	pNotice.wDelay = 0;	// 6	
-	pNotice.dwColor = 0;	// 8
-	pNotice.btSpeed = 0;	// C
-
-	TNotice::MakeNoticeMsg(&pNotice, 0, szBuffer);
-
-	for ( int iCount=OBJ_STARTUSERINDEX;iCount<OBJMAX;iCount++)
-	{
-		if ( gObj[iCount].Connected == PLAYER_PLAYING &&
-			 gObj[iCount].Type == OBJ_USER &&
-			 gObj[iCount].MapNumber == MAP_INDEX_KANTURU_BOSS)
-		{
-			TNotice::SendNoticeToUser(iCount, &pNotice);
-		}
-	}
-	}__except( EXCEPTION_ACCESS_VIOLATION == GetExceptionCode() )
-	{
-	}
+	va_list args;
+	va_start(args, lpszMsg);
+	LocalizedNotice notice = LocalizedNotice::FormatV(0, lpszMsg, args);
+	va_end(args);
+	notice.SendMap(MAP_INDEX_KANTURU_BOSS);
 }
 
 
@@ -289,41 +244,20 @@ void CKanturuUtil::SendDataKanturuBossMapUser(LPBYTE lpMsg, int iSize)
 
 void CKanturuUtil::SendMsgKauturuMapUser(LPSTR lpszMsg, ...)
 {
-	__try
-	{
-	if ( !lpszMsg )
+	if (!lpszMsg)
 		return;
 
-	char szBuffer[512] = "";
-	va_list pArguments;
+	va_list args;
+	va_start(args, lpszMsg);
+	LocalizedNotice notice = LocalizedNotice::FormatV(0, lpszMsg, args);
+	va_end(args);
 
-	va_start(pArguments, lpszMsg);
-	vsprintf(szBuffer, lpszMsg, pArguments);
-	va_end(pArguments);
-
-	PMSG_NOTICE pNotice;
-	pNotice.type = 0;	// 3
-	pNotice.btCount = 0;	// 4
-	pNotice.wDelay = 0;	// 6	
-	pNotice.dwColor = 0;	// 8
-	pNotice.btSpeed = 0;	// C
-
-	TNotice::MakeNoticeMsg(&pNotice, 0, szBuffer);
-
-	for ( int iCount=OBJ_STARTUSERINDEX;iCount<OBJMAX;iCount++)
+	for (int index = OBJ_STARTUSERINDEX; index < OBJMAX; ++index)
 	{
-		if ( gObj[iCount].Connected == PLAYER_PLAYING &&
-			 gObj[iCount].Type == OBJ_USER &&
-			 ( gObj[iCount].MapNumber == MAP_INDEX_KANTURU1 ||
-			 gObj[iCount].MapNumber == MAP_INDEX_KANTURU2 ||
-			 gObj[iCount].MapNumber == MAP_INDEX_KANTURU_BOSS ) )
-		{
-			TNotice::SendNoticeToUser(iCount, &pNotice);
-		}
-	}
-
-	}__except( EXCEPTION_ACCESS_VIOLATION == GetExceptionCode() )
-	{
+		const int map = gObj[index].MapNumber;
+		if (gObj[index].Connected == PLAYER_PLAYING && gObj[index].Type == OBJ_USER &&
+			(map == MAP_INDEX_KANTURU1 || map == MAP_INDEX_KANTURU2 || map == MAP_INDEX_KANTURU_BOSS))
+			notice.SendTo(index);
 	}
 }
 

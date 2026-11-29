@@ -27,7 +27,7 @@ public:
 	//void __thiscall Init();
 	void Clear();
 	int Set(WORD aSkill, BYTE aLevel);
-	int Set(BYTE aType, BYTE aIndex, BYTE aLevel);
+	int Set(BYTE aType, WORD aIndex, BYTE aLevel);
 	int GetDamage();
 	
 	CMagicInf & operator = (CMagicInf const & __that)

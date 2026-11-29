@@ -801,13 +801,10 @@ void CDuelManager::KillUserProc(LPOBJ lpObj, LPOBJ lpTarget)
 		gDarkSpirit[lpObj->m_Index].ReSetTarget(lpTarget->m_Index);
 		gDarkSpirit[lpTarget->m_Index].ReSetTarget(lpObj->m_Index);
 
-		char szMsg[256];
 
-		wsprintf(szMsg,lMsg.Get(1216),lpTarget->Name);
-		GCServerMsgStringSend(szMsg,lpObj->m_Index,1);
+		LocalizedNotice(1, 1216, lpTarget->Name).SendTo(lpObj->m_Index);
 
-		wsprintf(szMsg,lMsg.Get(1217),lpObj->Name);
-		GCServerMsgStringSend(szMsg,lpTarget->m_Index,1);
+		LocalizedNotice(1, 1217, lpObj->Name).SendTo(lpTarget->m_Index);
 
 		PMSG_SERVERCMD ServerCmd;
 
@@ -823,10 +820,8 @@ void CDuelManager::KillUserProc(LPOBJ lpObj, LPOBJ lpTarget)
 
 		this->m_Rooms[iDuelRoom].dwTickCount = GetTickCount() + 10000;
 
-		char szTemp[256]="";
-		wsprintf(szTemp,lMsg.Get(MSGGET(14, 87)),lpObj->Name,lpTarget->Name);
 		if(ReadConfig.DuelManager__IsGlobalMsg == 1)
-			AllSendServerMsg(szTemp);
+			LocalizedNotice(0, MSGGET(14, 87), lpObj->Name, lpTarget->Name).SendAll();
 		
 		LogAdd("[Duel] [%s][%s] Win Duel, Loser [%s][%s]",
 			lpObj->AccountID,lpObj->Name,lpTarget->AccountID,lpTarget->Name,
@@ -1109,10 +1104,8 @@ void CDuelManager::RecvDuelAnswer(LPOBJ lpObj, PMSG_DUEL_ANSWER_START* lpMsg)
 
 					this->UpdateDuelScore(iDuelRoom);
 
-					char szTemp[256]="";
-					wsprintf(szTemp,lMsg.Get(MSGGET(14, 80)),lpObj->Name,gObj[iDuelIndex].Name,iDuelRoom + 1);
 					if(ReadConfig.DuelManager__IsGlobalMsg == 1)
-						AllSendServerMsg(szTemp);
+						LocalizedNotice(0, MSGGET(14, 80), lpObj->Name, gObj[iDuelIndex].Name, iDuelRoom + 1).SendAll();
 					LogAddTD("[Duel] [%s][%s] Duel Started [%s][%s] on Room [%d]", lpObj->AccountID, lpObj->Name,
 						gObj[iDuelIndex].AccountID, gObj[iDuelIndex].Name, iDuelRoom + 1);
 				}
@@ -1175,7 +1168,6 @@ void CDuelManager::RecvDuelRequest(LPOBJ lpObj, PMSG_DUEL_REQUEST_START* lpMsg)
 		return;
 	}
 
-	char szTempText[256];
 
 	if ( lpObj->CloseType != -1 )
 		return;
@@ -1373,29 +1365,25 @@ void CDuelManager::RecvDuelRequest(LPOBJ lpObj, PMSG_DUEL_REQUEST_START* lpMsg)
 
 	if ( gObj[iDuelIndex].m_IfState.use > 0 )
 	{
-		wsprintf(szTempText, lMsg.Get(MSGGET(4, 168)), gObj[iDuelIndex].Name);
-		GCServerMsgStringSend(szTempText, lpObj->m_Index, 1);
+		LocalizedNotice(1, MSGGET(4, 168), gObj[iDuelIndex].Name).SendTo(lpObj->m_Index);
 		return;
 	}
 
 	if ( OBJMAX_RANGE(gObj[iDuelIndex].m_iDuelUserRequested) )
 	{
-		wsprintf(szTempText, lMsg.Get(MSGGET(4, 169)), gObj[iDuelIndex].Name);
-		GCServerMsgStringSend(szTempText, lpObj->m_Index, 1);
+		LocalizedNotice(1, MSGGET(4, 169), gObj[iDuelIndex].Name).SendTo(lpObj->m_Index);
 		return;
 	}
 
 	if ( OBJMAX_RANGE(gObj[iDuelIndex].m_iDuelUserReserved) )
 	{
-		wsprintf(szTempText, lMsg.Get(MSGGET(4, 170)), gObj[iDuelIndex].Name);
-		GCServerMsgStringSend(szTempText, lpObj->m_Index, 1);
+		LocalizedNotice(1, MSGGET(4, 170), gObj[iDuelIndex].Name).SendTo(lpObj->m_Index);
 		return;
 	}
 
 	if ( OBJMAX_RANGE(gObj[iDuelIndex].m_iDuelUser) )
 	{
-		wsprintf(szTempText, lMsg.Get(MSGGET(4, 171)), gObj[iDuelIndex].Name);
-		GCServerMsgStringSend(szTempText, lpObj->m_Index, 1);
+		LocalizedNotice(1, MSGGET(4, 171), gObj[iDuelIndex].Name).SendTo(lpObj->m_Index);
 		return;
 	}
 
@@ -1422,8 +1410,7 @@ void CDuelManager::RecvDuelRequest(LPOBJ lpObj, PMSG_DUEL_REQUEST_START* lpMsg)
 
 	DataSend(iDuelIndex, (LPBYTE)&pMsg, pMsg.h.size);
 
-	wsprintf(szTempText, lMsg.Get(MSGGET(4, 172)), gObj[iDuelIndex].Name);
-	GCServerMsgStringSend(szTempText, lpObj->m_Index, 1);
+	LocalizedNotice(1, MSGGET(4, 172), gObj[iDuelIndex].Name).SendTo(lpObj->m_Index);
 
 	LogAddTD("[Duel Manager] [%s][%s] Requested to Start Duel to [%s][%s] on Room [%d]", lpObj->AccountID, lpObj->Name, gObj[iDuelIndex].AccountID, gObj[iDuelIndex].Name, iDuelRoom+1);
 }

@@ -4330,15 +4330,12 @@ void ItemByteConvert16(LPBYTE buf, CItem * const item , int maxitem)
 
 int ItemGetNumberMake(int type, int index)
 {
-	int make;
-
-	make = type*MAX_SUBTYPE_ITEMS + index;
-
-	if ( make < 0 || make >= MAX_ITEMS )
+	if (!IsValidItemPosition(type, index))
 	{
 		return -1;
 	}
 
+	const int make = ITEMGET(type, index);
 	if (ItemAttribute[make].Width < 1 ||  ItemAttribute[make].Height < 1)
 	{
 		return -1;
@@ -4540,23 +4537,20 @@ BOOL OpenItemScript(char* FileName) // Save Item(kor) Values Into ItemAttribute
 				Token = GetToken();
 				ItemSubType = TokenNumber;
 
-				if ( ItemType >= 0 && ItemType < MAX_TYPE_ITEMS )
+				if (Token == 2 || (Token == 0 && strcmp("end", TokenString) == 0))
+					break;
+
+				if (!IsValidItemPosition(ItemType, ItemSubType))
 				{
-					if ( g_MaxItemIndexOfEachItemType[ItemType] <= ItemSubType )
-					{
-						g_MaxItemIndexOfEachItemType[ItemType] = ItemSubType;
-					}
+					LogAddTD("[OpenItemScript] Invalid item %d/%d in %s", ItemType, ItemSubType, FileName);
+					int ch;
+					while ((ch = fgetc(SMDFile)) != '\n' && ch != EOF) {}
+					continue;
 				}
 
-				
-				if ( Token == 0 )
-				{
-					if ( strcmp("end", TokenString ) == 0 )
-					{
-						break;
-					}
-				}
-					
+				if (g_MaxItemIndexOfEachItemType[ItemType] < ItemSubType)
+					g_MaxItemIndexOfEachItemType[ItemType] = ItemSubType;
+
 				p = &ItemAttribute[ItemType*MAX_SUBTYPE_ITEMS + ItemSubType];
 
 				Token = GetToken();

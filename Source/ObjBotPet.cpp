@@ -738,7 +738,7 @@ bool ObjBotPet::Command(int aIndex,char * cmd, int opt1,char * Name)
 	return false;
 }
 
-int ObjBotPet::gObjMagicAddCheck(LPOBJ lpObj, BYTE Type, BYTE Index, BYTE Level, WORD & SkillNumber)
+int ObjBotPet::gObjMagicAddCheck(LPOBJ lpObj, BYTE Type, WORD Index, BYTE Level, WORD & SkillNumber)
 {
 
 	int skill = -1,reqMana;
@@ -776,7 +776,7 @@ int ObjBotPet::gObjMagicAddCheck(LPOBJ lpObj, BYTE Type, BYTE Index, BYTE Level,
 	return 1;
 }
 
-int ObjBotPet::gObjMagicAdd(LPOBJ lpObj, BYTE Type, BYTE Index, BYTE Level, WORD & SkillNumber)
+int ObjBotPet::gObjMagicAdd(LPOBJ lpObj, BYTE Type, WORD Index, BYTE Level, WORD & SkillNumber)
 {
 
 	int skill = -1,reqMana;

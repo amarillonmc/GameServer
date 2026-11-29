@@ -131,7 +131,7 @@ BOOL CMonsterItemMng::SendDropConfigItem(LPOBJ lpObj, LPOBJ lpMonObj)
 			}
 
 			int result = ItemDropList[FinalItemPosition];
-			int type = this->DropRateConfig[result].Type *512 + this->DropRateConfig[result].Index;
+			int type = ITEMGET(this->DropRateConfig[result].Type, this->DropRateConfig[result].Index);
 
 			if ( g_CrywolfSync.GetOccupationState() == CRYWOLF_OCCUPATION_FAILED && g_iCrywolfApplyMvpPenalty )
 			{
@@ -260,9 +260,9 @@ void CMonsterItemMng::ItemDropLoadScript(char * FilePath)
 						break;
 					}else
 					{
-						this->DropRateConfig[i].Type		= TokenNumber;
+						const int itemType = (int)TokenNumber;
 						Token = GetToken();
-						this->DropRateConfig[i].Index		= TokenNumber;
+						const int itemIndex = (int)TokenNumber;
 						Token = GetToken();
 						this->DropRateConfig[i].Level		= TokenNumber;
 						Token = GetToken();
@@ -296,6 +296,11 @@ void CMonsterItemMng::ItemDropLoadScript(char * FilePath)
 						Token = GetToken();
 						this->DropRateConfig[i].DropMap		= TokenNumber;
 
+						if (!IsValidItemPosition(itemType, itemIndex))
+							continue;
+						this->DropRateConfig[i].Type = (BYTE)itemType;
+						this->DropRateConfig[i].Index = (WORD)itemIndex;
+
 						if (this->ItemHighestDropRate < this->DropRateConfig[i].Rate)
 						{
 							this->ItemHighestDropRate = this->DropRateConfig[i].Rate;
@@ -326,62 +331,15 @@ void CMonsterItemMng::ShuffleDropScript(BYTE runs)
 	if ( this->ItemDropRateCount > 0 )
 	{
 		srand(time(0)); 
-		int i = this->ItemDropRateCount;
-
-		for (int rnd=0; rnd < runs; rnd++)
+		const int count = this->ItemDropRateCount;
+		for (int run = 0; run < runs; ++run)
 		{
-			//--- Shuffle elements by randomly exchanging each with one other.
-			for (int j=0; j < (i-1); j++) 
+			for (int j = 0; j < count - 1; ++j)
 			{
-				int r = j + (rand() % (i-1)); // Random remaining position.
-
-				BYTE Type = this->DropRateConfig[i].Type;
-				BYTE Index = this->DropRateConfig[i].Index;
-				BYTE Level = this->DropRateConfig[i].Level;
-				BYTE Opt = this->DropRateConfig[i].Opt;
-				BYTE Luck = this->DropRateConfig[i].Luck;
-				BYTE Skill = this->DropRateConfig[i].Skill;
-				BYTE Duration = this->DropRateConfig[i].Duration;
-				BYTE ExcOptNum = this->DropRateConfig[i].ExcOptNum;
-				WORD Rate = this->DropRateConfig[i].Rate;
-				WORD VipRate = this->DropRateConfig[i].VipRate;
-				BYTE NoTrade = this->DropRateConfig[i].NoTrade;
-				short MobId = this->DropRateConfig[i].MobId;
-				BYTE Minlvl = this->DropRateConfig[i].Minlvl;
-				BYTE Maxlvl = this->DropRateConfig[i].Maxlvl;
-				short DropMap = this->DropRateConfig[i].DropMap;
-
-				this->DropRateConfig[i].Type = this->DropRateConfig[r].Type;
-				this->DropRateConfig[i].Index = this->DropRateConfig[r].Index;
-				this->DropRateConfig[i].Level = this->DropRateConfig[r].Level;
-				this->DropRateConfig[i].Opt = this->DropRateConfig[r].Opt;
-				this->DropRateConfig[i].Luck = this->DropRateConfig[r].Luck;
-				this->DropRateConfig[i].Skill = this->DropRateConfig[r].Skill;
-				this->DropRateConfig[i].Duration = this->DropRateConfig[r].Duration;
-				this->DropRateConfig[i].ExcOptNum = this->DropRateConfig[r].ExcOptNum;
-				this->DropRateConfig[i].Rate = this->DropRateConfig[r].Rate;
-				this->DropRateConfig[i].VipRate = this->DropRateConfig[r].VipRate;
-				this->DropRateConfig[i].NoTrade = this->DropRateConfig[r].NoTrade;
-				this->DropRateConfig[i].MobId = this->DropRateConfig[r].MobId;
-				this->DropRateConfig[i].Minlvl = this->DropRateConfig[r].Minlvl;
-				this->DropRateConfig[i].Maxlvl = this->DropRateConfig[r].Maxlvl;
-				this->DropRateConfig[i].DropMap = this->DropRateConfig[r].DropMap;
-
-				this->DropRateConfig[r].Type = Type;
-				this->DropRateConfig[r].Index = Index;
-				this->DropRateConfig[r].Level = Level;
-				this->DropRateConfig[r].Opt = Opt;
-				this->DropRateConfig[r].Luck = Luck;
-				this->DropRateConfig[r].Skill = Skill;
-				this->DropRateConfig[r].Duration = Duration;
-				this->DropRateConfig[r].ExcOptNum = ExcOptNum;
-				this->DropRateConfig[r].Rate = Rate;
-				this->DropRateConfig[r].VipRate = VipRate;
-				this->DropRateConfig[r].NoTrade = NoTrade;
-				this->DropRateConfig[r].MobId = MobId;
-				this->DropRateConfig[r].Minlvl = Minlvl;
-				this->DropRateConfig[r].Maxlvl = Maxlvl;
-				this->DropRateConfig[r].DropMap = DropMap;
+				const int r = j + rand() % (count - j);
+				const DROPRATE entry = this->DropRateConfig[j];
+				this->DropRateConfig[j] = this->DropRateConfig[r];
+				this->DropRateConfig[r] = entry;
 			}
 		}
 

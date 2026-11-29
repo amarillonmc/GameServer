@@ -42,7 +42,7 @@ BOOL CShop::InsertItem(int type, int index, int level, int dur, int op1, int op2
 	int blank;
 
 	blank = -1;
-	itemp = type * MAX_SUBTYPE_ITEMS + index;
+	itemp = ItemGetNumberMake(type, index);
 	
 	if ( itemp < 0 )
 	{
@@ -87,7 +87,7 @@ skiploop:
 
 	if ( dur == 0 )
 	{
-		dur = ItemGetDurability(ITEMGET(type, index), level, 0, 0);
+		dur = ItemGetDurability(itemp, level, 0, 0);
 	}
 
 	this->m_item[blank].m_Durability = dur;
@@ -292,14 +292,16 @@ BOOL CShop::LoadMossShopItem(char* filename )
 				if(exc > 0)
 					exc = rand()%exc+1;*/
 
+				const int itemp = ItemGetNumberMake(type, index);
+				if (itemp < 0)
+					continue;
+
 				this->moss_item[aIndex][this->moss_ItemCount[aIndex]].m_Level = level;
 
 				if ( dur == 0 )
 				{
-					dur = ItemGetDurability(ITEMGET(type, index), level, 0, 0);
+					dur = ItemGetDurability(itemp, level, 0, 0);
 				}
-
-				int itemp = type * MAX_SUBTYPE_ITEMS + index;
 
 				this->moss_item[aIndex][this->moss_ItemCount[aIndex]].m_Durability = dur;
 				this->moss_item[aIndex][this->moss_ItemCount[aIndex]].Convert(itemp, op1, op2, op3, exc, 0, 0, CURRENT_DB_VERSION);
