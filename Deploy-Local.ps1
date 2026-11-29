@@ -33,6 +33,11 @@ public static class TitanLocalGSFrame {
     }
     static string Text(IntPtr h,bool kind){var t=new StringBuilder(128);if(kind)GetClassName(h,t,t.Capacity);else GetWindowText(h,t,t.Capacity);return t.ToString();}
     public static IntPtr Main(int pid){foreach(var h in Frames(pid))if(Text(h,true)=="GAMESERVER")return h;return IntPtr.Zero;}
+    public static bool HasEditor(int pid){
+        foreach(var h in Frames(pid))
+            if(Text(h,true).StartsWith("WindowsForms",StringComparison.Ordinal)&&Text(h,false).Contains("Titan Server Studio"))return true;
+        return false;
+    }
     static int Query(IntPtr h,int w,int l){
         UIntPtr result;
         return SendMessageTimeout(h,RegisterWindowMessage("TitanServerStudio.GameServer.Profile.v1"),(IntPtr)w,(IntPtr)l,3,600,out result)==IntPtr.Zero?-1:(int)result.ToUInt32();
@@ -81,6 +86,7 @@ function Check-Instance($process,$role,$dir,$port){
     throw "Could not verify the GS menu, role, instance directory, listener and six backend links for $dir"
 }
 function Stop-Instance($process,$port){
+    if([TitanLocalGSFrame]::HasEditor($process.Id)){throw "Close the embedded editor before restarting PID $($process.Id)."}
     $frame=[TitanLocalGSFrame]::Main($process.Id)
     if($frame -eq [IntPtr]::Zero){throw "No GS frame for PID $($process.Id) in this desktop session"}
     $clients=(& netstat.exe -ano -p TCP) -match ("\s127\.0\.0\.2:"+$port+"\s+\S+\s+ESTABLISHED\s+"+$process.Id+"\s*$")
