@@ -3694,6 +3694,7 @@ void gObjMonsterDieGiveItem(LPOBJ lpObj, LPOBJ lpTargetObj)
 	#endif
 #endif
 
+	StudioMonsterDrops(lpObj,lpTargetObj);
 	if ( Raklion.MonsterDieRemove(lpTargetObj,lpObj) == TRUE )
 		return;
 

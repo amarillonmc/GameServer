@@ -77,6 +77,7 @@
 #define IDM_GAMEGUARD_INFO_RELOAD       32827
 #define IDM_CASHSHOP_OPTION_RELOAD      32828
 #define IDM_ELDORADO_EVENT              32829
+#define IDM_CONFIG_STUDIO               32838
 
 #define IDM_LOG_WINDOW					32830
 #define IDM_LINKS_WINDOW				32831

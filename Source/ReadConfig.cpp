@@ -238,10 +238,7 @@ void CReadConfig::Init()
 #endif
 
 #if (ENABLE_CSHOP == 1)
-	MuItemShop.Init("..\\SCFData\\PointsShops\\WzShop\\SCF_CashShop.ini");
-	MuItemShop.Read_Category("..\\SCFData\\PointsShops\\WzShop\\SCF_CashShop_Category.txt");
-	MuItemShop.Read_Package("..\\SCFData\\PointsShops\\WzShop\\SCF_CashShop_Package.txt");
-	MuItemShop.Read_Product("..\\SCFData\\PointsShops\\WzShop\\SCF_CashShop_Product.txt");
+	MuItemShop.Reload();
 #endif
 	AntiFlood.Init();
 

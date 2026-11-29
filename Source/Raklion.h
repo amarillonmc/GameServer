@@ -28,6 +28,7 @@ public:
 	void MonsterDiePoint(LPOBJ lpObj, LPOBJ lmObj);
 	BOOL MonsterDieRemove(LPOBJ lpObj, LPOBJ lmObj);
 	void ReadMonsters(LPSTR FileName);
+	bool ReadsMonsterFile() const { return Enabled == 1 && MobLoad == 1; }
 	void SetMonsters(int Stage);
 	void ClearAllMonsters();
 	void ClearStageMonsters(int Stage);

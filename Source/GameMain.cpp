@@ -68,6 +68,7 @@
 #include "CashItemPeriodSystem.h"
 #include "CashLotterySystem.h"
 #include "Raklion.h"
+#include "ConfigStudioHost.h"
 #include "IllusionTemple.h"
 #include "SwampEvent.h"
 #include "BlueEvent.h"
@@ -975,6 +976,32 @@ void PaintGraph(HWND hWnd, int argC)
 
 		hdc = GetDC(hWnd);
 */
+
+// Monster Position Reload uses the in-memory switches below. The options
+// reload is the command that refreshes these switches from their INIs.
+int ConfigStudioHost::ReadEventGate(unsigned gate)
+{
+    switch (gate)
+    {
+    case RaklionMonsters: return Raklion.ReadsMonsterFile() ? 2 : 1;
+    case ImperialMonsters: return g_ImperialGuardian.Enabled == 1 ? 2 : 1;
+#if (GS_CASTLE_NOEVENTS == 0 && PACK_EDITION >= 1)
+    case BlueMonsters: return BlueEvent.Enabled == 1 ? 2 : 1;
+    case SummerMonsters: return SummerEvent.Enabled == 1 ? 2 : 1;
+#endif
+#if (GS_CASTLE_NOEVENTS == 0 && PACK_EDITION >= 2)
+    case ChristmasMonsters: return XMasEvent.Enabled == 1 ? 2 : 1;
+    case SkyMonsters: return SkyEvent.Enabled == 1 ? 2 : 1;
+#endif
+#if (GS_CASTLE_NOEVENTS == 0 && PACK_EDITION >= 3)
+    case BossMonsters: return BossAttack.Enabled == 1 ? 2 : 1;
+#endif
+#if (GS_CASTLE == 1 && PACK_EDITION >= 3)
+    case SwampMonsters: return g_Swamp.Enabled == 1 ? 2 : 1;
+#endif
+    default: return 0;
+    }
+}
 
 void GameMonsterAllAdd()
 {
@@ -3356,6 +3383,7 @@ void LoadItemBag()
 		return;
 	}
 
+	LoadStudioBags();
 	RainItemsEvent->Init(ReadConfig.ConnEventDropDataFiles[83]);//"eventitembag78.txt");
 
 }

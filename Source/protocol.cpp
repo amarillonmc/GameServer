@@ -31,6 +31,7 @@
 #include "ObjCalCharacter.h"
 #include "NpcTalk.h"
 #include "Shop.h"
+#include "StudioBindings.h"
 #include "CashItemPeriodSystem.h"
 #include "BattleSoccer.h"
 #include "BattleSoccerManager.h"
@@ -5835,9 +5836,14 @@ void CGTalkRequestRecv(PMSG_TALKREQUEST * lpMsg, int aIndex)
 		return;
 	}
 
+	StudioBindings::ReadStock lock;
 	int ShopNum = gObj[DealerNumber].ShopNumber;
+    int customShop = -1;
+    if(gObj[DealerNumber].Type==OBJ_NPC)
+        customShop=StudioShopAt(gObj[DealerNumber].Class,gObj[DealerNumber].MapNumber,gObj[DealerNumber].StartX,gObj[DealerNumber].StartY);
+    if(customShop>=0) ShopNum=customShop;
 
-	if ( gObj[DealerNumber].Type == OBJ_NPC )
+	if ( customShop<0 && gObj[DealerNumber].Type == OBJ_NPC )
 	{
 #if (PACK_EDITION>=2)
 		if((gObj[DealerNumber].Class == 379) && (Marry.Shop == 1) && (lpObj->MarryCharacterInfo->Married == 0))
@@ -5888,7 +5894,7 @@ void CGTalkRequestRecv(PMSG_TALKREQUEST * lpMsg, int aIndex)
 		LogAdd("[Fix Inv.Ptr] False Location - %s, %d", __FILE__, __LINE__);
 	}
 
-	if ( gObj[DealerNumber].Class == 234 )	// Npc Server Division
+	if ( customShop<0 && gObj[DealerNumber].Class == 234 )	// Npc Server Division
 	{
 		pResult.h.c = 0xC3;
 		pResult.h.headcode = 0x30;
@@ -5900,14 +5906,14 @@ void CGTalkRequestRecv(PMSG_TALKREQUEST * lpMsg, int aIndex)
 		return;
 	}
 
-	if ( gObj[DealerNumber].Class == 406 )	// Npc Server Division
+	if ( customShop<0 && gObj[DealerNumber].Class == 406 )	// Npc Server Division
 	{
 		if ( NpcTalk(&gObj[DealerNumber], lpObj) == TRUE )
 			return;
 	}
 
 	
-	if ( gObj[DealerNumber].Type == OBJ_NPC && gObj[DealerNumber].Class == 547)
+	if ( customShop<0 && gObj[DealerNumber].Type == OBJ_NPC && gObj[DealerNumber].Class == 547)
 	{
 		if (gObj[DealerNumber].MapNumber == MAP_INDEX_LORENCIA || 
 			gObj[DealerNumber].MapNumber == MAP_INDEX_LORRENMARKET)
@@ -5924,7 +5930,7 @@ void CGTalkRequestRecv(PMSG_TALKREQUEST * lpMsg, int aIndex)
 		}
 	}
 
-	if (gObj[DealerNumber].Type == OBJ_NPC && 
+	if (customShop<0 && gObj[DealerNumber].Type == OBJ_NPC &&
 		gObj[DealerNumber].Class == 546 && 
 		gObj[DealerNumber].MapNumber == MAP_INDEX_LORRENMARKET)
 	{
@@ -5936,7 +5942,7 @@ void CGTalkRequestRecv(PMSG_TALKREQUEST * lpMsg, int aIndex)
 	if ( gObj[DealerNumber].Type == OBJ_NPC && ShopNum < 0)
 		return;
 
-	if ( ShopNum < MAX_SHOP )
+	if ( StudioShopAvailable(ShopNum) )
 	{
 		if ( ShopC[ShopNum].ItemCount < TRUE )
 		{
@@ -6173,7 +6179,7 @@ void CGTalkRequestRecv(PMSG_TALKREQUEST * lpMsg, int aIndex)
 		return;
 	else
 	{
-		if ( ShopNum >= 0 && ShopNum < MAX_SHOP )
+		if ( StudioShopAvailable(ShopNum) )
 		{
 			lOfs = 0;
 			lOfs += sizeof(pShopItemCount );
@@ -6328,9 +6334,10 @@ void CGBuyRequestRecv(PMSG_BUYREQUEST * lpMsg, int aIndex)
 		}
 	}
 
+	StudioBindings::ReadStock lock;
 	int tShop = lpObj->TargetShopNumber;
 
-	if ( tShop < 0 || tShop > MAX_SHOP-1 )
+	if ( !StudioShopAvailable(tShop) )
 	{
 		DataSend(aIndex, (LPBYTE)&pResult, pResult.h.size);
 		return;
@@ -6489,9 +6496,10 @@ void CGSellRequestRecv(PMSG_SELLREQUEST * lpMsg, int aIndex)
 		return;
 	}
 
+	StudioBindings::ReadStock lock;
 	int tShop = lpObj->TargetShopNumber;
 
-	if ( tShop < 0 || tShop > MAX_SHOP-1 )
+	if ( !StudioShopAvailable(tShop) )
 	{
 		DataSend(aIndex, (LPBYTE)&pResult, pResult.h.size);
 		return;

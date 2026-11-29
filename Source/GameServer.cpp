@@ -9,6 +9,7 @@
 //	GS-N	1.00.18	JPN	0x0052D520	-	Completed
 #include "stdafx.h"
 #include "MonsterHerd.h"
+#include "ConfigStudioHost.h"
 #include "resource.h"
 #include "GameServer.h"
 #include "Gamemain.h"
@@ -127,6 +128,8 @@ void InitAll(LPSTR lpCmdLine)
 #endif
 
 	GameMainInit(ghWnd);
+	ConfigStudioHost::Initialize(ghWnd, GS_CASTLE != 0, ReadConfig.ConnDataFiles, CONNDATAFILES_NUM,
+		ReadConfig.ConnShopDataFiles, MAX_SHOP, ReadConfig.ConnEventDropDataFiles, EVENTITEMBAG_NUM);
 #if (MEM_PROTECT==1)
 	#if (MEM_PROTECT_DEBUG==1)
 		ReplaceBytes(removeFunctionsArray[10],replacementPart,jmpLength);						//Call to MapClass::LoadMapAttr
@@ -855,6 +858,9 @@ LRESULT CALLBACK ParentMDI(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam
 
 	INT wmId, wmEvent;
 	static HWND hMdiClient;
+	LRESULT configResult;
+	if (ConfigStudioHost::HandleMessage(message, wParam, lParam, GameServerCommandCase, configResult))
+		return configResult;
 
 	switch (message)
 	{
@@ -875,6 +881,7 @@ LRESULT CALLBACK ParentMDI(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam
 #endif
 		case WM_DESTROY:
 		{
+			ConfigStudioHost::Closing();
 			GameMainFree();
 			GiocpDelete();
 			DefFrameProc(hWnd,hMdiClient,WM_COMMAND,wParam,lParam);
@@ -893,6 +900,9 @@ LRESULT CALLBACK ParentMDI(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam
 				// Parse the menu selections:
 				switch (wmId)
 				{
+					case IDM_CONFIG_STUDIO:
+						ConfigStudioHost::Open(hWnd);
+						break;
 					case IDM_LOG_WINDOW:
 					   mdi.CreateLogInst();
 					   break;

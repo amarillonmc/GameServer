@@ -37,6 +37,8 @@ public:
 };
 
 BOOL ShopDataLoad();
-extern CShop ShopC[MAX_SHOP];
+extern CShop ShopC[];
+int StudioShopAt(int npc,int map,int x,int y);
+bool StudioShopAvailable(int id);
 
 #endif

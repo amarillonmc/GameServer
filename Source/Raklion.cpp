@@ -336,7 +336,7 @@ void RaklionClass::SetMonsters(int Stage)
 
 void RaklionClass::ReadMonsters(LPSTR FileName)
 {
-	if((Enabled == 1) && (MobLoad == 1))
+	if(ReadsMonsterFile())
 	{
 		int LineCount =0;
 		FILE *fp;

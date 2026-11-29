@@ -11,7 +11,10 @@
 // GS-N 0.99.60T 0x004EF0A0
 //	GS-N	1.00.18	JPN	0x00518EA0	-	Completed
 
-CShop ShopC[MAX_SHOP];
+#include <memory>
+#include "StudioBindings.h"
+CShop ShopC[StudioBindings::ShopLimit];
+#include "StudioShops.inl"
 
 
 CShop::CShop()
@@ -27,6 +30,7 @@ CShop::~CShop()
 
 void CShop::Init()
 {
+	for(int i=0;i<MAX_ITEM_IN_SHOP;i++) m_item[i].Clear();
 	this->SendItemDataLen = 0;
 	this->ItemCount = 0;
 	memset(this->ShopInventoryMap, 0, sizeof(this->ShopInventoryMap));
@@ -320,6 +324,7 @@ BOOL CShop::LoadMossShopItem(char* filename )
 
 BOOL ShopDataLoad()
 {
+    StudioBindings::WriteStock lock;
 #if (WL_PROTECT==1)  
 	VM_START_WITHLEVEL(19)
 	int MyCheckVar1;
@@ -344,6 +349,7 @@ BOOL ShopDataLoad()
 	PCShop.LoadShopIni("..\\SCFData\\PointsShops\\SCF_PCPoint.ini");
 	PCShop.LoadShopItem("..\\SCFData\\PointsShops\\SCF_PCPoint.txt");
 #endif
+	LoadStudioShops();
 	LogAdd(lMsg.Get(MSGGET(1, 209)));
 
 	return TRUE;

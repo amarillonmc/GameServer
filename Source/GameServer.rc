@@ -195,6 +195,10 @@ BEGIN
     BEGIN
         MENUITEM "All &Clear",                  IDM_ALL_CLEAR
     END
+    POPUP "&Server Configuration"
+    BEGIN
+        MENUITEM "Edit reloadable settings...", IDM_CONFIG_STUDIO
+    END
     POPUP "&Help"
     BEGIN
         MENUITEM "&About ...",                  IDM_ABOUT

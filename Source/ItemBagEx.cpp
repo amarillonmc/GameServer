@@ -11,6 +11,9 @@
 #include "HalloweenEvent.h"
 #include "SwampEvent.h"
 #include "Raklion.h"
+#include <memory>
+#include "StudioBindings.h"
+#include "StudioBags.inl"
 
 #include "LogToFile.h"
 extern CLogToFile ITEMBAG_DROP_LOG;

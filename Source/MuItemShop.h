@@ -159,7 +159,7 @@ struct PMSG_CSHOPSENDITEMTIMESTAMP
 
 #define CSHOP_PRODUCT_COUNT			512
 #define CSHOP_PACKAGE_COUNT			512
-#define CSHOP_CATEGORY_COUNT		20
+#define CSHOP_CATEGORY_COUNT		256
 #define CSHOP_PACKAGE_ID2_COUNT		4
 
 struct MuItemShop_PackageID
@@ -214,7 +214,9 @@ struct SENDBUFF
 
 class cMuItemShop
 {
+    friend struct CashBundlePurchase;
 public:
+    void Reload();
 	void ProtocolCore(int aIndex,BYTE * aRecv);
 	void OpenRequest(int aIndex);
 	void SendShopValue(int aIndex);

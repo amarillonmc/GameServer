@@ -7,9 +7,13 @@
 
 #include "stdafx.h"
 #include "ItemBag.h"
+#include <string>
 #include "MapClass.h"
 #include "user.h"
 #include "..\common\zzzitem.h"
+
+void LoadStudioBags();
+void StudioMonsterDrops(LPOBJ mob,LPOBJ owner);
 
 class CItemBagAttrEx
 {
@@ -111,6 +115,8 @@ public:
 	int DropS6QuestBox(int aIndex);
 	int DropS5E4BoxItem(int aIndex);
 	int DropRainItemEvent(int map, int x, int y);
+	bool ReadStudioBag(const std::wstring& file,bool& hasMaps);
+	void DropStudioReward(LPOBJ mob,LPOBJ owner,bool hasMaps);
 	int DropBossAttackItem(int aIndex, BYTE btMapNumber, BYTE cX, BYTE cY);
 	int DropCrywolfDarkElfItem(int aIndex, BYTE btMapNumber, BYTE cX, BYTE cY);
 	int DropCrywolfBossMonsterItem(int aIndex, BYTE btMapNumber, BYTE cX, BYTE cY);

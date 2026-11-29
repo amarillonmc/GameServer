@@ -4,6 +4,7 @@
 #include "LogProc.h"
 #include "DSProtocol.h"
 #include "MuItemShop.h"
+#include "CashBundle.h"
 #include "ExServerProtocol.h"
 #include "SCFExDBProtocol.h"
 #include "SCFExDB_Defines.h"
@@ -16,6 +17,80 @@
 extern CLogToFile WZ_ITEMSHOP_LOG;
 
 cMuItemShop MuItemShop;
+
+namespace
+{
+    struct CatalogLock
+    {
+        CRITICAL_SECTION lock;
+        CatalogLock() { InitializeCriticalSection(&lock); }
+        ~CatalogLock() { DeleteCriticalSection(&lock); }
+    } catalogLock;
+    struct CatalogGuard
+    {
+        CatalogGuard() { EnterCriticalSection(&catalogLock.lock); }
+        ~CatalogGuard() { LeaveCriticalSection(&catalogLock.lock); }
+    };
+    CashBundle::Rules bundleRules;
+}
+    struct CashBundlePurchase
+    {
+        int buyer,recipient,pack;
+        BYTE wallet;
+        char* message;
+        static int Lookup(WORD id,WORD option,int item){return MuItemShop.GetPack_Index(id,option,item);}
+        bool Space(int count)
+        {
+            return pack>=0 && MuItemShop.PackID[pack].Value>=0 && wsExServerCli.GetSocket()!=INVALID_SOCKET &&
+                MuItemShop.HaveSpace(recipient,message?0x47:0x53,count);
+        }
+        int Resolve(const CashBundle::Product& p)
+        {
+            for (int i=0;i<MuItemShop.ProductCount;++i)
+            {
+                const MuItemShop_ProductID& v=MuItemShop.ProdID[i];
+                if (v.ID1==p.group && v.ID2==p.variant && v.ItemID==p.item) return i;
+            }
+            return -1;
+        }
+        bool Pay() { return MuItemShop.RemovePointsbyPackage(buyer,wallet,(WORD)pack); }
+        void Accept()
+        {
+            BYTE response[]={0xC1,0x09,0xD2,(BYTE)(message?0x04:0x03),0x00,0xff,0xff,0xff,0xff};
+            DataSend(buyer,response,sizeof(response));
+            gObj[buyer].CShopInfoModified_Points=1;
+            WZ_ITEMSHOP_LOG.Output("[CashShop] Configured bundle %d buyer %s recipient %s",MuItemShop.PackID[pack].PackID,gObj[buyer].AccountID,gObj[recipient].AccountID);
+        }
+        void Deliver(int product)
+        {
+            if (message) MuItemShopGiftBuySend(recipient,(WORD)product,wallet,gObj[buyer].Name,message);
+            else MuItemShopBuySend(buyer,(WORD)product,wallet);
+        }
+        void Finish() { MuItemShop.SendPoints(buyer); }
+    };
+namespace
+{
+    bool HandledBundle(int buyer,int recipient,WORD id,WORD option,int item,BYTE wallet,char* message)
+    {
+        CashBundlePurchase sale={buyer,recipient,CashBundlePurchase::Lookup(id,option,item),wallet,message};
+        return CashBundle::Fulfill(bundleRules,id,wallet,sale)!=CashBundle::Original;
+    }
+}
+
+void cMuItemShop::Reload()
+{
+    CatalogGuard guard;
+    Init("..\\SCFData\\PointsShops\\WzShop\\SCF_CashShop.ini");
+    Read_Category("..\\SCFData\\PointsShops\\WzShop\\SCF_CashShop_Category.txt");
+    Read_Package("..\\SCFData\\PointsShops\\WzShop\\SCF_CashShop_Package.txt");
+    Read_Product("..\\SCFData\\PointsShops\\WzShop\\SCF_CashShop_Product.txt");
+    if (Enabled==TRUE)
+    {
+        int line=0;
+        if (!CashBundle::Load(bundleRules,"..\\SCFData\\PointsShops\\WzShop\\SCF_CashShop_Bundle.txt",line))
+            LogAddTD("[CashShop] Invalid SCF_CashShop_Bundle.txt at line %d; purchases suspended until reloaded.",line);
+    }
+}
 
 //extern void LogLine(char *formatstring, ...);
 //extern void ToHex(unsigned char * out, unsigned char * data, int len);
@@ -1107,6 +1182,8 @@ char * cMuItemShop::GetCategoryID(BYTE Category)
 
 void cMuItemShop::ItemBuyRecv(int aIndex, PMSG_CSHOPBUYRECV *lpMsg)
 {
+    CatalogGuard guard;
+    if (Enabled!=TRUE) return;
 	if ( aIndex < 0 || aIndex > OBJMAX-1 )
 	{
 		return;
@@ -1122,6 +1199,7 @@ void cMuItemShop::ItemBuyRecv(int aIndex, PMSG_CSHOPBUYRECV *lpMsg)
 	int ProdID = this->GetProductID(lpMsg->ID,lpMsg->OptionsID,lpMsg->ItemID);
 	if(ProdID != -1)
 	{
+		if (HandledBundle(aIndex,aIndex,lpMsg->ID,lpMsg->OptionsID,lpMsg->ItemID,lpMsg->Type,NULL)) return;
 		if(lpMsg->ItemID >= ITEMGET(14,134) && lpMsg->ItemID <= ITEMGET(14,139) || (lpMsg->ItemID == ITEMGET(13,124) && (lpMsg->ID >= 144 && lpMsg->ID <= 146))) //Packages
 		{
 			int packID = this->GetPack_Index(lpMsg->ID,lpMsg->OptionsID,lpMsg->ItemID);
@@ -1391,6 +1469,8 @@ void cMuItemShop::ItemBuyRecv(int aIndex, PMSG_CSHOPBUYRECV *lpMsg)
 
 void cMuItemShop::ItemBuyGiftRecv(int aIndex, PMSG_CSHOPBUYGIFTRECV *lpMsg)
 {
+    CatalogGuard guard;
+    if (Enabled!=TRUE) return;
 	if ( aIndex < 0 || aIndex > OBJMAX-1 )
 	{
 		return;
@@ -1417,6 +1497,7 @@ void cMuItemShop::ItemBuyGiftRecv(int aIndex, PMSG_CSHOPBUYGIFTRECV *lpMsg)
 		int ProdID = this->GetProductID(lpMsg->ID,lpMsg->OptionsID,lpMsg->ItemID);
 		if(ProdID != -1)
 		{
+			if (HandledBundle(aIndex,tIndex,lpMsg->ID,lpMsg->OptionsID,lpMsg->ItemID,lpMsg->Type,lpMsg->Msg)) return;
 			if(lpMsg->ItemID >= ITEMGET(14,134) && lpMsg->ItemID <= ITEMGET(14,139) || (lpMsg->ItemID == ITEMGET(13,124) && (lpMsg->ID >= 144 && lpMsg->ID <= 146))) //Packages
 			{
 				int packID = this->GetPack_Index(lpMsg->ID,lpMsg->OptionsID,lpMsg->ItemID);
