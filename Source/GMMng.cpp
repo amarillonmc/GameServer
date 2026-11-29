@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "GMMng.h"
+#include "Plugins/BuiltinPlugins.h"
 #include "LogToFile.h"
 #include "logproc.h"
 #include "GameMain.h"
@@ -618,6 +619,7 @@ int CGMMng::ManagementProc(LPOBJ lpObj, char* szCmd, int aIndex)
 	}
 
 	memset(szId, 0, sizeof(szId));
+	if (BuiltinPlugins::HandleCommand(aIndex, szCmd)) return 1;
 	strcpy(string, szCmd);
 	szCmdToken = strtok(string, seps);
 

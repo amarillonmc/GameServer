@@ -24,6 +24,13 @@ struct SCFEVENT_ID_TIME
 	char m_iMonth;
 	char m_iDay;
 	char m_iDayOfWeek;
+
+	bool MatchesDay(int dayOfMonth, int dayOfWeek) const
+	{
+		// SCF's dated rows recur on the numbered day of every month.
+		return m_iDay == dayOfMonth || (m_iMonth == -1 && m_iDay == -1
+			&& (m_iDayOfWeek == -1 || m_iDayOfWeek == dayOfWeek));
+	}
 };
 
 class CEventManagement
@@ -41,6 +48,7 @@ public:
 	void RegEvent(int eEventKind, void* lpEventObj);
 	//
 	void SCFInit(BOOL Start);
+	void CopySchedules(std::vector<SCFEVENT_ID_TIME>& invasions, std::vector<SCFEVENT_ID_TIME>& custom) const;
 	BOOL SCFEventManagerRunning;
 	SCFEVENT_ID_TIME SCFEvent[255];
 	BYTE SCFEventCount;

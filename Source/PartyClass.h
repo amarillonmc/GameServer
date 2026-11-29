@@ -18,6 +18,7 @@ struct PARTY_STRUCT
 	int DbNumber[MAX_USER_IN_PARTY];	// 18
 	short m_MaxLevel;	// 2C
 	short m_MinLevel;	// 2E
+	unsigned long Generation; // Distinguishes different parties that reuse this pool slot.
 
 };
 

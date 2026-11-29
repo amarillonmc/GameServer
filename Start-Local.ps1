@@ -15,6 +15,18 @@ $listenerPorts=@([Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalPropert
 $missing=@(55970,55960,55962,55906,55999,55998 | Where-Object {$_ -notin $listenerPorts})
 if($missing.Count){throw "Start the Link server first. Missing internal listeners: $($missing -join ', ')"}
 
+# First installation seeds missing plugin settings. Preserve the operator's values on upgrades.
+$templates=Join-Path $PSScriptRoot 'ServerConfigs/data/Plugins'
+foreach($plugin in Get-ChildItem -LiteralPath $templates -Directory){
+    $settingsDir=Join-Path $Runtime ("server/data/Plugins/"+$plugin.Name)
+    $settings=Join-Path $settingsDir 'settings.ini'
+    if(!(Test-Path -LiteralPath $settings)){
+        $null=[IO.Directory]::CreateDirectory($settingsDir)
+        try { [IO.File]::Copy((Join-Path $plugin.FullName 'settings.ini'),$settings,$false) }
+        catch [IO.IOException] { if(!(Test-Path -LiteralPath $settings -PathType Leaf)){throw} }
+    }
+}
+
 $releaseEditor=Join-Path $Runtime '../../TitanServerStudio/bin/Release/TitanServerStudio.exe'
 $installedEditor=Join-Path $dir 'TitanServerStudio.exe'
 if(Test-Path -LiteralPath $releaseEditor){

@@ -2083,7 +2083,7 @@ void GCDamageSend(int aIndex, int TargetIndex, int AttackDamage, int MSBFlag, in
 void GCKillPlayerExpSend(int aIndex, int TargetIndex, int exp, int AttackDamage, int MSBFlag);
 void GCDiePlayerSend(LPOBJ lpObj, int TargetIndex, BYTE skill, int KillerIndex);
 void GCActionSend(LPOBJ lpObj, BYTE ActionNumber, int aIndex, int aTargetIndex);
-void CGActionRecv(PMSG_ACTION* lpMsg, int aIndex);
+void CGActionRecv(const BYTE *packet, int length, int aIndex);
 void CGMagicAttack(unsigned char * lpMsg, int aIndex);
 void CGRageAttack(unsigned char * lpMsg, int aIndex);
 void GCMagicAttackNumberSend(LPOBJ lpObj, WORD MagicNumber, int usernumber, unsigned char skillsuccess);

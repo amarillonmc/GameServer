@@ -323,6 +323,15 @@ LocalizedNotice LocalizedNotice::FromText(BYTE type, const char *text)
     return notice;
 }
 
+LocalizedNotice LocalizedNotice::FromTranslations(BYTE type, const char *english, const char *chineseUtf8)
+{
+    LocalizedNotice notice;
+    notice.SetText(NoticeLegacy, type, english, false);
+    notice.SetText(NoticeEnglish, type, english, true);
+    notice.SetText(NoticeChinese, type, chineseUtf8, true);
+    return notice;
+}
+
 LocalizedNotice& LocalizedNotice::SetStyle(BYTE count, WORD delay, DWORD color, BYTE speed)
 {
     for (auto& packet : packets) {

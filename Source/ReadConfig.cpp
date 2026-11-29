@@ -37,6 +37,7 @@
 #include "ObjBotVipShop.h"
 #include "ObjLuckyPenny.h"
 #include "AntiFloodSystem.h"
+#include "Plugins/BuiltinPlugins.h"
 #include "HalloweenEvent.h"
 #include "SCFBotHidenSeek.h"
 #include "Mastering2.h"
@@ -241,6 +242,7 @@ void CReadConfig::Init()
 	MuItemShop.Reload();
 #endif
 	AntiFlood.Init();
+	BuiltinPlugins::Initialize("..\\SCFData\\SCF_Common.ini");
 
 	LogAddTD("[SCF Configs] All INIS are Loaded!");
 }

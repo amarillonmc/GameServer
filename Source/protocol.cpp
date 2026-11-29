@@ -5,6 +5,7 @@
 // GS-N 0.99.60T 0x00426C80
 //	GS-N	1.00.18	JPN	0x0042FBF0	-	Completed
 #include "stdafx.h"
+#include "Plugins/GremoryCase/GremoryCase.h"
 #include "protocol.h"
 #include "user.h"
 #include "giocp.h"
@@ -18,6 +19,7 @@
 #include "GameServer.h"
 //#include "GameServerAuth.h"
 #include "GMMng.h"
+#include "Plugins/PluginWindow.h"
 #include "BattleSoccerManager.h"
 #include "ChaosBox.h"
 #include "CastleSiegeSync.h"
@@ -346,6 +348,9 @@ void ProtocolCore(BYTE protoNum, unsigned char * aRecv, int aLen, int aIndex, BO
 
 					switch ( lpDef->subcode )
 					{
+						case 0x7D:
+							PluginWindow::Request(aIndex, aRecv, aLen);
+							break;
 						case 0x7E:
 							ReceiveNoticeLanguage(aIndex, aRecv, aLen);
 							break;
@@ -584,14 +589,9 @@ Again:
 			case 0xD7:
 				CGAttack(aRecv, aIndex);
 				break;
-				// DC Hack Fix C1 05 18 01 EB x5000size
 			case 0x18:
-				{
-					//DSC(PMSG_ACTION);
-					if(!ValidLenPacket(aLen,sizeof(PMSG_ACTION)))
-						return;
-					CGActionRecv((PMSG_ACTION *)aRecv, aIndex);
-				}break;
+				CGActionRecv(aRecv, aLen, aIndex);
+				break;
 			case 0x19:
 				if ( DataEncryptCheck(aIndex, protoNum, Encrypt) != FALSE )
 				{
@@ -3070,7 +3070,8 @@ void CGPCharacterMapJoinRequest( PMSG_CHARMAPJOIN * lpMsg, int aIndex)
 
 	//GDGetMasterInfo(aIndex,gObj[aIndex].AccountID,_name);
 #if (TOEXDB == 0)
-	cDBSMng.Send((char*)&pCRequest, pCRequest.h.size);
+	if (!GremoryCase::SendCharacterRequest(&pCRequest, pCRequest.h.size))
+		cDBSMng.Send((char*)&pCRequest, pCRequest.h.size);
 #else
 	wsSCFExDbCli.DataSend((char*)&pCRequest,pCRequest.h.size);
 #endif
@@ -12655,7 +12656,7 @@ void GCActionSend(LPOBJ lpObj, BYTE ActionNumber, int aIndex, int aTargetIndex)
 }
 
 
-void CGActionRecv(PMSG_ACTION * lpMsg, int aIndex)
+void CGActionRecv(const BYTE *packet, int length, int aIndex)
 {
 	if ( !OBJMAX_RANGE(aIndex))
 	{
@@ -12663,18 +12664,28 @@ void CGActionRecv(PMSG_ACTION * lpMsg, int aIndex)
 		return;
 	}
 
+	// 1.04D omits the two target bytes. Untargeted actions use target zero.
+	const int untargetedSize = offsetof(PMSG_ACTION, iTargetIndexH);
+	if (length != untargetedSize && !ValidLenPacket(length, sizeof(PMSG_ACTION)))
+		return;
+
+	PMSG_ACTION action = {};
+	memcpy(&action, packet, length);
+	if (length == untargetedSize && (action.h.c != 0xC1 || action.ActionNumber == 0xEB))
+		return; // Preserve the existing short-action broadcast filter for 0xEB.
+
 	PMSG_ACTIONRESULT pResult;
 	LPOBJ lpObj = &gObj[aIndex];
 
 	PHeadSetB((LPBYTE)&pResult, 0x18, sizeof(pResult));
-	pResult.ActionNumber = lpMsg->ActionNumber;
+	pResult.ActionNumber = action.ActionNumber;
 	pResult.NumberH = SET_NUMBERH(aIndex);
 	pResult.NumberL = SET_NUMBERL(aIndex);
-	lpObj->m_ActionNumber = lpMsg->ActionNumber;
-	lpObj->Dir = lpMsg->Dir;
+	lpObj->m_ActionNumber = action.ActionNumber;
+	lpObj->Dir = action.Dir;
 	pResult.Dir = lpObj->Dir;
-	pResult.TargetNumberH = lpMsg->iTargetIndexH;
-	pResult.TargetNumberL = lpMsg->iTargetIndexL;
+	pResult.TargetNumberH = action.iTargetIndexH;
+	pResult.TargetNumberL = action.iTargetIndexL;
 
 	if ( lpObj->m_ActionNumber == 0x80)
 	{

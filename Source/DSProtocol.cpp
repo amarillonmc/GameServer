@@ -7,6 +7,8 @@
 
 
 #include "stdafx.h"
+#include "Plugins/GremoryCase/GremoryCase.h"
+#include "Plugins/PartyReconnect/PartyReconnect.h"
 #include "NoticeRelay.h"
 #include "DSProtocol.h"
 #include "logproc.h"
@@ -69,6 +71,10 @@ void DataServerProtocolCore(BYTE protoNum, unsigned char* aRecv, int aLen)
 Again2:
 	switch ( protoNum )
 	{
+		case 0x76:
+			GremoryCase::Receive(aRecv, aLen);
+			break;
+
 		case 0x90:
 			DataServerLoginResult((SDHP_RESULT *)aRecv);
 			break;
@@ -2269,6 +2275,8 @@ void JGGetCharacterInfoS6E2( SDHP_DBCHAR_INFORESULTS6E2 * lpMsg, bool hasSavedPo
 	if(gObjIsNewClass(lpObj) == 1)
 		GetPlayerExtraInfo(aIndex,SCFExDB_GSSend_GetMasterSkillTreeData);
 
+	PartyReconnect::OnCharacterReady(aIndex);
+
 	//Fix for map move, or no info received and get Goblin Points from CM [DaRKav]
 	//GetAccountExServerInfo(aIndex,SCFExDB_GSSend_CShopMuItemShopGetList);
 
@@ -2534,6 +2542,8 @@ void JGGetCharacterInfo( SDHP_DBCHAR_INFORESULT * lpMsg, bool hasSavedPosition)
 
 	GetPlayerExServerInfo(aIndex,SCFExDB_GSSend_GetPlayerOfficialHelperInfo);
 	GetPlayerExServerInfo(aIndex,SCFExDB_GSSend_GetPlayerQ5Info);
+
+	PartyReconnect::OnCharacterReady(aIndex);
 
 	//Fix for map move, or no info received and get Goblin Points from CM [DaRKav]
 	//GetAccountExServerInfo(aIndex,SCFExDB_GSSend_CShopMuItemShopGetList);

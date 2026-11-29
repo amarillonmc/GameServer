@@ -1,0 +1,21 @@
+ProjectTT 服务端改动记录
+
+版本采用「大版本.功能批次.修订号」。每批新增机制推进功能批次，单独发布的修复推进修订号。新条目写在文件顶部，同步更新 Source/Version.h 中的显示版本及 Windows 数字版本。
+
+13.01.00    2026-11-29
+
+普通 GameServer、攻城 GameServerCS 共用第一版内置插件框架，继续兼容 Season 6 的 1.04D 客户端。服务端在启动时读取 SCFData/SCF_Common.ini 的 [Plugins]。PartyReconnect、GremoryCase、EventCalendar 默认均为 1，各自可以设为 0。每个模块的参数在 data/Plugins/<模块名>/settings.ini。模块装载结果写入 GS 日志。第三方服务端 DLL 接口留作后续扩展。
+
+断线限时回队（PartyReconnect）
+同账号同角色在原 GS 重连，默认 300 秒内自动回队。队长掉线时由在线队友接任。两人队及短时全队掉线可以恢复；队伍已解散、已满、角色主动退出或转服时不回队。重启 GS 会清空等待名单。参数 ReconnectSeconds 的范围为 1 至 86400 秒。
+
+预言之盒（GremoryCase）
+在血色城堡交回任务武器后，交付者会额外收到一份盒中奖励。原活动奖励照常发放。默认奖励为一颗祝福宝石，归角色所有，七日内有效。可选灵魂、玛雅或生命宝石，也可改为账号共享。Ctrl+K 打开专用窗口；聊天可输入 /gremory、/gremory 2 或 /gremory claim 奖励编号。
+领取会预约主背包空格。保留当前物品布局，返回选角并重新进入同一角色，宝石才会写入背包。若背包布局变化，盒中有效奖励可以重新领取。每个角色同时可预约一份。GS 将待发送的活动奖励保存在本服工作目录的 GremoryOutbox 中，Link 恢复后重发。数据库按活动物品序列去重，并在同一事务中写入宝石和领取记录。
+
+活动日历（EventCalendar）
+Ctrl+J 打开专用窗口；聊天入口为 /calendar 或 /calendar 页码。日期和时间取当前 GS 的当地时间。默认看今天和明天，每页五项；Days 可设为 1 至 7，PageSize 可设为 1 至 8。可分别显示入侵、TT 自定义活动及副本入场。日历使用 GS 已加载的活动时间表及副本倒计时。没有可预测开场时间的手动活动不编造时间。
+
+客户端与升级
+两个中英文窗口由客户端目录的 TTClientUI.dll 提供，包含翻页、刷新，预言之盒另有领取按钮。安装器 TTBuild/client104d/install.py 配套更新 Mu76573/main.exe 和 DLL，并备份变更。断线回队全程由 GS 和原组队界面处理。
+升级已有 MySQL 库时，对本服游戏库执行 TitanLinkServer/mysql/gremory.sql，再将配套 TitanLinkServer、双 GS 和配置一起部署。新库按 TitanLinkServer/mysql 中的初始化流程安装。客户端和服务端的 Season 6 资料片标识及联网版本沿用 1.04D。

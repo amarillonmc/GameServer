@@ -10,6 +10,7 @@
 #include "stdafx.h"
 #include "MonsterHerd.h"
 #include "ConfigStudioHost.h"
+#include "Plugins/BuiltinPlugins.h"
 #include "resource.h"
 #include "GameServer.h"
 #include "Gamemain.h"
@@ -1119,6 +1120,7 @@ LRESULT CALLBACK ParentMDI(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam
 			}break;
 
 				case WM_SECOND_MSG_PROCESS:
+					BuiltinPlugins::Tick();
 					{
 						for (int n = 0;n<MAX_MAP_NUMBER;n++)
 						{

@@ -1,0 +1,68 @@
+﻿#include "stdafx.h"
+#include "PluginWindow.h"
+#include "BuiltinPlugins.h"
+#include "EventCalendar/EventCalendar.h"
+#include "GremoryCase/GremoryCase.h"
+#include "user.h"
+#include "giocp.h"
+
+namespace PluginWindow {
+namespace {
+// The 1.04D adapter recognizes this versioned frame on the existing notice channel.
+void Send(int index, Panel panel, BYTE kind, unsigned int value, bool more, const char* text, unsigned int requestId) {
+    BYTE packet[255] = {0xC1, 0, 0x0D, 0x7D, (BYTE)(requestId ? 2 : 1), (BYTE)panel, kind, (BYTE)more};
+    memcpy(packet + 8, &value, sizeof(value));
+    size_t header = 12;
+    if (requestId) {
+        memcpy(packet + header, &requestId, sizeof(requestId));
+        header += sizeof(requestId);
+    }
+    size_t size = strlen(text);
+    if (size > sizeof(packet)-header-1) {
+        size = sizeof(packet)-header-1;
+        while (size && (static_cast<BYTE>(text[size]) & 0xC0) == 0x80) --size;
+    }
+    memcpy(packet+header, text, size);
+    packet[1] = static_cast<BYTE>(header+size+1);
+    DataSend(index, packet, packet[1]);
+}
+}
+
+void Begin(int index, Panel panel, unsigned int page, bool hasNext, unsigned int requestId) {
+    Send(index, panel, 1, page, hasNext, "", requestId);
+}
+void Row(int index, Panel panel, unsigned int id, const char* en, const char* zh, unsigned int requestId) {
+    Send(index, panel, 2, id, false, LocalizedNotice::FromTranslations(1,en,zh).TextFor(index), requestId);
+}
+void End(int index, Panel panel, unsigned int requestId) { Send(index, panel, 3, 0, false, "", requestId); }
+void Status(int index, Panel panel, const char* en, const char* zh, unsigned int requestId) {
+    Send(index, panel, 4, 0, false, LocalizedNotice::FromTranslations(1,en,zh).TextFor(index), requestId);
+}
+
+void Request(int index, const BYTE* packet, int length) {
+    if (!OBJMAX_RANGE(index) || gObj[index].Type != OBJ_USER || gObj[index].Connected != PLAYER_PLAYING ||
+        (length != 11 && length != 15) || packet[0] != 0xC1 || packet[1] != length || packet[2] != 0xF3 ||
+        packet[3] != 0x7D || packet[4] != (length == 15 ? 2 : 1)) return;
+    unsigned int requestId = 0;
+    if (length == 15) {
+        memcpy(&requestId, packet + 11, sizeof(requestId));
+        if (!requestId) return;
+    }
+    Panel panel = static_cast<Panel>(packet[5]);
+    if (panel != Rewards && panel != Calendar) return;
+    unsigned int value;
+    memcpy(&value, packet+7, sizeof(value));
+    if (!BuiltinPlugins::IsEnabled(panel == Rewards ? BuiltinPlugins::GremoryCaseId : BuiltinPlugins::EventCalendarId)) {
+        Begin(index, panel, 1, false, requestId);
+        Status(index, panel, "Disabled on this server.", u8"本服未开启此功能。", requestId);
+        End(index, panel, requestId);
+        return;
+    }
+    if (packet[6] == 1 && value >= 1 && value <= 10000) {
+        if (panel == Rewards) GremoryCase::OpenWindow(index, value, requestId);
+        else EventCalendar::OpenWindow(index, value, requestId);
+    } else if (packet[6] == 2 && panel == Rewards && value) {
+        GremoryCase::ClaimFromWindow(index, value, requestId);
+    }
+}
+}

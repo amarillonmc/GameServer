@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "Plugins/GremoryCase/GremoryCase.h"
 #include "user.h"
 #include "NpcTalk.h"
 #include "gObjMonster.h"
@@ -1101,6 +1102,7 @@ BOOL NpcAngelKing(LPOBJ lpNpc, LPOBJ lpObj)
 		if ( g_BloodCastle.SetBridgeWinner(lpObj->m_cBloodCastleIndex, lpObj->m_Index) == TRUE )
 		{
 			lpObj->m_bBloodCastleComplete = true;
+			GremoryCase::BloodCastleWinner(lpObj->m_Index, g_BloodCastle.m_BridgeData[lpObj->m_cBloodCastleIndex].m_nBC_QUESTITEM_SERIAL);
 
 			if ( g_BloodCastle.CheckPartyExist(lpObj->m_Index) == FALSE )
 			{

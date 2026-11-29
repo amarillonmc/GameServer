@@ -11,6 +11,7 @@
 	void SkillFrustrum()	-	Wrong Symbol NAmes of the zzmath functions
 */
 #include "stdafx.h"
+#include "Plugins/PartyReconnect/PartyReconnect.h"
 #include "user.h"
 #include "logproc.h"
 #include "GameServer.h"
@@ -5612,7 +5613,7 @@ BOOL gObjGameClose(int aIndex)
 	if(lpObj->m_isDuelSpectator == true)
 		GCSkillInfoSend(lpObj, 0, eVS_DUEL_INTERFACE);
 
-	if ( lpObj->PartyNumber >= 0 )
+	if ( lpObj->PartyNumber >= 0 && !PartyReconnect::OnDisconnect(aIndex) )
 	{
 		int iPartyIndex= gParty.GetIndex(lpObj->PartyNumber, lpObj->m_Index, lpObj->DBNumber);
 

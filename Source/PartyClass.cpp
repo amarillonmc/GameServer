@@ -117,6 +117,7 @@ int PartyClass::Create(int usernumber, int dbnumber, int level)
 			if ( this->m_PartyS[n].Count == 0 )
 			{
 				this->m_PartyS[n].Count = 1;
+				++this->m_PartyS[n].Generation;
 				this->m_PartyS[n].Number[0] = usernumber;
 				this->m_PartyS[n].DbNumber[0] = dbnumber;
 
@@ -169,6 +170,7 @@ int PartyClass::Create(int usernumber, int dbnumber, int level)
 		if ( this->m_PartyS[n].Count == 0 )
 		{
 			this->m_PartyS[n].Count = 1;
+			++this->m_PartyS[n].Generation;
 			this->m_PartyS[n].Number[0] = usernumber;
 			this->m_PartyS[n].DbNumber[0] = dbnumber;
 

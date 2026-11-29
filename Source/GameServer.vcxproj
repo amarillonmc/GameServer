@@ -1406,6 +1406,11 @@
       <PreprocessorDefinitions Condition="'$(Configuration)|$(Platform)'=='Release|x64'">%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
     <ClCompile Include="ReadConfig.cpp" />
+    <ClCompile Include="Plugins\BuiltinPlugins.cpp"><AdditionalIncludeDirectories>$(ProjectDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
+    <ClCompile Include="Plugins\PluginWindow.cpp"><AdditionalIncludeDirectories>$(ProjectDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
+    <ClCompile Include="Plugins\PartyReconnect\PartyReconnect.cpp"><AdditionalIncludeDirectories>$(ProjectDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
+    <ClCompile Include="Plugins\GremoryCase\GremoryCase.cpp"><AdditionalIncludeDirectories>$(ProjectDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
+    <ClCompile Include="Plugins\EventCalendar\EventCalendar.cpp"><AdditionalIncludeDirectories>$(ProjectDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
     <ClCompile Include="VIPSystem.cpp" />
     <ClCompile Include="..\common\winutil.cpp">
       <PreprocessorDefinitions Condition="'$(Configuration)|$(Platform)'=='DebugRelease|Win32'">%(PreprocessorDefinitions)</PreprocessorDefinitions>
@@ -2254,6 +2259,11 @@
     <ClInclude Include="PacketCheckSum.h" />
     <ClInclude Include="..\include\prodef.h" />
     <ClInclude Include="ReadConfig.h" />
+    <ClInclude Include="Plugins\BuiltinPlugins.h" />
+    <ClInclude Include="Plugins\PluginWindow.h" />
+    <ClInclude Include="Plugins\PartyReconnect\PartyReconnect.h" />
+    <ClInclude Include="Plugins\GremoryCase\GremoryCase.h" />
+    <ClInclude Include="Plugins\EventCalendar\EventCalendar.h" />
     <ClInclude Include="..\include\Readscript.h" />
     <ClInclude Include="resource.h" />
     <ClInclude Include="spe.h" />

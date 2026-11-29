@@ -60,6 +60,7 @@ public:
 	int RepeatMsgAfterXSecs;
 	bool Start;
 	bool Founded;
+	bool IsEnabled() const { return Enabled == TRUE; }
 private:
 	void Read(char * FilePath);
 	void GetReward(int aIndex);

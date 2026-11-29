@@ -34,6 +34,7 @@ public:
     static LocalizedNotice FormatV(BYTE type, int id, va_list arguments);
     static LocalizedNotice FormatV(BYTE type, const char *format, va_list arguments);
     static LocalizedNotice FromText(BYTE type, const char *text);
+    static LocalizedNotice FromTranslations(BYTE type, const char *english, const char *chineseUtf8);
     LocalizedNotice& SetStyle(BYTE count, WORD delay, DWORD color, BYTE speed);
     const char *TextFor(int index) const;
     bool LocalTextFor(int index, char *out, size_t capacity) const;

@@ -25,6 +25,9 @@
 #include "ObjTitanRank.h"
 #include "ObjTitanLottery.h"
 #include "ObjQaA.h"
+#include <mutex>
+
+namespace { std::mutex scheduleLoadMutex; }
 
 
 // GS-N 0.99.60T 0x00464EC0
@@ -64,6 +67,7 @@ void CEventManagement::Clear()
 
 void CEventManagement::Init(BOOL bEventStart)
 {
+	std::lock_guard<std::mutex> lock(scheduleLoadMutex);
 	this->m_bEventStart = bEventStart;
 
 	if ( this->m_bHasData != false && this->m_bEventStart != false )
@@ -291,6 +295,7 @@ void CEventManagement::StartEvent(int eEventKind)
 
 bool CEventManagement::Load(LPSTR lpszFileName)
 {
+	std::lock_guard<std::mutex> lock(scheduleLoadMutex);
 	this->m_bHasData = false;
 	this->Clear();
 
@@ -353,24 +358,26 @@ bool CEventManagement::Load(LPSTR lpszFileName)
 					break;
 				}
 
-				this->SCFEvent[this->SCFEventCount].m_eEventKind = TokenNumber;
+				SCFEVENT_ID_TIME row;
+				row.m_eEventKind = TokenNumber;
 
 				Token = GetToken();
-				this->SCFEvent[this->SCFEventCount].m_iMonth = TokenNumber;
+				row.m_iMonth = TokenNumber;
 
 				Token = GetToken();
-				this->SCFEvent[this->SCFEventCount].m_iDay = TokenNumber;
+				row.m_iDay = TokenNumber;
 
 				Token = GetToken();
-				this->SCFEvent[this->SCFEventCount].m_iDayOfWeek = TokenNumber;
+				row.m_iDayOfWeek = TokenNumber;
 
 				Token = GetToken();
-				this->SCFEvent[this->SCFEventCount].m_iHour = TokenNumber;
+				row.m_iHour = TokenNumber == 24 ? 0 : TokenNumber;
 
 				Token = GetToken();
-				this->SCFEvent[this->SCFEventCount].m_iMinute = TokenNumber;
+				row.m_iMinute = TokenNumber;
 
-				this->SCFEventCount++;
+				if (SCFEventCount < _countof(SCFEvent))
+					SCFEvent[SCFEventCount++] = row;
 			}
 		}
 	}
@@ -383,6 +390,23 @@ bool CEventManagement::Load(LPSTR lpszFileName)
 	return true;
 }
 
+
+void CEventManagement::CopySchedules(std::vector<SCFEVENT_ID_TIME>& invasions,
+	std::vector<SCFEVENT_ID_TIME>& custom) const
+{
+	std::lock_guard<std::mutex> lock(scheduleLoadMutex);
+	invasions.clear();
+	custom.clear();
+	if (!m_bHasData) return;
+	if (m_bEventStart) {
+		for (const auto& row : m_vtEventTime) {
+			SCFEVENT_ID_TIME daily = { row.m_eEventKind, row.m_iHour, row.m_iMinute, -1, -1, -1 };
+			invasions.push_back(daily);
+		}
+	}
+	if (g_bSCFEventManagerOn)
+		custom.assign(SCFEvent, SCFEvent + SCFEventCount);
+}
 
 void CEventManagement::RegEvent(int eEventKind, void * lpEventObj)
 {
@@ -411,19 +435,20 @@ void CEventManagement__SCFEventManager(void * lpParam)
 		BotRacer.CheckStatus();
 #endif
 
-		for (int i=0; i<g_EventManager.SCFEventCount; i++)
+		std::vector<SCFEVENT_ID_TIME> invasions, custom;
+		g_EventManager.CopySchedules(invasions, custom);
+		for (const auto& row : custom)
 		{
-			if(g_EventManager.SCFEvent[i].m_iHour == 24) g_EventManager.SCFEvent[i].m_iHour = 0;
 			SYSTEMTIME time;
 			 
 			GetLocalTime(&time);
 			DWORD dwEventNowTime = MAKELONG(time.wMinute, time.wHour);
-			DWORD dwEventTime = MAKELONG(g_EventManager.SCFEvent[i].m_iMinute, g_EventManager.SCFEvent[i].m_iHour);
+			DWORD dwEventTime = MAKELONG(row.m_iMinute, row.m_iHour);
 			if(dwEventNowTime == dwEventTime)
 			{
-				if( ( ((g_EventManager.SCFEvent[i].m_iDay == -1) && (g_EventManager.SCFEvent[i].m_iMonth == -1)) && ((g_EventManager.SCFEvent[i].m_iDayOfWeek == -1) || (g_EventManager.SCFEvent[i].m_iDayOfWeek == time.wDayOfWeek)) ) || ( ((g_EventManager.SCFEvent[i].m_iDay == time.wDay) && (g_EventManager.SCFEvent[i].m_iMonth == time.wMonth)) || (g_EventManager.SCFEvent[i].m_iDay == time.wDay) ) )
+				if (row.MatchesDay(time.wDay, time.wDayOfWeek))
 				{
-					switch (g_EventManager.SCFEvent[i].m_eEventKind)
+					switch (row.m_eEventKind)
 					{
 #if(GS_CASTLE_NOEVENTS == 0)
 	#if (PACK_EDITION>=1)
