@@ -40,6 +40,7 @@ void ObjBotHider::Read(char * FilePath)
 		int Token;
 		SMDFile = fopen(FilePath, "r");
 		this->posCount = 0;
+		this->ItemCount = 0;
 
 		if ( SMDFile == NULL )
 		{
