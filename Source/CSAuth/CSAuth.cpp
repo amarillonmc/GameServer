@@ -30,7 +30,7 @@ int _LoadAuthTable(char* filename)
 			break;
 		}
 
-		if ( fp->_flag == 16 )
+		if ( feof(fp) )
 		{
 			break;
 		}

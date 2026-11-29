@@ -94,7 +94,7 @@ BOOL CQuestInfo::LoadQuestInfo(char * filename)
 				if ( Type == 0 )
 				{
 					Token = GetToken();
-					auto int iQuestIndex = TokenNumber;
+					int iQuestIndex = TokenNumber;
 					this->QuestInfo[iQuestIndex].QuestIndex = iQuestIndex;
 
 					Token = GetToken();
@@ -203,11 +203,11 @@ BOOL CQuestInfo::LoadQuestInfo(char * filename)
 				else if ( Type == 1 )
 				{
 					Token = GetToken();
-					auto int iQuestIndex = TokenNumber;
+					int iQuestIndex = TokenNumber;
 
 					while ( true )
 					{
-						auto int iFailInfoCount = this->QuestInfo[iQuestIndex].QuestConditionCount;
+						int iFailInfoCount = this->QuestInfo[iQuestIndex].QuestConditionCount;
 						Token = GetToken();
 
 						if ( Token == 0 )
@@ -286,7 +286,7 @@ BOOL CQuestInfo::LoadQuestInfo(char* Buffer, int iSize)
 				if ( Type == 0 )
 				{
 					Token = WzMemScript.GetToken();
-					auto int iQuestIndex = WzMemScript.GetNumber();
+					int iQuestIndex = WzMemScript.GetNumber();
 					this->QuestInfo[iQuestIndex].QuestIndex = iQuestIndex;
 
 					Token = WzMemScript.GetToken();
@@ -395,11 +395,11 @@ BOOL CQuestInfo::LoadQuestInfo(char* Buffer, int iSize)
 				else if ( Type == 1 )
 				{
 					Token = WzMemScript.GetToken();
-					auto int iQuestIndex = WzMemScript.GetNumber();
+					int iQuestIndex = WzMemScript.GetNumber();
 
 					while ( true )
 					{
-						auto int iFailInfoCount = this->QuestInfo[iQuestIndex].QuestConditionCount;
+						int iFailInfoCount = this->QuestInfo[iQuestIndex].QuestConditionCount;
 						Token = WzMemScript.GetToken();
 
 						if ( Token == 0 )

@@ -148,9 +148,9 @@ private:
 			for ( i = 0 ; i<8 ; i++ )
 			{
 				ldir = i % 8;
-				auto int endx = sx + this->Dir[ldir*2];
-				auto int endy = sy + this->Dir[ldir*2+1];
-				auto int dist = this->GetDist(endx, endy, dx, dy);
+				int endx = sx + this->Dir[ldir*2];
+				int endy = sy + this->Dir[ldir*2+1];
+				int dist = this->GetDist(endx, endy, dx, dy);
 
 				if ( MinDist > dist )
 				{
@@ -167,9 +167,9 @@ private:
 			for ( i = dirstart+7 ; i <= dirstart+9 ; i++ )
 			{
 				ldir = i % 8;
-				auto int endx = sx + this->Dir[ldir*2];
-				auto int endy = sy + this->Dir[ldir*2+1];
-				auto int dist = this->GetDist(endx, endy, dx, dy);
+				int endx = sx + this->Dir[ldir*2];
+				int endy = sy + this->Dir[ldir*2+1];
+				int dist = this->GetDist(endx, endy, dx, dy);
 
 				if ( MinDist > dist )
 				{
@@ -186,9 +186,9 @@ private:
 				for ( i = dirstart+2 ; i <= dirstart+6 ; i++ )
 				{
 					ldir = i % 8;
-					auto int endx = sx + this->Dir[ldir*2];
-					auto int endy = sy + this->Dir[ldir*2+1];
-					auto int dist = this->GetDist(endx, endy, dx, dy);
+					int endx = sx + this->Dir[ldir*2];
+					int endy = sy + this->Dir[ldir*2+1];
+					int dist = this->GetDist(endx, endy, dx, dy);
 
 					if ( MinDist > dist )
 					{
@@ -231,13 +231,13 @@ private:
 
 		if ( ErrorCheck != 0 )
 		{
-			auto int dir = WhichDir+7;
+			int dir = WhichDir+7;
 
 			dir %= 8;
 
 			if (this->CanWeMoveForward(sx + this->Dir[dir*2], sy + this->Dir[dir*2+1]) != FALSE )
 			{
-				auto int path = this->VerifyThatOnPath(sx, sy);
+				int path = this->VerifyThatOnPath(sx, sy);
 
 				if ( path != -1 )
 				{
@@ -247,11 +247,11 @@ private:
 				return dir;
 			}
 
-			auto int dir2 = WhichDir+9;
+			int dir2 = WhichDir+9;
 			dir2 %= 8;
 			if (CanWeMoveForward(sx+this->Dir[dir2*2], sy+this->Dir[dir2*2+1]) != FALSE )
 			{
-				auto int path = this->VerifyThatOnPath(sx, sy);
+				int path = this->VerifyThatOnPath(sx, sy);
 
 				if ( path != -1 )
 				{
@@ -278,9 +278,9 @@ private:
 			for ( i = 0 ; i<8 ; i++ )
 			{
 				ldir = i % 8 ;
-				auto int endx = sx + this->Dir[ldir*2];
-				auto int endy = sy + this->Dir[ldir*2+1];
-				auto int dist = this->GetDist(endx, endy, dx, dy);
+				int endx = sx + this->Dir[ldir*2];
+				int endy = sy + this->Dir[ldir*2+1];
+				int dist = this->GetDist(endx, endy, dx, dy);
 
 				if ( MinDist > dist )
 				{
@@ -297,9 +297,9 @@ private:
 			for ( i = dirstart+7 ; i <= dirstart+9 ; i++ )
 			{
 				ldir = i % 8;
-				auto int endx = sx + this->Dir[ldir*2];
-				auto int endy = sy + this->Dir[ldir*2+1];
-				auto int dist = this->GetDist(endx, endy, dx, dy);
+				int endx = sx + this->Dir[ldir*2];
+				int endy = sy + this->Dir[ldir*2+1];
+				int dist = this->GetDist(endx, endy, dx, dy);
 
 				if ( MinDist > dist )
 				{
@@ -316,9 +316,9 @@ private:
 				for ( i = dirstart+2 ; i <= dirstart+6 ; i++ )
 				{
 					ldir = i % 8;
-					auto int endx = sx + this->Dir[ldir*2];
-					auto int endy = sy + this->Dir[ldir*2+1];
-					auto int dist = this->GetDist(endx, endy, dx, dy);
+					int endx = sx + this->Dir[ldir*2];
+					int endy = sy + this->Dir[ldir*2+1];
+					int dist = this->GetDist(endx, endy, dx, dy);
 
 					if ( MinDist > dist )
 					{
@@ -361,13 +361,13 @@ private:
 
 		if ( ErrorCheck != 0 )
 		{
-			auto int dir = WhichDir+7;
+			int dir = WhichDir+7;
 
 			dir %= 8;
 
 			if (this->CanWeMoveForward2(sx + this->Dir[dir*2], sy + this->Dir[dir*2+1]) != FALSE )
 			{
-				auto int path = this->VerifyThatOnPath(sx, sy);
+				int path = this->VerifyThatOnPath(sx, sy);
 
 				if ( path != -1 )
 				{
@@ -377,12 +377,12 @@ private:
 				return dir;
 			}
 
-			auto int dir2 = WhichDir+9;
+			int dir2 = WhichDir+9;
 			dir2 %= 8;
 
 			if (CanWeMoveForward2(sx+this->Dir[dir2*2], sy+this->Dir[dir2*2+1]) != FALSE )
 			{
-				auto int path = this->VerifyThatOnPath(sx, sy);
+				int path = this->VerifyThatOnPath(sx, sy);
 
 				if ( path != -1 )
 				{
@@ -409,9 +409,9 @@ private:
 			for ( i = 0 ; i<8 ; i++ )
 			{
 				ldir = i % 8 ;
-				auto int endx = sx + this->Dir[ldir*2];
-				auto int endy = sy + this->Dir[ldir*2+1];
-				auto int dist = this->GetDist(endx, endy, dx, dy);
+				int endx = sx + this->Dir[ldir*2];
+				int endy = sy + this->Dir[ldir*2+1];
+				int dist = this->GetDist(endx, endy, dx, dy);
 
 				if ( MinDist > dist )
 				{
@@ -428,9 +428,9 @@ private:
 			for ( i = dirstart+7 ; i <= dirstart+9 ; i++ )
 			{
 				ldir = i % 8;
-				auto int endx = sx + this->Dir[ldir*2];
-				auto int endy = sy + this->Dir[ldir*2+1];
-				auto int dist = this->GetDist(endx, endy, dx, dy);
+				int endx = sx + this->Dir[ldir*2];
+				int endy = sy + this->Dir[ldir*2+1];
+				int dist = this->GetDist(endx, endy, dx, dy);
 
 				if ( MinDist > dist )
 				{
@@ -447,9 +447,9 @@ private:
 				for ( i = dirstart+2 ; i <= dirstart+6 ; i++ )
 				{
 					ldir = i % 8;
-					auto int endx = sx + this->Dir[ldir*2];
-					auto int endy = sy + this->Dir[ldir*2+1];
-					auto int dist = this->GetDist(endx, endy, dx, dy);
+					int endx = sx + this->Dir[ldir*2];
+					int endy = sy + this->Dir[ldir*2+1];
+					int dist = this->GetDist(endx, endy, dx, dy);
 
 					if ( MinDist > dist )
 					{
@@ -483,13 +483,13 @@ private:
 
 		if ( ErrorCheck != 0 )
 		{
-			auto int dir = WhichDir+7;
+			int dir = WhichDir+7;
 
 			dir %= 8;
 
 			if (this->CanWeMoveForward3(sx + this->Dir[dir*2], sy + this->Dir[dir*2+1]) != FALSE )
 			{
-				auto int path = this->VerifyThatOnPath(sx, sy);
+				int path = this->VerifyThatOnPath(sx, sy);
 
 				if ( path != -1 )
 				{
@@ -499,12 +499,12 @@ private:
 				return dir;
 			}
 
-			auto int dir2 = WhichDir+9;
+			int dir2 = WhichDir+9;
 			dir2 %= 8;
 
 			if (CanWeMoveForward3(sx+this->Dir[dir2*2], sy+this->Dir[dir2*2+1]) != FALSE )
 			{
-				auto int path = this->VerifyThatOnPath(sx, sy);
+				int path = this->VerifyThatOnPath(sx, sy);
 
 				if ( path != -1 )
 				{

@@ -258,8 +258,8 @@ void CMonsterSetBase::LoadSetBase(char * filename)
 					this->m_Mp[this->m_Count].m_W = 0;
 					this->m_Mp[this->m_Count].m_H = 0;
 
-					auto int w = this->m_Mp[this->m_Count].m_X - 3;
-					auto int h = this->m_Mp[this->m_Count].m_Y - 3;
+					int w = this->m_Mp[this->m_Count].m_X - 3;
+					int h = this->m_Mp[this->m_Count].m_Y - 3;
 
 					w += rand() % 7;
 					h += rand() % 7;
@@ -407,8 +407,8 @@ void CMonsterSetBase::LoadSetBase(char* Buffer, int iSize)
 					this->m_Mp[this->m_Count].m_W = 0;
 					this->m_Mp[this->m_Count].m_H = 0;
 
-					auto int w = this->m_Mp[this->m_Count].m_X - 3;
-					auto int h = this->m_Mp[this->m_Count].m_Y - 3;
+					int w = this->m_Mp[this->m_Count].m_X - 3;
+					int h = this->m_Mp[this->m_Count].m_Y - 3;
 
 					w += rand() % 7;
 					h += rand() % 7;

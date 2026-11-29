@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "TTListenerAddress.h"
 #include "WzMultiCastSock.h"
 #include "..\include\prodef.h"
 #include <Ws2tcpip.h>
@@ -82,7 +83,11 @@ BOOL CWzMultiCastSock::StartMultiCast(LPSTR lpszIPADDR)
 		this->m_skSocket = INVALID_SOCKET;
 	}
 
-	if ( !lpszIPADDR )
+	if (TTBindLoopbackOnly())
+	{
+		strcpy(this->m_szIPADDR_JOIN, "127.0.0.1");
+	}
+	else if ( !lpszIPADDR )
 	{
 		int iCOUNT = this->DoEnumIpAddress();
 
@@ -124,7 +129,7 @@ BOOL CWzMultiCastSock::StartMultiCast(LPSTR lpszIPADDR)
 
 	sockaddr_in sockaddr;
 
-	sockaddr.sin_addr.S_un.S_addr = htonl(0);
+	sockaddr.sin_addr.S_un.S_addr = TTListenerAddress();
 	sockaddr.sin_family = AF_INET;
 	sockaddr.sin_port = htons(37769);
 	
@@ -141,7 +146,7 @@ BOOL CWzMultiCastSock::StartMultiCast(LPSTR lpszIPADDR)
 
 	ip_mreq mreq;
 	memset(&mreq, 0, sizeof(mreq));
-	mreq.imr_multiaddr.S_un.S_addr = inet_addr("227.100.100.100");
+	mreq.imr_multiaddr.S_un.S_addr = TTBindLoopbackOnly() ? htonl(INADDR_LOOPBACK) : inet_addr("227.100.100.100");
 	mreq.imr_interface.S_un.S_addr = inet_addr(this->m_szIPADDR_JOIN);
 	iERR = setsockopt(this->m_skSocket, IPPROTO_IP, 12, (char *)&mreq, sizeof(mreq));
 
@@ -205,7 +210,7 @@ BOOL CWzMultiCastSock::SendData(char * lpBUFFER, int iBUFSIZE)
 	sockaddr_in sockaddr;
 	
 	sockaddr.sin_family = AF_INET;
-	sockaddr.sin_addr.S_un.S_addr = inet_addr("227.100.100.100");
+	sockaddr.sin_addr.S_un.S_addr = TTBindLoopbackOnly() ? htonl(INADDR_LOOPBACK) : inet_addr("227.100.100.100");
 	sockaddr.sin_port = htons(37769);
 
 	int iSENDBYTES = sendto(this->m_skSocket, lpBUFFER, iBUFSIZE, 0, (::sockaddr *)&sockaddr, 16);

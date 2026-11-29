@@ -6,6 +6,7 @@
 // GS-N	1.00.18	JPN	0x0048E8D0 - Completed - Error on WzUdpRecvThread 
 
 #include "stdafx.h"
+#include "TTListenerAddress.h"
 #include "WzUdp.h"
 
 
@@ -115,7 +116,7 @@ int WzUdp::RecvSet(int port)
 	this->m_SockAddr.sin_port=htons(port);
 	this->m_SockAddr.sin_family=AF_INET;
 
-	this->m_SockAddr.sin_addr.S_un.S_addr=htonl(0);
+	this->m_SockAddr.sin_addr.S_un.S_addr=TTListenerAddress();
 	
 	if( bind(this->m_Socket, (sockaddr*)&this->m_SockAddr, 16) == -1 )
 	{

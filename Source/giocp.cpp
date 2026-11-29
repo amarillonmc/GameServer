@@ -7,6 +7,7 @@
 // GS-N 0.99.60T 0x00473020 - Status : Completed :)
 //	GS-N	1.00.18	JPN	0x00489FD0	-	Completed
 #include "stdafx.h"
+#include "TTListenerAddress.h"
 #include <winsock2.h>
 #include "spe.h"
 #include "giocp.h"
@@ -135,7 +136,7 @@ int CreateListenSocket()
 	else
 	{
 		InternetAddr.sin_family=AF_INET;
-		InternetAddr.sin_addr.S_un.S_addr=htonl(0);
+		InternetAddr.sin_addr.S_un.S_addr=TTClientListenerAddress();
 		InternetAddr.sin_port=htons(g_ServerPort);
 		nRet=bind(g_Listen, (sockaddr*)&InternetAddr, 16);
 		

@@ -6,6 +6,7 @@
 //	GS-N	1.00.18	JPN	0x004A7AD0	-	Completed
 
 #include "stdafx.h"
+#include "TTListenerAddress.h"
 #include "CWhatsUpDummyServer.h"
 #include "GameServer.h"
 
@@ -55,7 +56,7 @@ int CWhatsUpDummyServer::Start(HWND hWnd, WORD wPort)
 	}
 
 	sockinfo.sin_family =AF_INET;
-	sockinfo.sin_addr.S_un.S_addr=0;
+	sockinfo.sin_addr.S_un.S_addr=TTListenerAddress();
 	sockinfo.sin_port=htons(wPort);
 	
 	iRetVal=0;

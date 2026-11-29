@@ -9,7 +9,9 @@
 //----------------------------------------------------
 // 0 : As Normal Game Server
 // 1 : As Castle Siege Game Server
+#ifndef GS_CASTLE
 #define GS_CASTLE								1
+#endif
 #define DSGN_COMPILE							0
 #define GS_CASTLE_NOEVENTS						0
 #define GS_CASTLE_NOLOGSAVE						0

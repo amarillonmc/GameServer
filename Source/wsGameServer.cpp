@@ -5,6 +5,7 @@
 // GS-N 0.99.60T // 4721AE Status : Completed - Just Disorder on local Variables
 //	GS-N	1.00.18	JPN	0x0048D70	-	Completed
 #include "stdafx.h"
+#include "TTListenerAddress.h"
 #include "wsGameServer.h"
 #include "logproc.h"
 #include "IpCache.h"
@@ -44,7 +45,7 @@ BOOL CwsGameServer::CreateServer(LPSTR ip_addr, WORD port, DWORD WinServerMsg, D
 	memset(&addr, 0, sizeof(addr) );
 
 	addr.sin_family=AF_INET; // INET
-	addr.sin_addr.S_un.S_addr=htonl(0);
+	addr.sin_addr.S_un.S_addr=TTClientListenerAddress();
 	addr.sin_port=htons(port);
 
 	nResult=bind(this->m_socket, (sockaddr*)&addr, 16);
