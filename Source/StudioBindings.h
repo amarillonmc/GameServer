@@ -41,9 +41,10 @@ inline bool ValidName(const std::wstring& name) {
        wcschr(L"123456789\u00b9\u00b2\u00b3",device[3])) return false;
     return true;
 }
-inline bool File(const wchar_t* section,const wchar_t* directory,std::wstring& path) {
+inline bool File(const wchar_t* section,const wchar_t* directory,std::wstring& path, bool* configured = NULL) {
     wchar_t name[258]={};
     DWORD count=GetPrivateProfileStringW(section,L"File",L"",name,_countof(name),L".\\StudioBindings.ini");
+    if (configured) *configured = count != 0;
     if(!count || count>=_countof(name)-1 || !ValidName(name))return false;
     std::wstring relative=std::wstring(L"..\\Data\\")+directory+L"\\"+name;
     DWORD needed=GetFullPathNameW(relative.c_str(),0,NULL,NULL);

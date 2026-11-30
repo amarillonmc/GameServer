@@ -2225,6 +2225,7 @@ void gObjCharZeroSet(int aIndex)
 	lpObj->m_BossGoldDerconMapNumber = -1;
 	lpObj->TargetNumber =	0;
 	lpObj->TargetShopNumber = 0;
+	lpObj->OpenShopRevision = 0;
 
 	lpObj->m_bDevilSquareAuth = false;
 	lpObj->m_TimeCount = 0;
@@ -4449,6 +4450,27 @@ BOOL gObjSetPosMonster(int aIndex, int PosTableNum)
 
 
 
+bool IsNpcMonsterClass(int MonsterClass)
+{
+	return (MonsterClass >= 204 && MonsterClass <= 259)
+		|| (MonsterClass >= 367 && MonsterClass <= 371)
+		|| (MonsterClass >= 375 && MonsterClass <= 377)
+		|| (MonsterClass >= 379 && MonsterClass <= 385)
+		|| MonsterClass == 406
+		|| (MonsterClass >= 414 && MonsterClass <= 417)
+		|| (MonsterClass >= 450 && MonsterClass <= 453)
+		|| (MonsterClass >= 468 && MonsterClass <= 475)
+		|| MonsterClass == 465
+		|| MonsterClass == 478
+		|| MonsterClass == 479
+		|| MonsterClass == 492
+		|| MonsterClass == 522
+		|| (MonsterClass >= 540 && MonsterClass <= 542)
+		|| (MonsterClass >= 543 && MonsterClass <= 548)
+		|| (MonsterClass >= 566 && MonsterClass <= 568)
+		|| (MonsterClass >= 577 && MonsterClass <= 579);
+}
+
 BOOL gObjSetMonster(int aIndex, int MonsterClass, LPSTR FunctionName)
 {
 	int Level;
@@ -4617,32 +4639,7 @@ BOOL gObjSetMonster(int aIndex, int MonsterClass, LPSTR FunctionName)
 		lpObj->m_State = 1;
 	}
 
-	if (   (MonsterClass >= 204 && MonsterClass <= 259)
-		|| (MonsterClass >= 367 && MonsterClass <= 371)
-		|| (MonsterClass >= 375 && MonsterClass <= 377)
-		|| (MonsterClass >= 379 && MonsterClass <= 385)
-		|| MonsterClass == 406
-		|| (MonsterClass >= 414 && MonsterClass <= 417)
-		|| (MonsterClass >= 450 && MonsterClass <= 453)
-		|| (MonsterClass >= 468 && MonsterClass <= 475)
-		|| MonsterClass == 465
-		|| MonsterClass == 478
-		|| MonsterClass == 479
-		|| MonsterClass == 492
-		|| MonsterClass == 522
-		//|| (MonsterClass >= 524 && MonsterClass <= 528)
-		|| (MonsterClass >= 540 && MonsterClass <= 542)
-		|| (MonsterClass >= 543 && MonsterClass <= 548)
-		|| (MonsterClass >= 566 && MonsterClass <= 568)
-		|| (MonsterClass >= 577 && MonsterClass <= 579)
-		)
-	{
-		lpObj->Type = OBJ_NPC;
-	}
-	else
-	{
-		lpObj->Type = OBJ_MONSTER;
-	}
+	lpObj->Type = IsNpcMonsterClass(MonsterClass) ? OBJ_NPC : OBJ_MONSTER;
 
 	if ( MonsterClass == 77 )
 	{

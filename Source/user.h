@@ -1766,6 +1766,7 @@ struct OBJECTSTRUCT
 
 	BYTE m_Invisible;
 	BYTE LotteryCnt;
+	ULONGLONG OpenShopRevision;
 };
 
 
@@ -1883,6 +1884,7 @@ void gObjWarehouseTextSave(LPOBJ lpObj);
 void gObjAuthorityCodeSet(LPOBJ lpObj);
 int gObjSetPosMonster(int aIndex, int PosTableNum);
 int gObjMonsterAdd(WORD Type, BYTE Map, BYTE X, BYTE Y);
+bool IsNpcMonsterClass(int MonsterClass);
 int gObjSetMonster(int aIndex, int MonsterClass, LPSTR FunctionName);
 void gObjDestroy(SOCKET aSocket, int client);
 #ifdef _WIN64

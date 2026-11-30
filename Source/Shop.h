@@ -38,7 +38,10 @@ public:
 
 BOOL ShopDataLoad();
 extern CShop ShopC[];
+struct OBJECTSTRUCT;
 int StudioShopAt(int npc,int map,int x,int y);
+int StudioShopForNpc(const OBJECTSTRUCT& npc);
 bool StudioShopAvailable(int id);
+ULONGLONG StudioShopRevision();
 
 #endif

@@ -5819,7 +5819,8 @@ void CGTalkRequestRecv(PMSG_TALKREQUEST * lpMsg, int aIndex)
 	if ( DealerNumber < 0 || DealerNumber > OBJMAX-1)
 		return;
 
-	if ( lpObj->MapNumber != gObj[DealerNumber].MapNumber )
+	if ( gObj[DealerNumber].Connected != PLAYER_PLAYING || !gObj[DealerNumber].Live ||
+		lpObj->MapNumber != gObj[DealerNumber].MapNumber )
 		return;
 
 	if ( gObj[DealerNumber].Class == 367 )
@@ -5835,11 +5836,8 @@ void CGTalkRequestRecv(PMSG_TALKREQUEST * lpMsg, int aIndex)
 	}
 
 	StudioBindings::ReadStock lock;
-	int ShopNum = gObj[DealerNumber].ShopNumber;
-    int customShop = -1;
-    if(gObj[DealerNumber].Type==OBJ_NPC)
-        customShop=StudioShopAt(gObj[DealerNumber].Class,gObj[DealerNumber].MapNumber,gObj[DealerNumber].StartX,gObj[DealerNumber].StartY);
-    if(customShop>=0) ShopNum=customShop;
+	const int customShop = StudioShopForNpc(gObj[DealerNumber]);
+	const int ShopNum = customShop >= 0 ? customShop : gObj[DealerNumber].ShopNumber;
 
 	if ( customShop<0 && gObj[DealerNumber].Type == OBJ_NPC )
 	{
@@ -5966,6 +5964,8 @@ void CGTalkRequestRecv(PMSG_TALKREQUEST * lpMsg, int aIndex)
 	}
 
 	lpObj->TargetShopNumber = ShopNum;
+	if (customShop >= 0)
+		lpObj->OpenShopRevision = StudioShopRevision();
 	lpObj->m_IfState.use = 1;
 	lpObj->m_IfState.type = 3;
 	lpObj->m_ShopTime = 0;
@@ -6276,6 +6276,21 @@ struct PMSG_BUYRESULT
 
 
 
+// Both transaction handlers hold the stock lock from this check through the trade.
+static int GetOpenShopForTrade(LPOBJ player)
+{
+	const int shop = player->TargetShopNumber;
+	if (shop >= MAX_SHOP && shop < StudioBindings::ShopLimit &&
+		player->OpenShopRevision != StudioShopRevision())
+	{
+		player->TargetShopNumber = -1;
+		LocalizedNotice::FromTranslations(1, "The shop was reloaded. Close it and talk to the merchant again.",
+			u8"\u5546\u5e97\u5df2\u91cd\u8f7d\uff0c\u8bf7\u5173\u95ed\u7a97\u53e3\u540e\u91cd\u65b0\u4e0e\u5546\u4eba\u5bf9\u8bdd\u3002").SendTo(player->m_Index);
+		return -1;
+	}
+	return StudioShopAvailable(shop) ? shop : -1;
+}
+
 void CGBuyRequestRecv(PMSG_BUYREQUEST * lpMsg, int aIndex)
 {
 	if(OBJMAX_RANGE(aIndex) == 0)
@@ -6323,19 +6338,15 @@ void CGBuyRequestRecv(PMSG_BUYREQUEST * lpMsg, int aIndex)
 		return;
 	}
 
-	if ( lpObj->m_IfState.use > 0 )
+	if ( !lpObj->m_IfState.use || lpObj->m_IfState.type != 3 )
 	{
-		if ( lpObj->m_IfState.type != 3 )
-		{
-			DataSend(aIndex, (LPBYTE)&pResult, pResult.h.size);
-			return;
-		}
+		DataSend(aIndex, (LPBYTE)&pResult, pResult.h.size);
+		return;
 	}
 
 	StudioBindings::ReadStock lock;
-	int tShop = lpObj->TargetShopNumber;
-
-	if ( !StudioShopAvailable(tShop) )
+	const int tShop = GetOpenShopForTrade(lpObj);
+	if ( tShop < 0 )
 	{
 		DataSend(aIndex, (LPBYTE)&pResult, pResult.h.size);
 		return;
@@ -6469,7 +6480,7 @@ void CGSellRequestRecv(PMSG_SELLREQUEST * lpMsg, int aIndex)
 		return;
 	}
 
-	if ( lpObj->m_IfState.use > 0 && lpObj->m_IfState.type != 3 )
+	if ( !lpObj->m_IfState.use || lpObj->m_IfState.type != 3 )
 	{
 		DataSend(aIndex, (LPBYTE)&pResult, pResult.h.size);
 		return;
@@ -6495,9 +6506,8 @@ void CGSellRequestRecv(PMSG_SELLREQUEST * lpMsg, int aIndex)
 	}
 
 	StudioBindings::ReadStock lock;
-	int tShop = lpObj->TargetShopNumber;
-
-	if ( !StudioShopAvailable(tShop) )
+	const int tShop = GetOpenShopForTrade(lpObj);
+	if ( tShop < 0 )
 	{
 		DataSend(aIndex, (LPBYTE)&pResult, pResult.h.size);
 		return;

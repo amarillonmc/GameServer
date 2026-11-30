@@ -16,6 +16,32 @@
 CShop ShopC[StudioBindings::ShopLimit];
 #include "StudioShops.inl"
 
+static ULONGLONG studioShopRevision;
+
+ULONGLONG StudioShopRevision()
+{
+	return studioShopRevision;
+}
+
+// Called while holding the stock read lock, so the binding and inventory stay together.
+int StudioShopForNpc(const OBJECTSTRUCT& npc)
+{
+	if (npc.Type != OBJ_NPC)
+		return -1;
+
+	// Quest NPC teleportation overwrites StartX/StartY and the map. A visiting NPC
+	// can land on a merchant's tile, but its own fixed spawn still identifies it.
+	if (npc.m_PosNum >= 0 && npc.m_PosNum < gMSetBase.m_Count)
+	{
+		const MONSTER_POSITION& spawn = gMSetBase.m_Mp[npc.m_PosNum];
+		if (spawn.m_ArrangeType == 0 && spawn.m_Type == npc.Class &&
+			(spawn.m_MapNumber != npc.MapNumber || spawn.m_X != npc.StartX || spawn.m_Y != npc.StartY))
+			return -1;
+	}
+
+	return StudioShopAt(npc.Class, npc.MapNumber, npc.StartX, npc.StartY);
+}
+
 
 CShop::CShop()
 {
@@ -50,18 +76,10 @@ BOOL CShop::InsertItem(int type, int index, int level, int dur, int op1, int op2
 	
 	if ( itemp < 0 )
 	{
-		MsgBox(lMsg.Get(MSGGET(2, 53)), __FILE__, __LINE__, type, index);
 		return false;
 	}
 	
 	ItemGetSize(itemp, width, height);
-
-	if ( width < 0 || height < 0 )
-	{
-		// Error in getting item size in shop %s %d
-		MsgBox(lMsg.Get(MSGGET(2, 54)), __FILE__, __LINE__);
-		return FALSE;
-	}
 
 	for ( y=0;y<15;y++)
 	{
@@ -81,7 +99,6 @@ BOOL CShop::InsertItem(int type, int index, int level, int dur, int op1, int op2
 
 	if ( blank < 0 )
 	{
-		MsgBox("error-L2 : %s %d", __FILE__, __LINE__);
 		return FALSE;
 	}
 
@@ -350,6 +367,7 @@ BOOL ShopDataLoad()
 	PCShop.LoadShopItem("..\\SCFData\\PointsShops\\SCF_PCPoint.txt");
 #endif
 	LoadStudioShops();
+	++studioShopRevision;
 	LogAdd(lMsg.Get(MSGGET(1, 209)));
 
 	return TRUE;

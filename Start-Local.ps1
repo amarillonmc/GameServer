@@ -15,16 +15,19 @@ $listenerPorts=@([Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalPropert
 $missing=@(55970,55960,55962,55906,55999,55998 | Where-Object {$_ -notin $listenerPorts})
 if($missing.Count){throw "Start the Link server first. Missing internal listeners: $($missing -join ', ')"}
 
-# First installation seeds missing plugin settings. Preserve the operator's values on upgrades.
-$templates=Join-Path $PSScriptRoot 'ServerConfigs/data/Plugins'
-foreach($plugin in Get-ChildItem -LiteralPath $templates -Directory){
-    $settingsDir=Join-Path $Runtime ("server/data/Plugins/"+$plugin.Name)
-    $settings=Join-Path $settingsDir 'settings.ini'
-    if(!(Test-Path -LiteralPath $settings)){
-        $null=[IO.Directory]::CreateDirectory($settingsDir)
-        try { [IO.File]::Copy((Join-Path $plugin.FullName 'settings.ini'),$settings,$false) }
-        catch [IO.IOException] { if(!(Test-Path -LiteralPath $settings -PathType Leaf)){throw} }
-    }
+# Both instances share data files. Only install missing templates, including on concurrent starts.
+function Install-DefaultConfig([string]$relativePath){
+    $target=Join-Path $Runtime "server/$relativePath"
+    if(Test-Path -LiteralPath $target -PathType Leaf){return}
+    $null=[IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($target))
+    try { [IO.File]::Copy((Join-Path $PSScriptRoot "ServerConfigs/$relativePath"),$target,$false) }
+    catch [IO.IOException] { if(!(Test-Path -LiteralPath $target -PathType Leaf)){throw} }
+}
+foreach($plugin in Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'ServerConfigs/data/Plugins') -Directory){
+    Install-DefaultConfig "data/Plugins/$($plugin.Name)/settings.ini"
+}
+foreach($relativePath in "$name/StudioBindings.ini",'data/Shops/ExtraSupplies.txt','data/Shops/ExtraArmory.txt'){
+    Install-DefaultConfig $relativePath
 }
 
 $releaseEditor=Join-Path $Runtime '../../TitanServerStudio/bin/Release/TitanServerStudio.exe'

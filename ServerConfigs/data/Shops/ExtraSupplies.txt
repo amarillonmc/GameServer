@@ -1,0 +1,3 @@
+// Group Index Level Durability Skill Luck Option Excellent
+14 1 0 10 0 0 0 0 // Small healing potion
+14 4 0 10 0 0 0 0 // Small mana potion

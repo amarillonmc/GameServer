@@ -1,0 +1,3 @@
+// Group Index Level Durability Skill Luck Option Excellent
+1 2 0 0 0 0 0 0 // Double axe
+6 1 0 0 0 0 0 0 // Horn shield

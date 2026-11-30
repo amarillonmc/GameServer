@@ -49,6 +49,8 @@
 #include "ExServerProtocol.h"
 
 #include "NpcTalk.h"
+#include "Shop.h"
+#include "StudioBindings.h"
 
 #include "..\common\SetItemOption.h"
 
@@ -1505,6 +1507,12 @@ void gObjMonsterStateProc(LPOBJ lpObj, int aMsgCode, int aIndex, int aMsgSubCode
 
 
 
+static bool IsStationaryShopNpc(const OBJECTSTRUCT& npc)
+{
+	StudioBindings::ReadStock lock;
+	return StudioShopForNpc(npc) >= 0;
+}
+
 void gObjMonsterProcess(LPOBJ lpObj)
 {
 	gObjMsgProc(lpObj);
@@ -1531,6 +1539,10 @@ void gObjMonsterProcess(LPOBJ lpObj)
 	}
 
 	lpObj->CurActionTime = GetTickCount();
+
+	if (lpObj->Type == OBJ_NPC && (lpObj->m_MoveRange > 0 || lpObj->Class == 247 || lpObj->Class == 249)
+		&& IsStationaryShopNpc(*lpObj))
+		return;
 
 	if ( BC_MAP_RANGE(lpObj->MapNumber) != FALSE )
 	{
@@ -6070,7 +6082,7 @@ BOOL gEventMonsterItemDrop(LPOBJ lpObj, LPOBJ lpTargetObj)
 
 void CQuestNpcTeleport::Run(int aIndex)
 {
-	if ( this->RefCount > 0 )
+	if ( this->RefCount > 0 || IsStationaryShopNpc(gObj[aIndex]) )
 	{
 		return;
 	}
