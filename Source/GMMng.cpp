@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "Plugins/GremoryCase/GremoryCase.h"
 #include "GMMng.h"
 #include "Plugins/BuiltinPlugins.h"
 #include "LogToFile.h"
@@ -1721,240 +1722,66 @@ int CGMMng::ManagementProc(LPOBJ lpObj, char* szCmd, int aIndex)
 			return FALSE;
 		}
 			break;
-		case 393:
+			case 393: // /addstr
+		case 394: // /addagi
+		case 395: // /addvit
+		case 396: // /addene
+		case 397: // /addcmd
 		{
-			if(ReadConfig.CmdAddEnabled == 1)
+			if (ReadConfig.CmdAddEnabled != 1) return FALSE;
+			const BYTE stat = static_cast<BYTE>(command_number - 393);
+			if (stat == 4 && lpObj->Class != CLASS_DARKLORD)
 			{
-				int Pontos;
-				Pontos = GetTokenNumber();
-				if(Pontos == NULL)
-				{
-					GCServerMsgStringSend(lMsg.Get(MSGGET(14, 68)),lpObj->m_Index,1);
-					return FALSE;
-				}
-				if(lpObj->LevelUpPoint < Pontos || Pontos < 1)
-				{
-					GCServerMsgStringSend(lMsg.Get(MSGGET(14, 69)),lpObj->m_Index,1);
-					return FALSE;
-				}
-				if(lpObj->Money < ReadConfig.CmdAddMoney)
-				{
-					GCServerMsgStringSend(lMsg.Get(MSGGET(14, 67)),aIndex,1);
-					return FALSE;
-				}
-				if(Pontos > ReadConfig.CmdAddMaxNumber)
-				{
-					char sbuff[1024]={0};
-					LocalizedNotice(1, MSGGET(14, 77), ReadConfig.CmdAddMaxNumber).SendTo(lpObj->m_Index);
-					return FALSE;
-				}
-				if((Pontos + lpObj->Strength) > ReadConfig.MaxPoints[lpObj->Class][0])
-				{
-					char sbuff[1024]={0};
-					LocalizedNotice(1, MSGGET(14, 78)).SendTo(lpObj->m_Index);
-					return FALSE;
-				}
+				LocalizedNotice(1, MSGGET(14, 76)).SendTo(aIndex);
+				return FALSE;
+			}
+			const int points = GetTokenNumber();
+			if (!points)
+			{
+				LocalizedNotice(1, MSGGET(14, 68)).SendTo(aIndex);
+				return FALSE;
+			}
+			if (points < 1 || points > lpObj->LevelUpPoint)
+			{
+				LocalizedNotice(1, MSGGET(14, 69)).SendTo(aIndex);
+				return FALSE;
+			}
+			if (lpObj->Money < ReadConfig.CmdAddMoney)
+			{
+				LocalizedNotice(1, MSGGET(14, 67)).SendTo(aIndex);
+				return FALSE;
+			}
+			if (points > ReadConfig.CmdAddMaxNumber)
+			{
+				LocalizedNotice(1, MSGGET(14, 77), ReadConfig.CmdAddMaxNumber).SendTo(aIndex);
+				return FALSE;
+			}
+			if (!gObjLevelUpPointAdd(stat, lpObj, points, ReadConfig.CmdAddMoney))
+			{
+				LocalizedNotice(1, MSGGET(14, 78)).SendTo(aIndex);
+				return FALSE;
+			}
+			GCMoneySend(aIndex, lpObj->Money);
+			if (SupportsStatSnapshot(aIndex))
+				GCStatSnapshotSend(aIndex);
+			else if (points == 1)
+				GCLevelUpPointResult(aIndex, stat, TRUE);
+			else
+				LocalizedNotice(1, MSGGET(14, 70)).SendTo(aIndex);
+			LocalizedNotice(1, MSGGET(14, 71 + stat), points).SendTo(aIndex);
+			// The S6 status panel has a WORD for unspent points. Report the full balance
+			// as well when a custom reset or award exceeds that display range.
+			if (lpObj->LevelUpPoint > 65535)
+			{
+				char english[80], chinese[80];
+				sprintf_s(english, "Remaining stat points: %d", lpObj->LevelUpPoint);
+				sprintf_s(chinese, u8"\u5269\u4f59\u5c5e\u6027\u70b9\uff1a%d", lpObj->LevelUpPoint);
+				LocalizedNotice::FromTranslations(1, english, chinese).SendTo(aIndex);
+			}
+			return TRUE;
+		}
 
-				lpObj->Money -= ReadConfig.CmdAddMoney;
-				GCMoneySend(lpObj->m_Index,lpObj->Money);
-				lpObj->LevelUpPoint -= Pontos;
-				lpObj->Strength += Pontos;
-				char Msg[100];
-				LocalizedNotice(1, MSGGET(14, 71), Pontos).SendTo(lpObj->m_Index);
-				GCServerMsgStringSend(lMsg.Get(MSGGET(14, 70)),lpObj->m_Index,1);
-
-				return TRUE;
-			}
-			return FALSE;
-		}
-			break;
-		case 394:
-		{
-			if(ReadConfig.CmdAddEnabled == 1)
-			{
-				int Pontos;
-				Pontos = GetTokenNumber();
-				if(Pontos == NULL)
-				{
-					GCServerMsgStringSend(lMsg.Get(MSGGET(14, 68)),lpObj->m_Index,1);
-					return FALSE;
-				}
-				if(lpObj->LevelUpPoint < Pontos || Pontos < 1)
-				{
-					GCServerMsgStringSend(lMsg.Get(MSGGET(14, 69)),lpObj->m_Index,1);
-					return FALSE;
-				}
-				if(lpObj->Money < ReadConfig.CmdAddMoney)
-				{
-					GCServerMsgStringSend(lMsg.Get(MSGGET(14, 67)),aIndex,1);
-					return FALSE;
-				}
-				if(Pontos > ReadConfig.CmdAddMaxNumber)
-				{
-					char sbuff[1024]={0};
-					LocalizedNotice(1, MSGGET(14, 77), ReadConfig.CmdAddMaxNumber).SendTo(lpObj->m_Index);
-					return FALSE;
-				}
-				if((Pontos + lpObj->Dexterity) > ReadConfig.MaxPoints[lpObj->Class][1])
-				{
-					char sbuff[1024]={0};
-					LocalizedNotice(1, MSGGET(14, 78)).SendTo(lpObj->m_Index);
-					return FALSE;
-				}
-				lpObj->Money -= ReadConfig.CmdAddMoney;
-				GCMoneySend(lpObj->m_Index,lpObj->Money);
-				lpObj->LevelUpPoint -= Pontos;
-				lpObj->Dexterity += Pontos;
-				char Msg[100];
-				LocalizedNotice(1, MSGGET(14, 72), Pontos).SendTo(lpObj->m_Index);
-				GCServerMsgStringSend(lMsg.Get(MSGGET(14, 70)),lpObj->m_Index,1);
-				return TRUE;
-			}
-			return FALSE;
-		}
-			break;
-		case 395:
-		{
-			if(ReadConfig.CmdAddEnabled == 1)
-			{
-				int Pontos;
-				Pontos = GetTokenNumber();
-				if(Pontos == NULL)
-				{
-					GCServerMsgStringSend(lMsg.Get(MSGGET(14, 68)),lpObj->m_Index,1);
-					return FALSE;
-				}
-				if(lpObj->LevelUpPoint < Pontos || Pontos < 1)
-				{
-					GCServerMsgStringSend(lMsg.Get(MSGGET(14, 69)),lpObj->m_Index,1);
-					return FALSE;
-				}
-				if(lpObj->Money < ReadConfig.CmdAddMoney)
-				{
-					GCServerMsgStringSend(lMsg.Get(MSGGET(14, 67)),aIndex,1);
-					return FALSE;
-				}
-				if(Pontos > ReadConfig.CmdAddMaxNumber)
-				{
-					char sbuff[1024]={0};
-					LocalizedNotice(1, MSGGET(14, 77), ReadConfig.CmdAddMaxNumber).SendTo(lpObj->m_Index);
-					return FALSE;
-				}
-				if((Pontos + lpObj->Vitality) > ReadConfig.MaxPoints[lpObj->Class][2])
-				{
-					char sbuff[1024]={0};
-					LocalizedNotice(1, MSGGET(14, 78)).SendTo(lpObj->m_Index);
-					return FALSE;
-				}
-				lpObj->Money -= ReadConfig.CmdAddMoney;
-				GCMoneySend(lpObj->m_Index,lpObj->Money);
-				lpObj->LevelUpPoint -= Pontos;
-				lpObj->Vitality += Pontos;
-				char Msg[100];
-				LocalizedNotice(1, MSGGET(14, 73), Pontos).SendTo(lpObj->m_Index);
-				GCServerMsgStringSend(lMsg.Get(MSGGET(14, 70)),lpObj->m_Index,1);
-				return TRUE;
-			}
-			return FALSE;
-		}
-			break;
-		case 396:
-		{
-			if(ReadConfig.CmdAddEnabled == 1)
-			{
-				int Pontos;
-				Pontos = GetTokenNumber();
-				if(Pontos == NULL)
-				{
-					GCServerMsgStringSend(lMsg.Get(MSGGET(14, 68)),lpObj->m_Index,1);
-					return FALSE;
-				}
-				if(lpObj->LevelUpPoint < Pontos || Pontos < 1)
-				{
-					GCServerMsgStringSend(lMsg.Get(MSGGET(14, 69)),lpObj->m_Index,1);
-					return FALSE;
-				}
-				if(lpObj->Money < ReadConfig.CmdAddMoney)
-				{
-					GCServerMsgStringSend(lMsg.Get(MSGGET(14, 67)),aIndex,1);
-					return FALSE;
-				}
-				if(Pontos > ReadConfig.CmdAddMaxNumber)
-				{
-					char sbuff[1024]={0};
-					LocalizedNotice(1, MSGGET(14, 77), ReadConfig.CmdAddMaxNumber).SendTo(lpObj->m_Index);
-					return FALSE;
-				}
-				if((Pontos + lpObj->Energy) > ReadConfig.MaxPoints[lpObj->Class][3])
-				{
-					char sbuff[1024]={0};
-					LocalizedNotice(1, MSGGET(14, 78)).SendTo(lpObj->m_Index);
-					return FALSE;
-				}
-				lpObj->Money -= ReadConfig.CmdAddMoney;
-				GCMoneySend(lpObj->m_Index,lpObj->Money);
-				lpObj->LevelUpPoint -= Pontos;
-				lpObj->Energy += Pontos;
-				char Msg[100];
-				LocalizedNotice(1, MSGGET(14, 74), Pontos).SendTo(lpObj->m_Index);
-				GCServerMsgStringSend(lMsg.Get(MSGGET(14, 70)),lpObj->m_Index,1);
-				return TRUE;
-			}
-			return FALSE;
-		}
-			break;
-		case 397:
-		{
-			if(ReadConfig.CmdAddEnabled == 1)
-			{
-				if(lpObj->Class !=4)
-				{
-					GCServerMsgStringSend(lMsg.Get(MSGGET(14, 76)),lpObj->m_Index,1);
-					return FALSE;
-				}
-
-				int Pontos;
-				Pontos = GetTokenNumber();
-				if(Pontos == NULL)
-				{
-					GCServerMsgStringSend(lMsg.Get(MSGGET(14, 68)),lpObj->m_Index,1);
-					return FALSE;
-				}
-				if(lpObj->LevelUpPoint < Pontos || Pontos < 1)
-				{
-					GCServerMsgStringSend(lMsg.Get(MSGGET(14, 69)),lpObj->m_Index,1);
-					return FALSE;
-				}
-				if(lpObj->Money < ReadConfig.CmdAddMoney)
-				{
-					GCServerMsgStringSend(lMsg.Get(MSGGET(14, 67)),aIndex,1);
-					return FALSE;
-				}
-				if(Pontos > ReadConfig.CmdAddMaxNumber)
-				{
-					char sbuff[1024]={0};
-					LocalizedNotice(1, MSGGET(14, 77), ReadConfig.CmdAddMaxNumber).SendTo(lpObj->m_Index);
-					return FALSE;
-				}
-				if((Pontos + lpObj->Leadership) > ReadConfig.MaxPoints[lpObj->Class][4])
-				{
-					char sbuff[1024]={0};
-					LocalizedNotice(1, MSGGET(14, 78)).SendTo(lpObj->m_Index);
-					return FALSE;
-				}
-				lpObj->Money -= ReadConfig.CmdAddMoney;
-				GCMoneySend(lpObj->m_Index,lpObj->Money);
-				lpObj->LevelUpPoint -= Pontos;
-				lpObj->Leadership += Pontos;
-				char Msg[100];
-				LocalizedNotice(1, MSGGET(14, 75), Pontos).SendTo(lpObj->m_Index);
-				GCServerMsgStringSend(lMsg.Get(MSGGET(14, 70)),lpObj->m_Index,1);
-				return TRUE;
-			}
-			return FALSE;
-		}
-			break;
-		case 398:
+	case 398:
 		{
 			if (ReadConfig.CmdSkinEnabled == 1)
 			{
@@ -2661,6 +2488,10 @@ int CGMMng::ManagementProc(LPOBJ lpObj, char* szCmd, int aIndex)
 						if(ReadConfig.GMLog == TRUE)
 							GM_LOG.Output(sbuf);
 
+						if (!GremoryCase::FitsReservedWallet(iIndex,Number,0)) {
+							GCServerMsgStringSend("Reward claim in progress. Please retry.",lpObj->m_Index,1);
+							return 1;
+						}
 						gObj[iIndex].Money = Number;
 						CGZenSend(gObj[iIndex].m_Index);
 						GCServerMsgStringSend("Zen added!",lpObj->m_Index, 0x01);
@@ -2699,6 +2530,10 @@ int CGMMng::ManagementProc(LPOBJ lpObj, char* szCmd, int aIndex)
 						if(ReadConfig.GMLog == TRUE)
 							GM_LOG.Output(sbuf);
 
+						if (!GremoryCase::FitsReservedWallet(iIndex,0,Money)) {
+							GCServerMsgStringSend("Reward claim in progress. Please retry.",lpObj->m_Index,1);
+							return 1;
+						}
 						gObj[iIndex].Vip = Vip;
 						gObj[iIndex].VipDays = Days;
 						gObj[iIndex].VipMoney = Money;

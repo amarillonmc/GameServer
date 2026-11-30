@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "Plugins/GremoryCase/GremoryCase.h"
 #include "GameServer.h"
 #include "LogProc.h"
 #include "GameMain.h"
@@ -712,7 +713,7 @@ void cCQuest::StateComplete(LPOBJ lpObj, int QuestNr)
 	}
 	if(this->Quest[QuestNr][State].Zen[1] > 0)
 	{
-		lpObj->Money += this->Quest[QuestNr][State].Zen[1];
+		GremoryCase::CreditZen(lpObj->m_Index,this->Quest[QuestNr][State].Zen[1]);
 		CGZenSend(lpObj->m_Index);	
 	}
 

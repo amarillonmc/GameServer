@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "Plugins/GremoryCase/GremoryCase.h"
 #include "GameServer.h"
 #include "LogProc.h"
 #include "GameMain.h"
@@ -1966,10 +1967,7 @@ void QuestS5::GiveReward(int aIndex,WORD QuestID)
 					{		
 						int Money = this->quest[QuestID].Rew[i].iType;
 
-						if((__int64)(Money + gObj[aIndex].Money) > (__int64)MAX_ZEN)
-							gObj[aIndex].Money = MAX_ZEN;
-						else
-							gObj[aIndex].Money += Money;
+						GremoryCase::CreditZen(aIndex,Money);
 
 						CGZenSend(gObj[aIndex].m_Index);
 					}break;

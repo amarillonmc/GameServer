@@ -1942,7 +1942,7 @@ int BackSpringCheck(int& x, int& y, int& dir, unsigned char map);
 int gObjBackSpring2(LPOBJ lpObj, LPOBJ lpTargetObj, int count);
 BOOL gObjIsMaxLevel(LPOBJ lpObj);
 int gObjLevelUp(LPOBJ lpObj, int addexp, int iMonsterType, int iEventType, int & LevelUp);
-int gObjLevelUpPointAdd(unsigned char type, LPOBJ lpObj);
+int gObjLevelUpPointAdd(unsigned char type, LPOBJ lpObj, int count = 1, int zenFee = 0);
 void gObjMonsterItemLoadScript(LPOBJ lpObj, char* script_file);
 void gObjGiveItemSearch(LPOBJ lpObj, int maxlevel);
 unsigned char gObjWarehouseInsertItem(LPOBJ lpObj, int type, int index, int level, int pos);

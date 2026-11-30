@@ -6,6 +6,7 @@
 //	GS-N	1.00.18	JPN	0x0042DC70	-	Completed
 
 #include "stdafx.h"
+#include "Plugins/GremoryCase/GremoryCase.h"
 #include "SProtocol.h"
 #include "wsJoinServerCli.h"
 #include "GameServer.h"
@@ -935,7 +936,8 @@ void JGAnsMapSvrAuth(PMSG_ANS_MAPSVRAUTH * lpMsg)
 	strcpy(pMsg.AccountID, lpMsg->szAccountID);
 	pMsg.Number = lpObj->m_Index;
 
-	cDBSMng.Send((PCHAR)&pMsg, pMsg.h.size);
+	if (!GremoryCase::SendCharacterRequest(lpObj->m_Index,&pMsg,pMsg.h.size))
+		cDBSMng.Send((PCHAR)&pMsg, pMsg.h.size);
 
 	//GDGetMasterInfo(lpObj->m_Index,lpMsg->szAccountID,szName);
 

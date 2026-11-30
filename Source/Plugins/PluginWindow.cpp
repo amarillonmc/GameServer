@@ -10,10 +10,11 @@ namespace PluginWindow {
 namespace {
 // The 1.04D adapter recognizes this versioned frame on the existing notice channel.
 void Send(int index, Panel panel, BYTE kind, unsigned int value, bool more, const char* text, unsigned int requestId) {
-    BYTE packet[255] = {0xC1, 0, 0x0D, 0x7D, (BYTE)(requestId ? 2 : 1), (BYTE)panel, kind, (BYTE)more};
+    const bool extended = requestId != 0 || kind == 5;
+    BYTE packet[255] = {0xC1, 0, 0x0D, 0x7D, (BYTE)(extended ? 2 : 1), (BYTE)panel, kind, (BYTE)more};
     memcpy(packet + 8, &value, sizeof(value));
     size_t header = 12;
-    if (requestId) {
+    if (extended) {
         memcpy(packet + header, &requestId, sizeof(requestId));
         header += sizeof(requestId);
     }
@@ -37,6 +38,14 @@ void Row(int index, Panel panel, unsigned int id, const char* en, const char* zh
 void End(int index, Panel panel, unsigned int requestId) { Send(index, panel, 3, 0, false, "", requestId); }
 void Status(int index, Panel panel, const char* en, const char* zh, unsigned int requestId) {
     Send(index, panel, 4, 0, false, LocalizedNotice::FromTranslations(1,en,zh).TextFor(index), requestId);
+}
+void RewardDelivered(int index, unsigned int rewardId, unsigned int requestId) {
+    Send(index, Rewards, requestId ? 4 : 5, rewardId, false,
+        LocalizedNotice::FromTranslations(1, "Reward claimed.", u8"奖励已领取。").TextFor(index), requestId);
+}
+void RewardUnavailable(int index, unsigned int rewardId, unsigned int requestId) {
+    Send(index, Rewards, requestId ? 4 : 5, rewardId, false,
+        LocalizedNotice::FromTranslations(1, "Reward already claimed or expired.", u8"奖励已领取或已到期。").TextFor(index), requestId);
 }
 
 void Request(int index, const BYTE* packet, int length) {

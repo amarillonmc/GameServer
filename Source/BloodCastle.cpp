@@ -13,6 +13,7 @@
 
 
 #include "stdafx.h"
+#include "Plugins/GremoryCase/GremoryCase.h"
 #include "BloodCastle.h"
 #include "ChaosCastle.h"
 #include "GameMain.h"
@@ -3333,16 +3334,7 @@ int  CBloodCastle::CalcSendRewardZEN(int iIndex, int iZEN)
 		return 0;
 	}
 
-	__int64 tmpZen = (__int64)gObj[iIndex].Money + (__int64)iZEN;
-	if (tmpZen > MAX_ZEN)
-	{
-		iRET_ZEN = MAX_ZEN - gObj[iIndex].Money;
-		gObj[iIndex].Money += iRET_ZEN;
-		return iRET_ZEN;
-	}
-
-	gObj[iIndex].Money += iZEN;
-	iRET_ZEN = iZEN;
+	iRET_ZEN = GremoryCase::CreditZen(iIndex,iZEN);
 	GCMoneySend(iIndex, gObj[iIndex].Money);
 
 

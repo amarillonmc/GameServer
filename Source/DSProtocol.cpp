@@ -417,11 +417,6 @@ Again2:
 			DGGetCleanLuckyCoinsInfo((PMSG_DEFRESULT *)aRecv);
 			break;
 
-#if (PACK_EDITION>=3)
-		case SCFExDB_GSRecv_GetBotReward:
-			GetTitanReward((SDHP_GETREWARD_INFOSAVE *)aRecv);
-			break;
-#endif
 
 #if (PACK_EDITION>=3)
 		case SCFExDB_GSRecv_GetTitanRankInfo:
@@ -2713,6 +2708,7 @@ struct SDHP_DBCHAR_INFOSAVES6E2
 
 void GJSetCharacterInfo(LPOBJ lpObj, int aIndex, BOOL bMapServerMove)
 {
+	GremoryCase::InventorySaveLock lock;
 	if ( lpObj->m_bMapSvrMoveQuit == true )
 	{
 		LogAddC(2,"[MapServerMng] GJSetCharacterInfo() - Inventory Already Saved [%s][%s] (%d)",
@@ -2749,7 +2745,7 @@ void GJSetCharacterInfo(LPOBJ lpObj, int aIndex, BOOL bMapServerMove)
 
 	if(ReadConfig.S6E2 == 0)
 	{
-		SDHP_DBCHAR_INFOSAVE pCSave;	// Packet Character Save
+		SDHP_DBCHAR_INFOSAVE pCSave = {};	// Packet Character Save
 	 
 		pCSave.h.c = 0xC2;
 		pCSave.h.headcode = 0x07;
@@ -2805,7 +2801,7 @@ void GJSetCharacterInfo(LPOBJ lpObj, int aIndex, BOOL bMapServerMove)
 		VM_END
 	#endif
 	#if (TOEXDB == 0)
-		if ( cDBSMng.Send((char*)&pCSave, sizeof(SDHP_DBCHAR_INFOSAVE)) == FALSE )
+		if ( GremoryCase::SendInventorySave(aIndex,&pCSave,sizeof(pCSave)) == FALSE )
 		{
 			LogAddC(2, lMsg.Get(MSGGET(1, 174)), lpObj->Name);
 			return;
@@ -2815,7 +2811,7 @@ void GJSetCharacterInfo(LPOBJ lpObj, int aIndex, BOOL bMapServerMove)
 	#endif
 	}else
 	{
-		SDHP_DBCHAR_INFOSAVES6E2 pCSaveS6E2;	// Packet Character Save
+		SDHP_DBCHAR_INFOSAVES6E2 pCSaveS6E2 = {};	// Packet Character Save
 	 
 		pCSaveS6E2.h.c = 0xC2;
 		pCSaveS6E2.h.headcode = 0x07;
@@ -2875,7 +2871,7 @@ void GJSetCharacterInfo(LPOBJ lpObj, int aIndex, BOOL bMapServerMove)
 		VM_END
 	#endif
 	#if (TOEXDB == 0)
-		if ( cDBSMng.Send((char*)&pCSaveS6E2, sizeof(SDHP_DBCHAR_INFOSAVES6E2)) == FALSE )
+		if ( GremoryCase::SendInventorySave(aIndex,&pCSaveS6E2,sizeof(pCSaveS6E2)) == FALSE )
 		{
 			LogAddC(2, lMsg.Get(MSGGET(1, 174)), lpObj->Name);
 			return;
@@ -4163,7 +4159,12 @@ struct SDHP_DBCHAR_ITEMSAVE
 
 void GDUserItemSave(LPOBJ lpObj)
 {
-	SDHP_DBCHAR_ITEMSAVE pMsg;
+	GremoryCase::InventorySaveLock lock;
+	if (GremoryCase::NeedsFullClaimSave(lpObj->m_Index)) {
+		GJSetCharacterInfo(lpObj,lpObj->m_Index,FALSE);
+		return;
+	}
+	SDHP_DBCHAR_ITEMSAVE pMsg = {};
 
 	pMsg.h.c = 0xC2;
 	pMsg.h.headcode = 0x11;
@@ -4172,7 +4173,7 @@ void GDUserItemSave(LPOBJ lpObj)
 	memcpy(pMsg.Name, lpObj->Name, sizeof(pMsg.Name));
 	ItemByteConvert16(pMsg.dbInventory, lpObj->pInventory, ReadConfig.INVENTORY_SIZE(lpObj->m_Index,false));
 
-	cDBSMng.Send((PCHAR)&pMsg, sizeof(pMsg));
+	GremoryCase::SendInventorySave(lpObj->m_Index,&pMsg,sizeof(pMsg));
 }
 
 
@@ -5525,7 +5526,8 @@ void GS_GDReqCastleMoneyChange(int iMapSvrGroup, int aIndex,int iMoneyChange)
 	pMsg.iIndex = aIndex;
 	pMsg.iMoneyChanged = iMoneyChange;
 	
-	cDBSMng.Send((char*)&pMsg, pMsg.h.size);
+	if (!cDBSMng.Send((char*)&pMsg, pMsg.h.size) && iMoneyChange<0)
+		GremoryCase::EndCastleWithdrawal(aIndex,-iMoneyChange);
 }
 
 
@@ -6648,19 +6650,14 @@ void GS_DGAnsCastleMoneyChange(LPBYTE lpRecv)
 	if (lpMsg->i64CastleMoney > MAX_ZEN)
 		lpMsg->i64CastleMoney = MAX_ZEN;
 
+	GremoryCase::InventorySaveLock lock;
+	if (lpMsg->iMoneyChanged<0) GremoryCase::EndCastleWithdrawal(lpMsg->iIndex,-lpMsg->iMoneyChanged);
+
 	if(lpMsg->iResult == TRUE)
 	{
 		if(gObjIsConnected(lpMsg->iIndex))
 		{
-			//if(lpMsg->iMoneyChanged < 0)
-			//{
-				gObj[lpMsg->iIndex].Money -= lpMsg->iMoneyChanged;
-
-				if(gObj[lpMsg->iIndex].Money > MAX_ZEN)
-				{
-					gObj[lpMsg->iIndex].Money = MAX_ZEN;
-				}
-			//}
+			GremoryCase::CreditZen(lpMsg->iIndex,-static_cast<long long>(lpMsg->iMoneyChanged));
 			GCMoneySend(lpMsg->iIndex,gObj[lpMsg->iIndex].Money);
 
 			LogAddTD("[CastleSiege] [0x80][0x08] GS_DGAnsCastleMoneyChange() - Withdraw Request OK [%s][%s] (ReqMoney:%d, TotMoney:%I64d)",gObj[lpMsg->iIndex].AccountID,

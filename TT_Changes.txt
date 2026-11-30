@@ -2,6 +2,20 @@ ProjectTT 服务端改动记录
 
 版本采用「大版本.功能批次.修订号」。每批新增机制推进功能批次，单独发布的修复推进修订号。新条目写在文件顶部，同步更新 Source/Version.h 中的显示版本及 Windows 数字版本。
 
+13.02.00    2026-11-30
+
+预言之盒和冰风谷的 Reward Bot 共用 Titan_Rewards。Ctrl+K 或 /gremory 可查看并选择奖励，向 [Bot]Rew 交易可领取最早的一份。一个入口成功领取后，另一个入口随即失去这笔奖励的领取资格。血色城堡发入盒中的奖励也可在 Bot 领取，原有的账号或角色归属和领取期限继续生效。
+
+两种入口均支持永久物品、限时物品、Zen、VIP 币以及物品与货币组合。背包需要容纳整件物品，纯货币奖励无需背包空间。物品和同笔奖励中的货币一起到账。关闭预言之盒时，已开启的 Reward Bot 仍可领奖。
+
+从 13.01.01 升级时，先暂停 GameServer 和 TitanLinkServer，在游戏数据库依次执行 TitanLinkServer/mysql/gremory.sql 和 shared-rewards.sql，再启动配套版本的 Link 和游戏服。新建数据库的初始化脚本已包含这两个文件。客户端更新 TTClientUI.dll 后，向 Bot 领取也会移除当前盒子窗口中的相应条目。
+
+13.01.01    2026-11-30
+
+预言之盒继续保管奖励至领取或到期。在 Ctrl+K 窗口点击领取，或输入 /gremory claim 奖励编号，宝石会直接放入当前角色背包。主背包和已解锁的扩展背包都能接收。背包已满时给予提示并保留奖励；腾出空间即可再领。专用窗口在到账后移除对应奖励行。
+
+/addstr、/addagi、/addvit、/addene、/addcmd 成功后，在当前角色会话内刷新基础属性、剩余点数和派生能力。配套 1.04D 客户端一次刷新整批点数；/addcmd 仍限圣导师。单次点数、属性上限与金币费用沿用原有配置。加点不会补满当前生命或魔法。
+
 13.01.00    2026-11-29
 
 普通 GameServer、攻城 GameServerCS 共用第一版内置插件框架，继续兼容 Season 6 的 1.04D 客户端。服务端在启动时读取 SCFData/SCF_Common.ini 的 [Plugins]。PartyReconnect、GremoryCase、EventCalendar 默认均为 1，各自可以设为 0。每个模块的参数在 data/Plugins/<模块名>/settings.ini。模块装载结果写入 GS 日志。第三方服务端 DLL 接口留作后续扩展。

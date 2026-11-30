@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "Plugins/GremoryCase/GremoryCase.h"
 #include "DevilSquareGround.h"
 #include "DevilSquare.h"
 #include "GameMain.h"
@@ -528,15 +529,7 @@ void CDevilSquareGround::SendScore()
 
 		(*(Itor))->m_nEventMoney = this->m_DevilSquareScoreInfoTOP10.Score[0].BonusZen;
 
-		if ( (__int64)((*(Itor))->m_Index + (*(Itor))->m_nEventMoney) > (__int64)MAX_ZEN )
-		{
-			int Zen = MAX_ZEN - (*(Itor))->Money;
-			(*(Itor))->Money += Zen;
-		}
-		else
-		{
-			(*(Itor))->Money += (*(Itor))->m_nEventMoney;
-		}
+		GremoryCase::CreditZen((*Itor)->m_Index,(*Itor)->m_nEventMoney);
 
 		GCMoneySend((*(Itor))->m_Index, (*(Itor))->Money);
 

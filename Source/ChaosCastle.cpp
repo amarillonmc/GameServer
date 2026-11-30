@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "Plugins/GremoryCase/GremoryCase.h"
 #include "ChaosCastle.h"
 #include "BloodCastle.h"
 #include "GameServer.h"
@@ -2917,7 +2918,7 @@ void CChaosCastle::PlayFailedRollBack(int iChaosCastleIndex)
 			{
 				int iFIRST_MONEY = gObj[this->m_stChaosCastleData[iChaosCastleIndex].m_UserData[i].m_iIndex].Money;
 				int iPAYBACK_MONEY = g_iChaosCastle_EnterCost[iChaosCastleIndex] + g_iChaosCastle_GuardSetValue[iChaosCastleIndex];
-				gObj[this->m_stChaosCastleData[iChaosCastleIndex].m_UserData[i].m_iIndex].Money += g_iChaosCastle_EnterCost[iChaosCastleIndex] + g_iChaosCastle_GuardSetValue[iChaosCastleIndex];
+				GremoryCase::CreditZen(this->m_stChaosCastleData[iChaosCastleIndex].m_UserData[i].m_iIndex,g_iChaosCastle_EnterCost[iChaosCastleIndex] + g_iChaosCastle_GuardSetValue[iChaosCastleIndex]);
 				int iNOW_MONEY = gObj[this->m_stChaosCastleData[iChaosCastleIndex].m_UserData[i].m_iIndex].Money;
 
 				GCMoneySend(this->m_stChaosCastleData[iChaosCastleIndex].m_UserData[i].m_iIndex, gObj[this->m_stChaosCastleData[iChaosCastleIndex].m_UserData[i].m_iIndex].Money);
@@ -3345,12 +3346,7 @@ int CChaosCastle::RewardZettoMoney(int iChaosCastleIndex)
 	char szZettoWinnerName[11] ={0};
 	memcpy(szZettoWinnerName, gObj[iZettoWinnerIndex].Name, 10);
 
-	__int64 tmpZen = (__int64)gObj[iZettoWinnerIndex].Money + (__int64)iZettoMoney;
-
-	if ( tmpZen > MAX_ZEN )
-		gObj[iZettoWinnerIndex].Money = MAX_ZEN;
-	else
-		gObj[iZettoWinnerIndex].Money += iZettoMoney;
+	GremoryCase::CreditZen(iZettoWinnerIndex,iZettoMoney);
 
 	GCMoneySend(iZettoWinnerIndex, gObj[iZettoWinnerIndex].Money);
 

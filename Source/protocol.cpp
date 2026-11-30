@@ -3070,7 +3070,7 @@ void CGPCharacterMapJoinRequest( PMSG_CHARMAPJOIN * lpMsg, int aIndex)
 
 	//GDGetMasterInfo(aIndex,gObj[aIndex].AccountID,_name);
 #if (TOEXDB == 0)
-	if (!GremoryCase::SendCharacterRequest(&pCRequest, pCRequest.h.size))
+	if (!GremoryCase::SendCharacterRequest(aIndex,&pCRequest, pCRequest.h.size))
 		cDBSMng.Send((char*)&pCRequest, pCRequest.h.size);
 #else
 	wsSCFExDbCli.DataSend((char*)&pCRequest,pCRequest.h.size);
@@ -3143,44 +3143,43 @@ struct PMSG_LVPOINTADDRESULT
 };
 
 
+void GCLevelUpPointResult(int aIndex, BYTE stat, BOOL success)
+{
+	PMSG_LVPOINTADDRESULT pMsg = {};
+	PHeadSubSetB((LPBYTE)&pMsg, 0xF3, 0x06, sizeof(pMsg));
+	if (success)
+	{
+		const OBJECTSTRUCT& player = gObj[aIndex];
+		pMsg.ResultType = 0x10 + stat;
+		if (stat == 2) pMsg.MaxLifeAndMana = player.MaxLife + player.AddLife;
+		if (stat == 3) pMsg.MaxLifeAndMana = player.MaxMana + player.AddMana;
+		pMsg.wMaxShield = player.iMaxShield + player.iAddShield;
+		pMsg.MaxBP = player.MaxBP + player.AddBP;
+	}
+	DataSend(aIndex, reinterpret_cast<BYTE*>(&pMsg), pMsg.h.size);
+}
+
 void CGLevelUpPointAdd(PMSG_LVPOINTADD * lpMsg, int aIndex)
 {
-	if ( !gObjIsConnected(aIndex))
+	if (!gObjIsConnected(aIndex))
 	{
-		LogAddC(2,"[CGLevelUpPointAdd] Index: %d",aIndex);
+		LogAddC(2, "[CGLevelUpPointAdd] Index: %d", aIndex);
 		CloseClient(aIndex);
 		return;
 	}
-
-	PMSG_LVPOINTADDRESULT pMsg;
-
-	PHeadSubSetB((LPBYTE)&pMsg, 0xF3, 0x06, sizeof(pMsg));
-	pMsg.ResultType = 0;
-	
-	if (::gObjLevelUpPointAdd(lpMsg->Type, &gObj[aIndex]) == TRUE )
-	{
-		pMsg.ResultType = 0x10;
-		pMsg.ResultType += lpMsg->Type;
-
-		switch ( lpMsg->Type )
-		{
-			case 2:	// Vit
-				pMsg.MaxLifeAndMana = gObj[aIndex].MaxLife + gObj[aIndex].AddLife;
-				break;
-
-			case 3:	// Energy
-				pMsg.MaxLifeAndMana = gObj[aIndex].MaxMana + gObj[aIndex].AddMana;
-				break;
-		}
-		pMsg.wMaxShield = gObj[aIndex].iMaxShield + gObj[aIndex].iAddShield;
-		gObjSetBP(aIndex);
-		pMsg.MaxBP = gObj[aIndex].MaxBP + gObj[aIndex].AddBP;
-	}
-
-	DataSend(aIndex, (UCHAR *)&pMsg, pMsg.h.size);
+	GCLevelUpPointResult(aIndex, lpMsg->Type, gObjLevelUpPointAdd(lpMsg->Type, &gObj[aIndex]));
 }
 
-
+void GCStatSnapshotSend(int index)
+{
+	// Negotiated 1.04D notice extension. Gauges already use the ordinary 26/27 packets.
+	const OBJECTSTRUCT& p = gObj[index];
+	const WORD values[] = {p.Strength, p.Dexterity, p.Vitality, p.Energy, p.Leadership,
+		static_cast<WORD>((std::min)(static_cast<int>(p.LevelUpPoint), 65535))};
+	BYTE packet[4 + sizeof(values)] = {0xC1, 4 + sizeof(values), 0x0D, 0x7C};
+	memcpy(packet + 4, values, sizeof(values));
+	DataSend(index, packet, sizeof(packet));
+}
 
 struct PMSG_INVENTORYITEMMODIFY
 {
@@ -3886,6 +3885,10 @@ void CGItemGetRequest(PMSG_ITEMGETREQUEST * lpMsg, int aIndex)
 
 		if ( lpItem->m_Type == ITEMGET(14,15) ) // Zen
 		{
+			if (!GremoryCase::FitsReservedWallet(aIndex,static_cast<long long>(gObj[aIndex].Money)+lpItem->m_BuyMoney,0)) {
+				DataSend(aIndex,(LPBYTE)&pResult,pResult.h.size);
+				return;
+			}
 			if ( MapC[map_num].ItemGive(aIndex, item_num, false) == TRUE )
 			{
 				/*if ( !gObjCheckMaxZen(aIndex, lpItem->m_BuyMoney))
@@ -3914,13 +3917,7 @@ void CGItemGetRequest(PMSG_ITEMGETREQUEST * lpMsg, int aIndex)
 					return;
 				}*/
 
-				__int64 tmpZen = (__int64)gObj[aIndex].Money + (__int64)lpItem->m_BuyMoney;
-				if ( tmpZen > (__int64)MAX_ZEN )
-				{
-					gObj[aIndex].Money = MAX_ZEN;
-				} else {
-					gObj[aIndex].Money += lpItem->m_BuyMoney;
-				}
+				GremoryCase::CreditZen(aIndex,lpItem->m_BuyMoney);
 
 				pResult.result = -2;
 
@@ -5784,7 +5781,7 @@ struct PMSG_SHOPITEMCOUNT
 
 void CGTalkRequestRecv(PMSG_TALKREQUEST * lpMsg, int aIndex)
 {
-	if(OBJMAX_RANGE(aIndex) == 0)
+	if(OBJMAX_RANGE(aIndex) == 0 || GremoryCase::IsClaimPending(aIndex))
 	{
 		return;
 	}
@@ -6641,13 +6638,13 @@ void CGSellRequestRecv(PMSG_SELLREQUEST * lpMsg, int aIndex)
 			return;
 		}*/
 
-		__int64 tmpZen = (__int64)lpObj->Money + (__int64)iAddZen;
-		if (tmpZen > MAX_ZEN)
-		{
-			lpObj->Money = MAX_ZEN;
-		} else {
-			lpObj->Money += iAddZen;
+		if (!GremoryCase::FitsReservedWallet(aIndex,static_cast<long long>(lpObj->Money)+iAddZen,0)) {
+			pResult.Result=FALSE;
+			pResult.Money=lpObj->Money;
+			DataSend(aIndex,(LPBYTE)&pResult,pResult.h.size);
+			return;
 		}
+		GremoryCase::CreditZen(aIndex,iAddZen);
 
 		pResult.Result =true;
 		pResult.Money = lpObj->Money;
@@ -7226,9 +7223,12 @@ void CGTradeRequestSend(PMSG_TRADE_REQUEST * lpMsg, int aIndex)
 
 	
 #if (PACK_EDITION>=3)
-	if(BotWarper.TradeOpen(aIndex,number) == 1)
-		return;
 	if(BotReward.TradeOpen(aIndex,number) == 1)
+		return;
+#endif
+	if (GremoryCase::IsClaimPending(aIndex) || GremoryCase::IsClaimPending(number)) return;
+#if (PACK_EDITION>=3)
+	if(BotWarper.TradeOpen(aIndex,number) == 1)
 		return;
 	if(BotRacer.TradeOpen(aIndex,number) == 1)
 		return;
@@ -8800,7 +8800,7 @@ void CGPShopReqBuyItem(PMSG_REQ_BUYITEM_FROM_PSHOP * lpMsg, int aSourceIndex)
 						return;
 					}
 
-					if ( lpObj->Money + dwCost > MAX_ZEN )
+					if ( static_cast<long long>(lpObj->Money)+dwCost > MAX_ZEN || !GremoryCase::FitsReservedWallet(lpObj->m_Index,static_cast<long long>(lpObj->Money)+dwCost,0) )
 					{
 						LogAddTD("[PShop] [%s][%s] PShop Item Buy Request Failed : [%s][%s] Exceeding Zen of the Host",
 							gObj[aSourceIndex].AccountID, gObj[aSourceIndex].Name,
@@ -8891,13 +8891,7 @@ void CGPShopReqBuyItem(PMSG_REQ_BUYITEM_FROM_PSHOP * lpMsg, int aSourceIndex)
 #endif
 					gObj[aSourceIndex].Money -= dwCost;
 					
-					__int64 tmpZen = (__int64)lpObj->Money + (__int64)dwCost;
-					if ( tmpZen + dwCost > MAX_ZEN)
-					{
-						lpObj->Money = MAX_ZEN;
-					} else {
-						lpObj->Money += dwCost;
-					}
+					GremoryCase::CreditZen(lpObj->m_Index,dwCost);
 
 					::GCMoneySend(aSourceIndex, gObj[aSourceIndex].Money);
 					::GCMoneySend(lpObj->m_Index, lpObj->Money);
@@ -11153,7 +11147,7 @@ void CGWarehouseMoneyInOut(int aIndex, PMSG_WAREHOUSEMONEYINOUT* lpMsg)
 					return;
 				}
 				
-				if ( money > lpObj->WarehouseMoney )
+				if ( money > lpObj->WarehouseMoney || !GremoryCase::FitsReservedWallet(aIndex,static_cast<long long>(lpObj->Money)+money,0) )
 				{
 					GCWarehouseInventoryMoneySend(aIndex, 0, 0, 0);
 					return;
@@ -18792,6 +18786,9 @@ void CGReqMapSvrAuth(PMSG_REQ_MAPSERVERAUTH * lpMsg, int iIndex)
 	memcpy(gObj[iIndex].AccountID, id, MAX_ACCOUNT_LEN);
 	memset(gObj[iIndex].Name, 0, MAX_ACCOUNT_LEN);
 	gObj[iIndex].m_cAccountItemBlock = 0;
+	gObj[iIndex].AccountExtraInfoReceived = 0;
+	gObj[iIndex].AccountExtraInfoModified = 0;
+	gObj[iIndex].VipMoney = 0;
 	GJReqMapSvrAuth(iIndex, gObj[iIndex].AccountID, lpMsg->szCharName,
 		lpMsg->iJoinAuthCode1, lpMsg->iJoinAuthCode2,
 		lpMsg->iJoinAuthCode3, lpMsg->iJoinAuthCode4);
@@ -19070,13 +19067,7 @@ void GCAnsGiveUpCastleSiege(int iIndex, int iResult, int bGiveUp, int iMarkCount
 
 	if( (pMsgResult.btResult == 1) && (iMarkCount > 0) )
 	{
-		__int64 tmpZen = (__int64)gObj[iIndex].Money + (__int64)(iMarkCount*3000);
-		if( tmpZen > MAX_ZEN ) 
-		{
-			gObj[iIndex].Money = MAX_ZEN;
-		} else {
-			gObj[iIndex].Money += (iMarkCount*3000);
-		}
+		GremoryCase::CreditZen(iIndex,static_cast<long long>(iMarkCount)*3000);
 
 		GCMoneySend(iIndex, gObj[iIndex].Money);
 	}
@@ -19962,8 +19953,7 @@ void CGReqMoneyDrawOut(PMSG_REQ_MONEYDRAWOUT * lpMsg, int iIndex)
 			}
 			else
 			{
-				__int64 tmpZen = (__int64)gObj[iIndex].Money + (__int64)iMoneyChange;
-				if( tmpZen > MAX_ZEN )
+				if (!GremoryCase::StartCastleWithdrawal(iIndex,iMoneyChange))
 				{
 					GCAnsMoneyDrawOut(iIndex, 0, 0);
 				}

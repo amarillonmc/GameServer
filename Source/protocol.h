@@ -1983,6 +1983,8 @@ void CGPCharacterMapJoinRequest(PMSG_CHARMAPJOIN* lpMsg, int aIndex);
 void CGPCharacterMapJoinRequestS4( PMSG_CHARMAPJOIN * lpMsg, int aIndex);
 void GCLevelUpMsgSend(int aIndex, int iSendEffect);
 void CGLevelUpPointAdd(PMSG_LVPOINTADD* lpMsg, int aIndex);
+void GCLevelUpPointResult(int index, BYTE stat, BOOL success);
+void GCStatSnapshotSend(int index);
 void GCInventoryItemOneSend(int aIndex, int pos);
 void GCPkLevelSend(int aIndex, unsigned char pklevel);
 void GCMagicListOneSend(int aIndex, char Pos, WORD type, unsigned char level, unsigned char skill, BYTE btListType);

@@ -30,6 +30,7 @@ std::map<const char *, int> knownPointers;
 std::mutex loadMutex;
 std::shared_ptr<const Catalog> activeCatalog(new Catalog);
 volatile LONG connectionLanguage[OBJMAX] = {};
+const LONG StatSnapshotCapability = 0x100;
 char emptyText[] = "";
 
 std::string toUtf8(const char *s, UINT page)
@@ -132,7 +133,7 @@ bool overlay(Catalog& catalog, const std::string& path, NoticeLanguage lane)
 NoticeLanguage sessionLanguage(int index)
 {
     if (index < OBJ_STARTUSERINDEX || index >= OBJMAX) return NoticeLegacy;
-    return static_cast<NoticeLanguage>(InterlockedCompareExchange(&connectionLanguage[index], 0, 0));
+    return static_cast<NoticeLanguage>(InterlockedCompareExchange(&connectionLanguage[index], 0, 0) & 0xFF);
 }
 
 const char *entryText(const Entry& entry, NoticeLanguage lane)
@@ -244,19 +245,28 @@ void ResetNoticeLanguage(int index)
         InterlockedExchange(&connectionLanguage[index], NoticeLegacy);
 }
 
+bool SupportsStatSnapshot(int index)
+{
+    return index >= OBJ_STARTUSERINDEX && index < OBJMAX &&
+        (InterlockedCompareExchange(&connectionLanguage[index], 0, 0) & StatSnapshotCapability) != 0;
+}
+
 void ReceiveNoticeLanguage(int index, const BYTE *packet, int length)
 {
     if (index < OBJ_STARTUSERINDEX || index >= OBJMAX || gObj[index].Type != OBJ_USER ||
         gObj[index].Connected < PLAYER_LOGGED || length != 6 || packet[0] != 0xC1 ||
         packet[1] != 6 || packet[2] != 0xF3 || (packet[3] != 0 && packet[3] != 0x7E) ||
-        packet[4] != 1 || (packet[5] != NoticeEnglish && packet[5] != NoticeChinese)) return;
-    if (InterlockedExchange(&connectionLanguage[index], packet[5]) != packet[5])
+        (packet[4] != 1 && !(packet[4] == 2 && packet[3] == 0x7E)) ||
+        (packet[5] != NoticeEnglish && packet[5] != NoticeChinese)) return;
+    const LONG flags = packet[5] | (packet[4] == 2 ? StatSnapshotCapability : 0);
+    if ((InterlockedExchange(&connectionLanguage[index], flags) & 0xFF) != packet[5])
         LogAddTD("[Message] Connection %d selected %s", index, packet[5] == NoticeChinese ? "Chn" : "Eng");
+    if (packet[3] == 0) RequestNoticeLanguage(index);
 }
 
 void RequestNoticeLanguage(int index)
 {
-    BYTE query[14] = {0xC1, 14, 0x0D, 0x7E};
+    BYTE query[14] = {0xC1, 14, 0x0D, 0x7E, 2};
     DataSend(index, query, sizeof(query));
 }
 

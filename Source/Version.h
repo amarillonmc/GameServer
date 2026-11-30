@@ -11,7 +11,7 @@
 //--------------------------
 // GameServer Version
 //--------------------------
-#define TT_VERSION 13.01.00
+#define TT_VERSION 13.02.00
 #define TT_STRING_VALUE(v) #v
 #define TT_STRING(v) TT_STRING_VALUE(v)
 #define GAMESERVER_VERSION TT_STRING(TT_VERSION)
@@ -24,7 +24,7 @@
 #else
 #define GSText TT_STRING(GameServer Version TT_VERSION)
 #endif
-#define FVersion 13,1,0,0
+#define FVersion 13,2,0,0
 #define FVersionValue GAMESERVER_VERSION
 
 

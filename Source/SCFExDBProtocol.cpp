@@ -30,9 +30,10 @@
 #include "DSGN_ItemMover.h"
 #include "ObjBotRacer.h"
 #include "ObjBotReward.h"
+#include "Plugins/GremoryCase/GremoryCase.h"
 
 extern CLogToFile DSGN_ITEMFIX_LOG;
-extern CLogToFile BOTREWARD_LOG;
+
 
 
 //void SCFExDataServerProtocolCore(BYTE protoNum, LPBYTE aRecv, int aLen)
@@ -102,208 +103,6 @@ void SendReward(int aIndex, int FromEvent, botReward_Data_Struct rew)
 	pMsg.ID_Num = FromEvent;
 	memcpy(&pMsg.rew,&rew,sizeof(pMsg.rew));
 	cDBSMng.Send((char*)&pMsg, pMsg.h.size);
-}
-
-//--
-
-void DelTitanReward(int aIndex, int ID_Num)
-{
-	if(OBJMAX_RANGE(aIndex) == 0)
-	{
-		return;
-	}
-
-	SDHP_GETREWARD_INFODEL pMsg = {0};
-	PHeadSetB((LPBYTE)&pMsg, SCFExDB_GSSend_DelBotReward, sizeof(pMsg));
-	memcpy(pMsg.AccountID, gObj[aIndex].AccountID, MAX_ACCOUNT_LEN);
-	memcpy(pMsg.Name, gObj[aIndex].Name, MAX_ACCOUNT_LEN);
-	pMsg.ID_Num = ID_Num;
-	cDBSMng.Send((char*)&pMsg, pMsg.h.size);
-}
-
-void GetTitanReward(SDHP_GETREWARD_INFOSAVE * lpMsg)
-{	
-	char szId[11]={0};
-	int aIndex = 0;
-
-	szId[MAX_ACCOUNT_LEN]=0;
-	memcpy(szId, lpMsg->AccountID, sizeof(lpMsg->AccountID));
-	aIndex = lpMsg->aIndex;
-
-	if ( !gObjIsAccontConnect(aIndex, szId))
-	{
-		LogAddC(2, lMsg.Get(MSGGET(1, 175)), szId, aIndex);
-		return;
-	}
-	
-	LPOBJ lpObj = &gObj[aIndex];
-
-	if (( lpObj->m_Index == aIndex) && (!strcmp(lpMsg->Name,lpObj->Name)))
-	{
-		char exVipMoney[512]={0};
-		char exZen[512]={0};
-		wsprintf(exVipMoney,"VipMoney increased in %d",lpMsg->rew.VipMoney);
-		wsprintf(exZen,"Zen increased in %d",lpMsg->rew.Zen);
-
-		if(lpMsg->ID_Num >= 0)
-		{
-			if(lpMsg->rew.num != (WORD) -1)
-			{
-				if(lpMsg->rew.Days == 0)
-				{
-					PMSG_BUYSHOPRESULT pResult;	
-					PHeadSetB((LPBYTE)&pResult, 0x32, sizeof(pResult));
-					CItem item;
-					item.m_Level = lpMsg->rew.Level;
-					item.m_SkillOption = lpMsg->rew.Skill;
-					item.m_LuckOption = lpMsg->rew.Luck;
-					item.m_Z28Option = lpMsg->rew.Opt;
-					item.m_Durability = lpMsg->rew.Dur;
-					item.m_ItemOptionEx = lpMsg->rew.Exc;
-					item.m_JewelOfHarmonyOption = 0;
-					if(lpMsg->rew.JOH > 0)
-					{
-						int btOptionLevel = item.m_Level;
-						if(btOptionLevel > ReadConfig.JOHLevelMax)
-							btOptionLevel = ReadConfig.JOHLevelMax;
-						item.m_JewelOfHarmonyOption |= lpMsg->rew.JOH << 4;
-						item.m_JewelOfHarmonyOption |= btOptionLevel & 0x0F;
-					}
-						
-					item.Convert(lpMsg->rew.num, lpMsg->rew.Skill, lpMsg->rew.Luck, lpMsg->rew.Opt, lpMsg->rew.Exc, 0, 0, CURRENT_DB_VERSION);
-					item.m_Durability = item.m_BaseDurability;
-					item.m_ItemSlot1 = lpMsg->rew.Sock1;
-					item.m_ItemSlot2 = lpMsg->rew.Sock2;
-					item.m_ItemSlot3 = lpMsg->rew.Sock3;
-					item.m_ItemSlot4 = lpMsg->rew.Sock4;
-					item.m_ItemSlot5 = lpMsg->rew.Sock5;
-
-					item.Value();
-					pResult.Result = gObjShopBuyInventoryInsertItem(lpObj->m_Index,item);
-						
-					if ( pResult.Result != 0xFF )
-					{
-						DelTitanReward(aIndex,lpMsg->ID_Num);
-
-						if(lpMsg->rew.IsForeverFFFE == 1)
-							lpObj->pInventory[pResult.Result].m_Number = 0xFFFFFFFE;
-
-						ItemByteConvert((LPBYTE)&pResult.ItemInfo, item);
-						DataSend(aIndex, (LPBYTE)&pResult, pResult.h.size);
-
-						if(lpMsg->rew.VipMoney > 0)
-						{						
-							lpObj->AccountExtraInfoModified = 1;
-							lpObj->VipMoney += lpMsg->rew.VipMoney;
-							GCServerMsgStringSend(exVipMoney, lpObj->m_Index, 0x01);
-						}
-						if(lpMsg->rew.Zen > 0)
-						{
-							if((__int64)(lpMsg->rew.Zen + gObj[aIndex].Money) > (__int64)MAX_ZEN)
-								gObj[aIndex].Money = MAX_ZEN;
-							else
-								gObj[aIndex].Money += lpMsg->rew.Zen;
-
-							::GCMoneySend(aIndex, gObj[aIndex].Money);
-							GCServerMsgStringSend(exZen, lpObj->m_Index, 0x01);
-						}
-							
-						GCServerMsgStringSend("Get Reward Success!", aIndex, 0x01);
-						
-						char sbuf[512]={0};
-						wsprintf(sbuf,"[BotReward](%s)(%s) Buy Item:%d(%d %d) ID_DB:%d [LVL:%d O:%d L:%d S:%d E:%d]",
-							gObj[aIndex].AccountID,gObj[aIndex].Name,
-							lpMsg->rew.num, lpMsg->rew.num/512, lpMsg->rew.num-((int)(lpMsg->rew.num/512)*512), lpMsg->ID_Num,
-							lpMsg->rew.Level,lpMsg->rew.Opt,lpMsg->rew.Luck,lpMsg->rew.Skill,lpMsg->rew.Exc);
-						LogAddTD(sbuf);
-
-						BOTREWARD_LOG.Output(sbuf);
-					}
-				}else
-				{
-					time_t t = time(NULL);
-					localtime(&t);
-					DWORD iTime = (DWORD)t + lpMsg->rew.Days * 86400;
-					BYTE iItemPos = gObjInventoryInsertItem(&gObj[aIndex], ITEM_GET_TYPE(lpMsg->rew.num), ITEM_GET_INDEX(lpMsg->rew.num), lpMsg->rew.Level, iTime, 0xff,0,0,0,0,0);
-					
-					if ( iItemPos != (BYTE)-1 )
-					{
-						DelTitanReward(aIndex,lpMsg->ID_Num);
-						gObj[aIndex].pInventory[iItemPos].m_JewelOfHarmonyOption = 0;
-						if(lpMsg->rew.JOH > 0)
-						{
-							int btOptionLevel = gObj[aIndex].pInventory[iItemPos].m_Level;
-							if(btOptionLevel > ReadConfig.JOHLevelMax)
-								btOptionLevel = ReadConfig.JOHLevelMax;
-							gObj[aIndex].pInventory[iItemPos].m_JewelOfHarmonyOption |= lpMsg->rew.JOH << 4;
-							gObj[aIndex].pInventory[iItemPos].m_JewelOfHarmonyOption |= btOptionLevel & 0x0F;
-						}
-						gObj[aIndex].pInventory[iItemPos].Convert(lpMsg->rew.num, lpMsg->rew.Skill, lpMsg->rew.Luck, lpMsg->rew.Opt, lpMsg->rew.Exc, 0, 0, CURRENT_DB_VERSION);
-						BYTE btItemType=0;
-						btItemType |= (lpMsg->rew.num & 0x1E00 ) >> 5;
-						gObj[aIndex].pInventory[iItemPos].m_ItemOptionEx = btItemType+2;
-						gObj[aIndex].pInventory[iItemPos].m_ItemSlot1 = lpMsg->rew.Sock1;
-						gObj[aIndex].pInventory[iItemPos].m_ItemSlot2 = lpMsg->rew.Sock2;
-						gObj[aIndex].pInventory[iItemPos].m_ItemSlot3 = lpMsg->rew.Sock3;
-						gObj[aIndex].pInventory[iItemPos].m_ItemSlot4 = lpMsg->rew.Sock4;
-						gObj[aIndex].pInventory[iItemPos].m_ItemSlot5 = lpMsg->rew.Sock5;
-						::GCInventoryItemOneSend(aIndex, iItemPos);
-						MuItemShop.ItemSendTime(aIndex,iItemPos);					
-
-						if(lpMsg->rew.VipMoney > 0)
-						{						
-							lpObj->AccountExtraInfoModified = 1;
-							lpObj->VipMoney += lpMsg->rew.VipMoney;
-							GCServerMsgStringSend(exVipMoney, lpObj->m_Index, 0x01);
-						}
-						if(lpMsg->rew.Zen > 0)
-						{
-							if((__int64)(lpMsg->rew.Zen + gObj[aIndex].Money) > (__int64)MAX_ZEN)
-								gObj[aIndex].Money = MAX_ZEN;
-							else
-								gObj[aIndex].Money += lpMsg->rew.Zen;
-
-							::GCMoneySend(aIndex, gObj[aIndex].Money);
-							GCServerMsgStringSend(exZen, lpObj->m_Index, 0x01);
-						}
-
-						char sbuf[512]={0};
-						GCServerMsgStringSend("Get Reward Success!", lpObj->m_Index, 0x01);
-						wsprintf(sbuf,"[BotReward](%s)(%s) Buy Item:%d(%d %d) ID_DB:%d [LVL:%d O:%d L:%d S:%d E:%d]",
-							gObj[aIndex].AccountID,gObj[aIndex].Name,
-							lpMsg->rew.num, lpMsg->rew.num/512, lpMsg->rew.num-((int)(lpMsg->rew.num/512)*512), lpMsg->ID_Num,
-							lpMsg->rew.Level,lpMsg->rew.Opt,lpMsg->rew.Luck,lpMsg->rew.Skill,lpMsg->rew.Exc);
-						LogAddTD(sbuf);
-						BOTREWARD_LOG.Output(sbuf);
-					}
-				}
-			}else
-			{
-				if(lpMsg->rew.VipMoney > 0)
-				{						
-					lpObj->AccountExtraInfoModified = 1;
-					lpObj->VipMoney += lpMsg->rew.VipMoney;
-					GCServerMsgStringSend(exVipMoney, lpObj->m_Index, 0x01);
-				}
-				if(lpMsg->rew.Zen > 0)
-				{
-					if((__int64)(lpMsg->rew.Zen + gObj[aIndex].Money) > (__int64)MAX_ZEN)
-						gObj[aIndex].Money = MAX_ZEN;
-					else
-						gObj[aIndex].Money += lpMsg->rew.Zen;
-
-					::GCMoneySend(aIndex, gObj[aIndex].Money);
-					GCServerMsgStringSend(exZen, lpObj->m_Index, 0x01);
-				}
-
-				if(lpMsg->rew.Zen > 0 || lpMsg->rew.VipMoney > 0)
-					DelTitanReward(aIndex,lpMsg->ID_Num);
-			}
-		}else
-		{
-			GCServerMsgStringSend("You dont have rewards!", aIndex, 0x01);
-		}
-	}
 }
 
 //--
@@ -1171,6 +970,7 @@ void JGSetPlayerMarryDivorseInfo(char * Name)
 
 void DGGetAccountExtraInfo(SDHP_GETACCOUNTEXTRAINFO_SAVE * lpMsg)
 {
+	GremoryCase::InventorySaveLock lock;
 	char szId[11];
 	int aIndex = 0;
 	//PMSG_TALKRESULT pResult = {0};
@@ -1190,7 +990,10 @@ void DGGetAccountExtraInfo(SDHP_GETACCOUNTEXTRAINFO_SAVE * lpMsg)
 	if (( lpObj->m_Index == aIndex) && (!strcmp(lpMsg->AccountID,lpObj->AccountID)))
 	{
 		lpObj->Vip = lpMsg->Vip;
-		lpObj->VipMoney = lpMsg->VipMoney;
+		if (!lpObj->AccountExtraInfoReceived || lpObj->Connected != PLAYER_PLAYING) {
+			lpObj->VipMoney = lpMsg->VipMoney;
+			GremoryCase::AccountBalanceLoaded(aIndex,lpMsg->VipMoney);
+		}
 		lpObj->VipDays = lpMsg->VipDays;
 		lpObj->WarehouseVipCount = lpMsg->WarehouseVipCount;
 		lpObj->LuckyCoins = lpMsg->LuckyCoins;
@@ -1227,11 +1030,10 @@ void DGGetAccountExtraInfo(SDHP_GETACCOUNTEXTRAINFO_SAVE * lpMsg)
 
 void JGSetAccountExtraInfo(LPOBJ lpObj)
 {
+	GremoryCase::InventorySaveLock lock;
 	if (lpObj->AccountExtraInfoModified == 1 && 
 		lpObj->AccountExtraInfoReceived == 1)
 	{
-		lpObj->AccountExtraInfoModified = 0;
-
 		if(lpObj->ExWarehouseTmp > 0)
 			lpObj->ExWarehouse = lpObj->ExWarehouseTmp;
 
@@ -1250,7 +1052,8 @@ void JGSetAccountExtraInfo(LPOBJ lpObj)
 #endif
 		pMsg.LuckyCoins = lpObj->LuckyCoins;
 		pMsg.ExWarehouse = lpObj->ExWarehouse;
-		cDBSMng.Send((char*)&pMsg, pMsg.h.size);
+		if (GremoryCase::SendAccountSave(lpObj->m_Index,&pMsg,sizeof(pMsg)))
+			lpObj->AccountExtraInfoModified = 0;
 	} else 
 	{
 		if (lpObj->AccountExtraInfoReceived != 1)

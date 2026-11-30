@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "Plugins/GremoryCase/GremoryCase.h"
 #include "GameServer.h"
 #include "LogProc.h"
 #include "GameMain.h"
@@ -875,7 +876,7 @@ void ObjBotPet::OpenTrade(int index, int nindex)
 			memset(lpObj->TradeMap, (BYTE)-1, TRADE_BOX_SIZE );
 			memset(lpBot->TradeMap, (BYTE)-1, TRADE_BOX_SIZE );
 
-			gObjInventoryTrans(lpObj->m_Index);
+			if (!gObjInventoryTrans(lpObj->m_Index)) return;
 			GCTradeResponseSend(true, lpObj->m_Index, lpBot->Name, lpBot->Level, 0);
 			GCTradeOkButtonSend(lpObj->m_Index, 1);
 			lpObj->m_IfState.state = 1;
@@ -1226,13 +1227,7 @@ void ObjBotPet::OKTrade(int aIndex)
 				gObj[number].Money = 0;
 			}
 
-			__int64 tmpZen = (__int64)gObj[aIndex].Money + (__int64)gObj[number].TradeMoney;
-			if ( tmpZen > MAX_ZEN )
-			{
-				gObj[aIndex].Money = MAX_ZEN;
-			} else {
-				gObj[aIndex].Money += gObj[number].TradeMoney;
-			}
+			GremoryCase::CreditZen(aIndex,gObj[number].TradeMoney);
 
 			if(ReadConfig.TradeLog == TRUE)
 				TRADE_LOG.Output("[%s][%s] , To BOT: [%s] Money trade (%d) (%d)",gObj[aIndex].AccountID,gObj[aIndex].Name,gObj[number].Name,gObj[aIndex].TradeMoney,gObj[number].TradeMoney);

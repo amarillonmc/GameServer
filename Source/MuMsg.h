@@ -22,6 +22,7 @@ extern CMsg lMsg;
 struct _GUILD_INFO_STRUCT;
 
 void ResetNoticeLanguage(int index);
+bool SupportsStatSnapshot(int index);
 void ReceiveNoticeLanguage(int index, const BYTE *packet, int length);
 void RequestNoticeLanguage(int index);
 

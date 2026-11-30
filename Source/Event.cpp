@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "Plugins/GremoryCase/GremoryCase.h"
 #include "Event.h"
 #include "ItemBag.h"
 #include "logproc.h"
@@ -2184,7 +2185,7 @@ void EGRecvChangeRena( PMSG_ANS_RESET_EVENTCHIP* aRecv)
 
 	if ( aRecv->bSUCCESS != FALSE )
 	{
-		lpObj->Money += lpObj->EventChipCount * 3000;
+		GremoryCase::CreditZen(lpObj->m_Index,lpObj->EventChipCount * 3000);
 		GCMoneySend(aIndex, lpObj->Money);
 
 		ITEMBAG_DROP_LOG.Output("[EventChip] [%s][%s] ChangeRena AddMoney(%d)",
@@ -2300,7 +2301,7 @@ void EGRecvChangeStones( PMSG_ANS_RESET_EVENTCHIP* aRecv)
 
 	if ( aRecv->bSUCCESS != FALSE )
 	{
-		lpObj->Money += lpObj->iStoneCount * 3000;
+		GremoryCase::CreditZen(lpObj->m_Index,lpObj->iStoneCount * 3000);
 		GCMoneySend(aIndex, lpObj->Money);
 
 		ITEMBAG_DROP_LOG.Output("[Stones] [%s][%s] ChangeRena AddMoney(%d)",
@@ -2454,7 +2455,7 @@ void EGRecv2AnvRegSerial( PMSG_ANS_2ANIV_SERIAL* aRecv)
 				}
 			break;
 			case 6:
-				gObj[aRecv->iINDEX].Money += 500000;
+				GremoryCase::CreditZen(aRecv->iINDEX,500000);
 				GCMoneySend(aRecv->iINDEX, gObj[aRecv->iINDEX].Money);
 
 				if ( g_bRingEventItemTextLoad == FALSE )
@@ -2463,7 +2464,7 @@ void EGRecv2AnvRegSerial( PMSG_ANS_2ANIV_SERIAL* aRecv)
 				}
 			break;
 			case 7:
-				gObj[aRecv->iINDEX].Money += 50000;
+				GremoryCase::CreditZen(aRecv->iINDEX,50000);
 				GCMoneySend(aRecv->iINDEX, gObj[aRecv->iINDEX].Money);
 
 				if ( g_bRingEventItemTextLoad == FALSE )
@@ -2472,7 +2473,7 @@ void EGRecv2AnvRegSerial( PMSG_ANS_2ANIV_SERIAL* aRecv)
 				}
 			break;
 			case 8:	case 9:	case 10:
-				gObj[aRecv->iINDEX].Money += 30000;
+				GremoryCase::CreditZen(aRecv->iINDEX,30000);
 				GCMoneySend(aRecv->iINDEX, gObj[aRecv->iINDEX].Money);
 
 				if ( g_bRingEventItemTextLoad == FALSE )

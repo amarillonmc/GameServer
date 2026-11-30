@@ -53,6 +53,8 @@ bool HandleCommand(int index, const char* text) {
 }
 
 void Tick() {
+    // The original Reward Bot shares this delivery service even with its optional UI disabled.
+    GremoryCase::TickClaims();
     for (const Module& module : modules)
         if (enabled[module.id] && module.tick) module.tick();
 }

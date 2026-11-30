@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "Plugins/GremoryCase/GremoryCase.h"
 #include "GameServer.h"
 #include "LogProc.h"
 #include "GameMain.h"
@@ -302,6 +303,10 @@ void cResetSystem::Start(LPOBJ lpObj)
 
 	if( (MasterReset == FALSE && this->Normal.Enabled == 1) || (MasterReset == TRUE && this->Masters.Enabled == 1) )
 	{
+		if (!GremoryCase::FitsReservedWallet(lpObj->m_Index,0,static_cast<long long>(lpObj->VipMoney)+ResetTmp.AddVIPPoints)) {
+			GCServerMsgStringSend("Reward claim in progress. Please retry.",lpObj->m_Index,1);
+			return;
+		}
 		if(ResetTmp.LimitCount != -1)
 		{
 			if(lpObj->Resets >= ResetTmp.LimitCount)

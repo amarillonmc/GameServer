@@ -11,6 +11,7 @@
 	void SkillFrustrum()	-	Wrong Symbol NAmes of the zzmath functions
 */
 #include "stdafx.h"
+#include "Plugins/GremoryCase/GremoryCase.h"
 #include "Plugins/PartyReconnect/PartyReconnect.h"
 #include "user.h"
 #include "logproc.h"
@@ -7559,93 +7560,34 @@ int gObjLevelUp(LPOBJ lpObj, int iAddExp, int iMonsterType, int iEventType, int 
 
 
 
-BOOL gObjLevelUpPointAdd(BYTE type, LPOBJ lpObj)	// type : [1:Strength][2:Agility][3:Vitality][4:Energy][5:Leadership]
+BOOL gObjLevelUpPointAdd(BYTE type, LPOBJ lpObj, int count, int zenFee)
 {
-	if ( lpObj->Type > OBJ_NPC )
-	{
-		LogAddC(2, lMsg.Get(MSGGET(2, 9)), lpObj->AccountID, lpObj->Name, __FILE__, __LINE__);
+	if (lpObj->Type != OBJ_USER || lpObj->Class >= _countof(ReadConfig.MaxPoints) ||
+		type >= _countof(ReadConfig.MaxPoints[0]) || count < 1 || count > lpObj->LevelUpPoint ||
+		lpObj->Money < zenFee)
 		return FALSE;
-	}
 
-	if ( lpObj->LevelUpPoint < 1 )
-	{
+	WORD* stats[] = { &lpObj->Strength, &lpObj->Dexterity, &lpObj->Vitality, &lpObj->Energy, &lpObj->Leadership };
+	WORD& stat = *stats[type];
+	const int maximum = (std::min)(ReadConfig.MaxPoints[lpObj->Class][type], 65535);
+	if (maximum < stat || count > maximum - stat)
 		return FALSE;
-	}
 
-	switch ( type )
+	stat += static_cast<WORD>(count);
+	lpObj->LevelUpPoint -= count;
+	lpObj->Money -= zenFee;
+	if (type == 2)
 	{
-		case 0:
-		{
-			if((lpObj->Strength+1) <= ReadConfig.MaxPoints[lpObj->Class][type])
-			{
-				lpObj->Strength++;
-			}
-			else
-			{
-				return FALSE;
-			}
-		}break;
-
-		case 1:
-		{
-			if((lpObj->Dexterity+1) <= ReadConfig.MaxPoints[lpObj->Class][type])
-			{
-				lpObj->Dexterity++;
-			}else
-			{
-				return FALSE;
-			}
-		}break;
-
-		case 2:
-		{
-			if((lpObj->Vitality+1) <= ReadConfig.MaxPoints[lpObj->Class][type])
-			{
-				lpObj->Vitality++;
-
-				lpObj->MaxLife += lpObj->VitalityToLife;
-				gObjCalcMaxLifePower(lpObj->m_Index);
-			}else
-			{
-				return FALSE;
-			}
-		}break;
-
-		case 3:
-		{
-			if((lpObj->Energy+1) <= ReadConfig.MaxPoints[lpObj->Class][type])
-			{
-				lpObj->Energy++;
-				lpObj->MaxMana += lpObj->EnergyToMana;
-			}else
-			{
-				return FALSE;
-			}
-		}break;
-
-		case 4:
-		{
-			if((lpObj->Leadership+1) <= ReadConfig.MaxPoints[lpObj->Class][type])
-			{
-				lpObj->Leadership++;
-			}else
-			{
-				return FALSE;
-			}
-		}break;
+		lpObj->MaxLife += lpObj->VitalityToLife * count;
+		gObjCalcMaxLifePower(lpObj->m_Index);
 	}
+	else if (type == 3)
+		lpObj->MaxMana += lpObj->EnergyToMana * count;
 
-	lpObj->LevelUpPoint--;
+	// Combat formulas, equipment eligibility, SD/AG and the resource packets share this path.
 	gObjCalCharacter(lpObj->m_Index);
-
 	return TRUE;
 }
-
-
-
-
-
-
 
 void gObjMonsterItemLoadScript(LPOBJ lpObj, char* script_file)
 {
@@ -11896,6 +11838,7 @@ void gObjLifeCheck(LPOBJ lpTargetObj, LPOBJ lpObj, int AttackDamage, int DamageS
 
 BOOL gObjInventoryTrans(int aIndex)
 {
+	if (GremoryCase::IsClaimPending(aIndex)) return FALSE;
 	if ( ((aIndex< 0)?FALSE:(aIndex > OBJMAX-1)?FALSE:TRUE) == FALSE )
 	{
 		LogAdd("error : %s %d", __FILE__, __LINE__);
@@ -17096,21 +17039,8 @@ void gObjTradeOkButton(int aIndex)
 			gObj[number].Money = 0;
 		}
 
-		__int64 tmpZen = (__int64)gObj[aIndex].Money + (__int64)gObj[number].TradeMoney;
-		if (tmpZen > (__int64)MAX_ZEN)
-		{
-			gObj[aIndex].Money = MAX_ZEN;
-		} else {
-			gObj[aIndex].Money += gObj[number].TradeMoney;
-		}
-
-		tmpZen = (__int64)gObj[number].Money + (__int64)gObj[aIndex].TradeMoney;
-		if ( tmpZen > MAX_ZEN)
-		{
-			gObj[number].Money = MAX_ZEN;
-		} else {
-			gObj[number].Money += gObj[aIndex].TradeMoney;
-		}
+		GremoryCase::CreditZen(aIndex,gObj[number].TradeMoney);
+		GremoryCase::CreditZen(number,gObj[aIndex].TradeMoney);
 
 		//LogAddTD(lMsg.Get(540),gObj[aIndex].AccountID,gObj[aIndex].Name,gObj[number].AccountID,gObj[number].Name,gObj[aIndex].TradeMoney,gObj[number].TradeMoney);
 		if(ReadConfig.TradeLog == TRUE)

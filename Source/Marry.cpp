@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "Plugins/GremoryCase/GremoryCase.h"
 #include "Marry.h"
 #include "GameServer.h"
 #include "LogProc.h"
@@ -320,13 +321,17 @@ void MarrySystem::Divorce(LPOBJ lpObj)
 	
 		if(WhoID >= 0)
 		{
+			if (!GremoryCase::FitsReservedWallet(WhoID,static_cast<long long>(gObj[WhoID].Money)+this->ZenDivorce,0)) {
+				GCServerMsgStringSend("Reward claim in progress. Please retry.",lpObj->m_Index,1);
+				return;
+			}
 			int MeZen = (lpObj->Money - this->ZenDivorce);
 			
 			if(MeZen >= 0)
 			{
 				lpObj->Money = MeZen;
 				CGZenSend(lpObj->m_Index);				
-				gObj[WhoID].Money += this->ZenDivorce;
+				GremoryCase::CreditZen(WhoID,this->ZenDivorce);
 				CGZenSend(gObj[WhoID].m_Index);
 
 				lpObj->PlayerExtraInfoModified = 1;

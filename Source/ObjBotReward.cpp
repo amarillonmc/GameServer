@@ -6,6 +6,7 @@
 #include "SCFExDBProtocol.h"
 #include "SCFExDB_Defines.h"
 #include "ObjBotReward.h"
+#include "Plugins/GremoryCase/GremoryCase.h"
 #include "ObjUseSkill.h"
 #include "DevilSquare.h"
 #include "BloodCastle.h"
@@ -268,8 +269,7 @@ BOOL ObjBotReward::TradeOpen(int index, int nindex)
 	if(number == -1)
 		return 0;
 
-	GetPlayerExtraInfo(index,SCFExDB_GSSend_GetBotReward);
-	ChatTargetSend(&gObj[this->bot.index],"Wait, i will check i have some reward for you!",index);
+	GremoryCase::ClaimFromBot(index);
 	return 1;
 }
 

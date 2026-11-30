@@ -357,7 +357,6 @@ void GDCreatePetBot(int aIndex,int BotNum,char * Name);
 void SendRaceInfo(int aIndex);
 void SendRaceReward();
 void SendReward(int aIndex, int FromEvent, botReward_Data_Struct rew);
-void GetTitanReward(SDHP_GETREWARD_INFOSAVE * lpMsg);
 #endif
 
 
