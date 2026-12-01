@@ -2222,6 +2222,7 @@ end
 end
 0
 236	0	0	175	120	3 // Golden Archer  => Lorencia
+210	0	0	128	124	3 // Sand Cat => Lorencia
 226	0	0	122	110	3 // Trainer  => Lorencia
 230	0	0	62	130	3 // Wandering Merchant Alex  => Lorencia
 250	0	0	183	137	2 // Wandering Merchant  => Lorencia
