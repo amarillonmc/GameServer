@@ -12,6 +12,7 @@
 */
 #include "stdafx.h"
 #include "Plugins/GremoryCase/GremoryCase.h"
+#include "Plugins/PandoraMining/PandoraMining.h"
 #include "Plugins/PartyReconnect/PartyReconnect.h"
 #include "user.h"
 #include "logproc.h"
@@ -5547,6 +5548,8 @@ BOOL gObjGameClose(int aIndex)
 		return FALSE;
 	}
 
+	PandoraMining::Leave(aIndex);
+
 	if ( lpObj->m_RecallMon >= 0 )
 	{
 		gObjMonsterCallKill(lpObj->m_Index);
@@ -5714,6 +5717,8 @@ short gObjDel(int index)
 	{
 		return 0;
 	}
+
+	if (lpObj->Type == OBJ_NPC) PandoraMining::NpcRemoved(index);
 
 	if ( MAX_MAP_RANGE(lpObj->MapNumber) )
 	{
@@ -8187,6 +8192,8 @@ void gObjUserDie(LPOBJ lpObj, LPOBJ lpTargetObj)
 	{
 		return;
 	}
+
+	PandoraMining::Leave(lpObj->m_Index);
 
 	gObjSetKillCount(lpObj->m_Index,0);
 
@@ -23871,6 +23878,8 @@ void gObjTeleport(int aIndex, int map, int x, int y)
 			return;
 		}
 	}
+
+	PandoraMining::Leave(aIndex);
 
 	lpObj->m_State = 32;
 	gObj[aIndex].X = x;

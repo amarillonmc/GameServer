@@ -1,0 +1,24 @@
+# 右手采矿武器。按从上到下第一条匹配；属性不改写物品，离开矿点仍是原武器。
+# group index minLevel requireSkill requireLuck minOption requiredExcellentMask minExcellentCount successBonusBp yieldBonusPercent overridePool
+# minLevel 为强化等级。requireSkill/requireLuck 取 0 或 1；minOption 取 TT 追加档 0–7。
+# requiredExcellentMask 使用卓越属性位（1/2/4/8/16/32，可相加），minExcellentCount 是至少几条卓越。
+# 成功加成单位为万分点（500 = +5 个百分点），产量加成 20 = +20%，overridePool=-1 沿用阶段的基础池。
+# 默认高品质规则：+7 且至少一条卓越的末日之斧、波刃剑或短剑。
+1 8 7 0 0 0 0 1 500 20 -1
+0 0 7 0 0 0 0 1 500 20 -1
+0 1 7 0 0 0 0 1 500 20 -1
+# 普通末日之斧和斗神之斧也有不同表现；基础斧头和两件全职业武器均可直接开采。
+1 8 0 0 0 0 0 0 200 0 -1
+1 7 0 0 1 0 0 0 300 0 -1
+1 1 0 0 0 0 0 0 0 0 -1
+1 2 0 0 0 0 0 0 0 0 -1
+1 3 0 0 0 0 0 0 0 0 -1
+1 4 0 0 0 0 0 0 0 0 -1
+1 5 0 0 0 0 0 0 0 0 -1
+1 6 0 0 0 0 0 0 0 0 -1
+1 7 0 0 0 0 0 0 0 0 -1
+0 0 0 0 0 0 0 0 0 0 -1
+0 1 0 0 0 0 0 0 0 0 -1
+# 自设装备池示例：启用 Rewards.txt 的池 2，然后把下面一行移到本表顶部并去掉 #。
+# 1 8 9 0 1 0 0 1 500 20 2
+end

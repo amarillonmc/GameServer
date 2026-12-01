@@ -6,6 +6,7 @@
 //	GS-N	1.00.18	JPN	0x0042FBF0	-	Completed
 #include "stdafx.h"
 #include "Plugins/GremoryCase/GremoryCase.h"
+#include "Plugins/PandoraMining/PandoraMining.h"
 #include "protocol.h"
 #include "user.h"
 #include "giocp.h"
@@ -5834,6 +5835,8 @@ void CGTalkRequestRecv(PMSG_TALKREQUEST * lpMsg, int aIndex)
 	{
 		return;
 	}
+
+	if (PandoraMining::Talk(aIndex, DealerNumber)) return;
 
 	StudioBindings::ReadStock lock;
 	const int customShop = StudioShopForNpc(gObj[DealerNumber]);

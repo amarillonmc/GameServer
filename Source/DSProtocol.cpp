@@ -8,6 +8,7 @@
 
 #include "stdafx.h"
 #include "Plugins/GremoryCase/GremoryCase.h"
+#include "Plugins/PandoraMining/MiningRewards.h"
 #include "Plugins/PartyReconnect/PartyReconnect.h"
 #include "NoticeRelay.h"
 #include "DSProtocol.h"
@@ -71,6 +72,9 @@ void DataServerProtocolCore(BYTE protoNum, unsigned char* aRecv, int aLen)
 Again2:
 	switch ( protoNum )
 	{
+		case MiningWire::Head:
+			MiningRewards::Receive(aRecv,aLen);
+			break;
 		case 0x76:
 			GremoryCase::Receive(aRecv, aLen);
 			break;

@@ -24,7 +24,9 @@ function Install-DefaultConfig([string]$relativePath){
     catch [IO.IOException] { if(!(Test-Path -LiteralPath $target -PathType Leaf)){throw} }
 }
 foreach($plugin in Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'ServerConfigs/data/Plugins') -Directory){
-    Install-DefaultConfig "data/Plugins/$($plugin.Name)/settings.ini"
+    foreach($file in Get-ChildItem -LiteralPath $plugin.FullName -File){
+        Install-DefaultConfig "data/Plugins/$($plugin.Name)/$($file.Name)"
+    }
 }
 foreach($relativePath in "$name/StudioBindings.ini",'data/Shops/ExtraSupplies.txt','data/Shops/ExtraArmory.txt'){
     Install-DefaultConfig $relativePath

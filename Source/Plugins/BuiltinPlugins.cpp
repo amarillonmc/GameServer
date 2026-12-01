@@ -3,6 +3,8 @@
 #include "PartyReconnect/PartyReconnect.h"
 #include "GremoryCase/GremoryCase.h"
 #include "EventCalendar/EventCalendar.h"
+#include "PandoraMining/PandoraMining.h"
+#include "PandoraMining/MiningRewards.h"
 #include "LogProc.h"
 #include "user.h"
 
@@ -18,12 +20,14 @@ struct Module {
 const Module modules[] = {
     {PartyReconnectId, "PartyReconnect", PartyReconnect::Load, nullptr, PartyReconnect::Expire},
     {GremoryCaseId, "GremoryCase", GremoryCase::Load, GremoryCase::HandleCommand, GremoryCase::Tick},
-    {EventCalendarId, "EventCalendar", EventCalendar::Load, EventCalendar::HandleCommand, nullptr}
+    {EventCalendarId, "EventCalendar", EventCalendar::Load, EventCalendar::HandleCommand, nullptr},
+    {PandoraMiningId, "PandoraMining", PandoraMining::Load, nullptr, nullptr}
 };
 bool enabled[Count] = {};
 }
 
 void Initialize(const char* commonIni) {
+    PandoraMining::Shutdown();
     for (const Module& module : modules) {
         if (!GetPrivateProfileIntA("Plugins", module.key, 1, commonIni)) {
             enabled[module.id] = false;
@@ -55,6 +59,8 @@ bool HandleCommand(int index, const char* text) {
 void Tick() {
     // The original Reward Bot shares this delivery service even with its optional UI disabled.
     GremoryCase::TickClaims();
+    MiningRewards::Tick();
+    PandoraMining::Tick();
     for (const Module& module : modules)
         if (enabled[module.id] && module.tick) module.tick();
 }

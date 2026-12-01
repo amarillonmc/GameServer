@@ -1411,6 +1411,9 @@
     <ClCompile Include="Plugins\PartyReconnect\PartyReconnect.cpp"><AdditionalIncludeDirectories>$(ProjectDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
     <ClCompile Include="Plugins\GremoryCase\GremoryCase.cpp"><AdditionalIncludeDirectories>$(ProjectDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
     <ClCompile Include="Plugins\EventCalendar\EventCalendar.cpp"><AdditionalIncludeDirectories>$(ProjectDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
+    <ClCompile Include="Plugins\PandoraMining\PandoraMining.cpp"><AdditionalIncludeDirectories>$(ProjectDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
+    <ClCompile Include="Plugins\PandoraMining\MiningRules.cpp"><AdditionalIncludeDirectories>$(ProjectDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
+    <ClCompile Include="Plugins\PandoraMining\MiningRewards.cpp"><AdditionalIncludeDirectories>$(ProjectDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
     <ClCompile Include="VIPSystem.cpp" />
     <ClCompile Include="..\common\winutil.cpp">
       <PreprocessorDefinitions Condition="'$(Configuration)|$(Platform)'=='DebugRelease|Win32'">%(PreprocessorDefinitions)</PreprocessorDefinitions>
@@ -2264,6 +2267,10 @@
     <ClInclude Include="Plugins\PartyReconnect\PartyReconnect.h" />
     <ClInclude Include="Plugins\GremoryCase\GremoryCase.h" />
     <ClInclude Include="Plugins\EventCalendar\EventCalendar.h" />
+    <ClInclude Include="Plugins\PandoraMining\PandoraMining.h" />
+    <ClInclude Include="Plugins\PandoraMining\MiningRules.h" />
+    <ClInclude Include="Plugins\PandoraMining\MiningRewards.h" />
+    <ClInclude Include="Plugins\PandoraMining\MiningWire.h" />
     <ClInclude Include="..\include\Readscript.h" />
     <ClInclude Include="resource.h" />
     <ClInclude Include="spe.h" />
