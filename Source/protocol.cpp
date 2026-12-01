@@ -3287,7 +3287,7 @@ void GCMagicListOneSend(int aIndex, char Pos, WORD type, BYTE level, BYTE skill,
 	pList.Pos = Pos;
 	pList.MagicInfo[DBM_TYPE] = LOBYTE(type);
 	pList.MagicInfo[DBM_LEVEL] = HIBYTE(type);
-	pList.MagicInfo[DMB_UNKOW] |= skill & 0x07;
+	pList.MagicInfo[DMB_UNKOW] = skill & 0x07;
 	memcpy(&sendbuf[lOfs], &pList, sizeof(pList));
 	lOfs+= sizeof(pList);
 	pCount.h.size = lOfs;
@@ -3311,7 +3311,7 @@ void GCMagicListOneDelSend(int aIndex, char Pos, WORD type, BYTE level, BYTE ski
 	pList.Pos = Pos;
 	pList.MagicInfo[DBM_TYPE] = LOBYTE(type);
 	pList.MagicInfo[DBM_LEVEL] = HIBYTE(type);
-	pList.MagicInfo[DMB_UNKOW] |= skill & 0x07;
+	pList.MagicInfo[DMB_UNKOW] = skill & 0x07;
 	memcpy(&sendbuf[lOfs], &pList, sizeof(pList));
 	lOfs+= sizeof(pList);
 	pCount.h.size = lOfs;
@@ -3402,7 +3402,7 @@ void GCMagicListMultiSend(LPOBJ lpObj, BYTE btListType)
 
 	if(MaxOverFlow > 0)
 	{
-		for(int i=MaxBuf;i<MaxBuf+MaxOverFlow;i++)
+		for(int i=MaxBuf;i<MAX_MAGIC;i++)
 		{
 			if ( lpObj->Magic[i].IsMagic() == TRUE )
 			{
@@ -13737,6 +13737,13 @@ void GCTeleportSend(LPOBJ lpObj, WORD MoveNumber, BYTE MapNumber, BYTE MapX, BYT
 
 
 
+// Evil Spirit, the weapon variant, and the two legacy master branches share their hit timing.
+static bool IsEvilSpiritAreaSkill(WORD skill)
+{
+	return skill == AT_SKILL_EVIL || skill == AT_SKILL_SWORD_STORM ||
+		(skill >= 445 && skill <= 449) || (skill >= 530 && skill <= 534);
+}
+
 void CGBeattackRecv(unsigned char* lpRecv, int aIndex, int magic_send)
 {
 	if(OBJMAX_RANGE(aIndex) == 0)
@@ -13829,6 +13836,12 @@ void CGBeattackRecv(unsigned char* lpRecv, int aIndex, int magic_send)
 			return;
 		}
 
+		if (gObj[aIndex].Type == OBJ_USER && lpMagic->m_Skill == AT_SKILL_SWORD_STORM &&
+			gObj[aIndex].UseMagicNumber != AT_SKILL_SWORD_STORM)
+		{
+			return;
+		}
+
 		// Avoid use Skill of the following types
 		if ( lpMagic->m_Skill == 42 ||
 			 lpMagic->m_Skill == 43 ||
@@ -13905,17 +13918,7 @@ void CGBeattackRecv(unsigned char* lpRecv, int aIndex, int magic_send)
 
 		if (	 lpMagic->m_Skill != 8
 			  && lpMagic->m_Skill != 150
-			  && lpMagic->m_Skill != 445
-			  && lpMagic->m_Skill != 446
-			  && lpMagic->m_Skill != 447
-			  && lpMagic->m_Skill != 448
-			  && lpMagic->m_Skill != 449
-			  && lpMagic->m_Skill != 530
-			  && lpMagic->m_Skill != 531
-			  && lpMagic->m_Skill != 532
-			  && lpMagic->m_Skill != 533
-			  && lpMagic->m_Skill != 534
-			  && lpMagic->m_Skill != 9
+			  && !IsEvilSpiritAreaSkill(lpMagic->m_Skill)
 			  && lpMagic->m_Skill != 440
 			  && lpMagic->m_Skill != 441
 			  && lpMagic->m_Skill != 442
@@ -14018,7 +14021,7 @@ void CGBeattackRecv(unsigned char* lpRecv, int aIndex, int magic_send)
 			tNumber = MAKE_NUMBERW(lpMsg->NumberH, lpMsg->NumberL);
 			LPOBJ lpObj = &gObj[aIndex];
 
-			if ( lpMsg->MagicKey  && (lpMagic->m_Skill == 9 || ((lpMagic->m_Skill >= 445 && lpMagic->m_Skill <= 449) || (lpMagic->m_Skill >= 530 && lpMagic->m_Skill <= 534))))	// "Evil Spirit"
+			if ( lpMsg->MagicKey  && IsEvilSpiritAreaSkill(lpMagic->m_Skill))	// "Evil Spirit"
 			{
 				if ( lpObj->DurMagicKeyChecker.IsValidDurationTime(lpMsg->MagicKey) == FALSE )
 				{
@@ -14183,6 +14186,12 @@ void CGBeattackRecv(unsigned char* lpRecv, int aIndex, int magic_send)
 			return;
 		}
 
+		if (gObj[aIndex].Type == OBJ_USER && lpMagic->m_Skill == AT_SKILL_SWORD_STORM &&
+			gObj[aIndex].UseMagicNumber != AT_SKILL_SWORD_STORM)
+		{
+			return;
+		}
+
 		// Avoid use Skill of the following types
 		if ( lpMagic->m_Skill == 42 ||
 			 lpMagic->m_Skill == 43 ||
@@ -14258,17 +14267,7 @@ void CGBeattackRecv(unsigned char* lpRecv, int aIndex, int magic_send)
 		//	78	"#Unknown"
 
 		if (	 lpMagic->m_Skill != 8
-			  && lpMagic->m_Skill != 445
-			  && lpMagic->m_Skill != 446
-			  && lpMagic->m_Skill != 447
-			  && lpMagic->m_Skill != 448
-			  && lpMagic->m_Skill != 449
-			  && lpMagic->m_Skill != 530
-			  && lpMagic->m_Skill != 531
-			  && lpMagic->m_Skill != 532
-			  && lpMagic->m_Skill != 533
-			  && lpMagic->m_Skill != 534
-			  && lpMagic->m_Skill != 9
+			  && !IsEvilSpiritAreaSkill(lpMagic->m_Skill)
 			  && lpMagic->m_Skill != 440
 			  && lpMagic->m_Skill != 441
 			  && lpMagic->m_Skill != 442
@@ -14370,7 +14369,7 @@ void CGBeattackRecv(unsigned char* lpRecv, int aIndex, int magic_send)
 			tNumber = MAKE_NUMBERW(lpMsg->NumberH, lpMsg->NumberL);
 			LPOBJ lpObj = &gObj[aIndex];
 
-			if ( lpMsg->MagicKey  && (lpMagic->m_Skill == 9 || ((lpMagic->m_Skill >= 445 && lpMagic->m_Skill <= 449) || (lpMagic->m_Skill >= 530 && lpMagic->m_Skill <= 534))))	// "Evil Spirit"
+			if ( lpMsg->MagicKey  && IsEvilSpiritAreaSkill(lpMagic->m_Skill))	// "Evil Spirit"
 			{
 				if ( lpObj->DurMagicKeyChecker.IsValidDurationTime(lpMsg->MagicKey) == FALSE )
 				{

@@ -266,6 +266,7 @@ BOOL CObjUseSkill::EnableSkill(WORD Skill)
 	if(	Skill != 150
 		&& Skill != AT_SKILL_STORM
 		&& Skill != AT_SKILL_EVIL
+		&& Skill != AT_SKILL_SWORD_STORM
 		&& Skill != AT_SKILL_FLAME
 		&& Skill != AT_SKILL_HELL
 		&& Skill != AT_SKILL_BLAST
@@ -645,6 +646,10 @@ void CObjUseSkill::UseSkill(int aIndex, CMagicInf * lpMagic, BYTE x, BYTE y, BYT
 
 void CObjUseSkill::UseSkill(int aIndex, int aTargetIndex, CMagicInf * lpMagic)
 {
+	// Its targets arrive from the duration cast, after the mana has been spent.
+	if (lpMagic->m_Skill == AT_SKILL_SWORD_STORM)
+		return;
+
 	LPOBJ lpObj = &gObj[aIndex];
 
 	int bCombo = 0;

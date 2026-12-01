@@ -2083,6 +2083,7 @@ int gObjPosMagicAttack(LPOBJ lpObj, class CMagicInf* lpMagic, unsigned char x, u
 int gObjMagicAdd(LPOBJ lpObj, WORD aSkill, unsigned char Level);
 int gObjMagicAddResetCheck(LPOBJ lpObj, WORD aSkill, unsigned char Level);
 BOOL gObjMagicExist(LPOBJ lpObj, WORD Skill, int & SkillPosition);
+void gObjSyncSwordStorm(LPOBJ lpObj);
 int gObjMagicDel(LPOBJ lpObj, WORD aSkill, unsigned char Level);
 void gObjMagicDelAll(LPOBJ lpObj);
 int gObjMagicAdd(LPOBJ lpObj, unsigned char Type, WORD Index, unsigned char Level, WORD& SkillNumber);

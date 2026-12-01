@@ -3733,7 +3733,8 @@ BOOL gObjSetCharacter(LPBYTE lpdata, int aIndex, bool hasSavedPosition)
 				}
 
 				// Main Engine of Add Skills
-				if (itype != AT_SKILL_BLOCKING && 
+				if (itype != AT_SKILL_SWORD_STORM &&
+					itype != AT_SKILL_BLOCKING &&
 					itype != AT_SKILL_FALLINGSLASH && 
 					itype != AT_SKILL_LUNGE && 
 					itype != AT_SKILL_UPPERCUT && 
@@ -12129,7 +12130,10 @@ BYTE gObjInventoryDeleteItem(int aIndex ,int itempos)
 {
 	if(itempos < INVETORY_WEAR_SIZE)
 	{
-		int MagicDel = gObjMagicDel(&gObj[aIndex],gObj[aIndex].pInventory[itempos].m_Special[0],gObj[aIndex].pInventory[itempos].m_Level);
+		CItem& item = gObj[aIndex].pInventory[itempos];
+		int MagicDel = -1;
+		if (item.m_Special[0] != AT_SKILL_EVIL)
+			MagicDel = gObjMagicDel(&gObj[aIndex], item.m_Special[0], item.m_Level);
 
 		if(MagicDel >= 0)
 		{
@@ -12139,6 +12143,8 @@ BYTE gObjInventoryDeleteItem(int aIndex ,int itempos)
 		}
 
 		gObj[aIndex].pInventory[itempos].Clear();
+		if (itempos == 0 || itempos == 1)
+			gObjSyncSwordStorm(&gObj[aIndex]);
 	}
 	else
 	{
@@ -14369,7 +14375,7 @@ BYTE gObjInventoryInsertItemPos(int aIndex, CItem item, int pos, BOOL RequestChe
 	{
 		CItem * lpItem = &lpObj->pInventory[pos];
 
-		if(lpItem->m_SkillOption)
+		if(lpItem->m_SkillOption && lpItem->m_Special[0] != AT_SKILL_EVIL)
 		{
 			int result = gObjWeaponMagicAdd(lpObj,lpItem->m_Special[0],lpItem->m_Level);
 
@@ -15773,7 +15779,7 @@ BYTE gObjInventoryMoveItem(int aIndex, unsigned char source, unsigned char targe
 				if(target < INVETORY_WEAR_SIZE)
 				{
 					CItem * lpItem = &lpObj->pInventory[target];
-					if(lpItem->m_SkillOption)
+					if(lpItem->m_SkillOption && lpItem->m_Special[0] != AT_SKILL_EVIL)
 					{
 						int s_pos = gObjWeaponMagicAdd(&gObj[aIndex],lpItem->m_Special[0],lpItem->m_Level);
 						if(s_pos >= 0)
@@ -24028,8 +24034,58 @@ class CMagicInf* gObjGetMagic(LPOBJ lpObj, int mIndex)
 }
 
 
+static CItem* EquippedSwordSkillSource(LPOBJ lpObj, WORD skill)
+{
+	for (int hand = 0; hand < 2; ++hand)
+	{
+		CItem& weapon = lpObj->pInventory[hand];
+		bool grantsSkill = skill == AT_SKILL_SWORD_STORM
+			? (weapon.m_Type == ITEMGET(0,10) || weapon.m_Type == ITEMGET(0,114))
+			: (weapon.m_Type >= 0 && weapon.m_SkillOption && weapon.m_Special[0] == skill);
+		if (grantsSkill && weapon.m_IsValidItem && weapon.IsClass(lpObj->Class, lpObj->ChangeUP))
+			return &weapon;
+	}
+	return NULL;
+}
+
+static void SyncEquippedSwordSkill(LPOBJ lpObj, WORD skill)
+{
+	CItem* weapon = EquippedSwordSkillSource(lpObj, skill);
+	int slot;
+	if (gObjMagicExist(lpObj, skill, slot))
+	{
+		if (weapon || (!lpObj->Magic[slot].m_FromEquippedSword && skill != AT_SKILL_SWORD_STORM))
+			return;
+		lpObj->Magic[slot].Clear();
+		--lpObj->MagicCount;
+		if (lpObj->UseMagicNumber == skill)
+			lpObj->UseMagicNumber = 0;
+		GCMagicListOneDelSend(lpObj->m_Index, slot, skill, 0, skill, 0);
+	}
+	else if (weapon)
+	{
+		const BYTE level = skill == AT_SKILL_SWORD_STORM ? 0 : weapon->m_Level;
+		slot = gObjWeaponMagicAdd(lpObj, skill, level);
+		if (slot >= 0)
+		{
+			lpObj->Magic[slot].m_FromEquippedSword = true;
+			GCMagicListOneSend(lpObj->m_Index, slot, skill, level, skill, 0);
+		}
+	}
+}
+
+void gObjSyncSwordStorm(LPOBJ lpObj)
+{
+	if (lpObj->Type != OBJ_USER)
+		return;
+	SyncEquippedSwordSkill(lpObj, AT_SKILL_SWORD_STORM);
+	// Fatal Crest also grants its legacy +Skill when the character has not learned it.
+	SyncEquippedSwordSkill(lpObj, AT_SKILL_EVIL);
+}
+
 CMagicInf * gObjGetMagicSearch(LPOBJ lpObj, WORD skillnumber)
 {
+
 
 	if(skillnumber == 58)
 	{
@@ -24042,6 +24098,9 @@ CMagicInf * gObjGetMagicSearch(LPOBJ lpObj, WORD skillnumber)
 		{
 			if(lpObj->Magic[n].m_Skill == skillnumber)
 			{
+				if ((lpObj->Magic[n].m_FromEquippedSword || skillnumber == AT_SKILL_SWORD_STORM) &&
+					!EquippedSwordSkillSource(lpObj, skillnumber))
+					return NULL;
 				if(gObjMagicEnergyCheck(lpObj,lpObj->Magic[n].m_Skill) == 0
 #if (PACK_EDITION>=3)
 					&& lpObj->IsBot == 0
@@ -24267,6 +24326,7 @@ int  gObjMagicAdd(LPOBJ lpObj, BYTE Type, WORD Index, BYTE Level, WORD & SkillNu
 {
 
 	int skill = -1,n,reqeng,reqleadership;
+	int borrowedSlot = -1;
 
 	skill = GetSkillNumberInex(Type,Index,Level);
 
@@ -24332,6 +24392,11 @@ int  gObjMagicAdd(LPOBJ lpObj, BYTE Type, WORD Index, BYTE Level, WORD & SkillNu
 
 			if(lpObj->Magic[n].m_Skill == skill)
 			{
+				if (skill == AT_SKILL_EVIL && lpObj->Magic[n].m_FromEquippedSword)
+				{
+					borrowedSlot = n;
+					continue;
+				}
 				GCServerMsgStringSend ("Skill Exists!",lpObj->m_Index,0x01 );
 				LogAdd(lMsg.Get(552));
 				return -1;
@@ -24503,6 +24568,14 @@ int  gObjMagicAdd(LPOBJ lpObj, BYTE Type, WORD Index, BYTE Level, WORD & SkillNu
 				}
 			}
 		}
+	}
+
+	if (borrowedSlot >= 0)
+	{
+		lpObj->Magic[borrowedSlot].m_FromEquippedSword = false;
+		lpObj->Magic[borrowedSlot].m_Level = Level;
+		SkillNumber = skill;
+		return borrowedSlot;
 	}
 
 	skill = -1;

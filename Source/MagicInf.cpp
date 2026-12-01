@@ -30,6 +30,7 @@ CMagicInf::~CMagicInf()
 
 void CMagicInf::Clear()
 {
+	this->m_FromEquippedSword = false;
 	this->m_Skill  = -1;
 	this->m_Level  = 0;
 	this->m_MasterSkill = 0;
@@ -281,13 +282,16 @@ void MagicByteConvert(unsigned char* buf, CMagicInf* const Magici, int maxmagic)
 
 	for (int index = 0;index < maxmagic;index++)
 	{
-		buf[n] = LOBYTE(Magici[index].m_Skill);
+		// Derived skills are rebuilt from both hands. A learned Evil Spirit keeps its own slot.
+		const bool derived = Magici[index].m_FromEquippedSword || Magici[index].m_Skill == AT_SKILL_SWORD_STORM;
+		const WORD savedSkill = derived ? 0xFFFF : Magici[index].m_Skill;
+		buf[n] = LOBYTE(savedSkill);
 		n++;
 
-		buf[n] = HIBYTE(Magici[index].m_Skill);
+		buf[n] = HIBYTE(savedSkill);
 		n++;
 
-		buf[n] = Magici[index].m_Level << 3;
+		buf[n] = savedSkill == 0xFFFF ? 0 : Magici[index].m_Level << 3;
 		n++;
 	}
 }

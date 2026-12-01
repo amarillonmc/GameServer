@@ -671,7 +671,8 @@ BOOL CObjAttack::Attack(LPOBJ lpObj, LPOBJ lpTargetObj, CMagicInf* lpMagic,  int
 			if ( (	lpObj->Class == CLASS_WIZARD || 
 					lpObj->Class == CLASS_MAGICGLADIATOR || 
 					lpObj->Class == CLASS_RAGEFIGHTER || 
-					lpObj->Class == CLASS_SUMMONER ) && skill )
+					lpObj->Class == CLASS_SUMMONER ||
+					skill == AT_SKILL_SWORD_STORM ) && skill )
 			{
 				AttackDamage = this->GetAttackDamageWizard(lpObj, targetdefense, lpMagic, MsgDamage, bIsOnDuel);
 				AttackDamage += lpObj->m_iSkillNPCAttack;
@@ -730,6 +731,7 @@ BOOL CObjAttack::Attack(LPOBJ lpObj, LPOBJ lpTargetObj, CMagicInf* lpMagic,  int
 						AttackDamage += lpObj->MasterCharacterInfo->IncIce;
 					}break;
 					case AT_SKILL_EVIL:
+					case AT_SKILL_SWORD_STORM:
 					{
 						AttackDamage += lpObj->MasterCharacterInfo->IncEvilSpirits;
 					}break;

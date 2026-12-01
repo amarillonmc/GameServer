@@ -533,7 +533,7 @@ void CMagicDamage::Set(char* name, int skill, int damage,  int rlevel,  int mana
 	{
 		this->m_RequireEnergy[skill] = rEnergy;	//300;
 	}
-	else if ( skill == 41 )											//Twisting Slash
+	else if ( skill == AT_SKILL_TWISTINGSLASH || skill == AT_SKILL_SWORD_STORM )
 	{
 		this->m_RequireEnergy[skill] = 0;
 	}
@@ -881,7 +881,7 @@ BOOL CMagicDamage::SkillGetRequireClass(int Cclass, int ChangeUP,  int skill)
 
 int CMagicDamage::GetSkillResistance(int skill)
 {
-	if ( skill < 0 || skill > MAX_SKILL-1 )
+	if ( skill < 0 || skill > MAX_SKILL-1 || m_Resistance[skill] >= MAX_RESISTENCE_TYPE )
 	{
 		return -1;
 	}

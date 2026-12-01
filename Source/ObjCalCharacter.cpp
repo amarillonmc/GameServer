@@ -138,6 +138,8 @@ void gObjCalCharacter(int aIndex)
 	}
 	while ( bIsChangeItem != FALSE );
 
+	gObjSyncSwordStorm(lpObj);
+
 	//===================================================================================================
 	//Skill Effects: Vitality, Dexterity, Strenght, Energy, Command
 	//===================================================================================================

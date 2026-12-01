@@ -38,6 +38,7 @@
 33	0	261	1	2	1	1	1	"Storm Hard Glove"		82	82	88	30	77	0	0	0	100	50	0	0	0	0	0	0	0	0	0	0	1
 34	0	260	1	2	1	1	1	"Piercing Blade Glove"		105	95	101	35	86	0	0	0	120	60	0	0	0	0	0	0	0	0	0	0	1
 35	0	270	1	2	1	1	1	"Phoenix Soul Star"	147	122	128	40	98	0	0	380	101	51	0	0	0	0	0	0	0	0	0	0	1
+114	0	9	1	4	1	1	1	"FatalCrest"		86	90	140	35	168	0	0	0	140	50	0	0	0	0	1	1	1	1	1	1	1
 end
 //Index	ItemSlot	Skill	X	Y	Serial	Option	Drop	ItemName		ItemLvl	DmgMin	DmgMax	Speed	Durability	MagicDur	MagicPwr	RequiredLvl	Strength	Agility	Energy	Vitality	Command	Type	DW/SM	DK/BK	Elf/ME	MG	DL	SUM	RF
 1

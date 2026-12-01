@@ -37,6 +37,7 @@ public:
 		this->m_DamageMin = __that.m_DamageMin;
 		this->m_DamageMax = __that.m_DamageMax;
 		this->m_MasterSkill = __that.m_MasterSkill;
+		this->m_FromEquippedSword = __that.m_FromEquippedSword;
 
 		return *this;
 	};
@@ -48,6 +49,7 @@ public:
 	int m_DamageMin;	// 8
 	int m_DamageMax;	// C
 	WORD m_MasterSkill;
+	bool m_FromEquippedSword;
 
 };
 
