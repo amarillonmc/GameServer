@@ -8,6 +8,7 @@
 #include "Plugins/GremoryCase/GremoryCase.h"
 #include "Plugins/PandoraMining/PandoraMining.h"
 #include "protocol.h"
+#include "AccountRegistration.h"
 #include "user.h"
 #include "giocp.h"
 #include "Event.h"
@@ -236,7 +237,9 @@ bool ValidLenPacket(int aLen, int StructLen)
 void ProtocolCore(BYTE protoNum, unsigned char * aRecv, int aLen, int aIndex, BOOL Encrypt, int serial)
 {
 	// Check if we wanna log the packets
-	if ( gStalkProtocol )
+	if (protoNum == 0xF1 && aLen < 4) return;
+	const bool hasRegistrationCredentials = protoNum == 0xF1 && aRecv[3] == TTRegisterClient;
+	if ( gStalkProtocol && !hasRegistrationCredentials )
 	{
 		LogAddHeadHex("R",gObj[aIndex].AccountID, (char*)aRecv, aLen);
 	}
@@ -301,6 +304,10 @@ void ProtocolCore(BYTE protoNum, unsigned char * aRecv, int aLen, int aIndex, BO
 					
 					switch ( lpMsg2->subcode )
 					{
+						case TTRegisterClient:
+						case TTRegisterClientCapability:
+							TTRegistrationClientRequest(aIndex, aRecv, aLen, Encrypt != FALSE);
+							break;
 #if (ISEX700>=1)
 						case 0x87:
 #endif						

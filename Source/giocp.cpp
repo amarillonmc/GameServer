@@ -7,6 +7,7 @@
 // GS-N 0.99.60T 0x00473020 - Status : Completed :)
 //	GS-N	1.00.18	JPN	0x00489FD0	-	Completed
 #include "stdafx.h"
+#include "AccountRegistration.h"
 #include "TTListenerAddress.h"
 #include <winsock2.h>
 #include "spe.h"
@@ -724,7 +725,13 @@ BOOL RecvDataParse(_PER_IO_CONTEXT * lpIOContext, int uIndex)
 						LogAdd("암호패킷 : [0x%x]" , headcode); // Wrong Password
 					}
 	
-					ProtocolCore(headcode, byDec, ret, uIndex, 1, subhead);
+					// This extension uses the exact short-frame length (decrypted bytes include the serial).
+					if (ret >= 3 && headcode == 0xF1 && byDec[3] == TTRegisterClient) {
+						byDec[1] = static_cast<BYTE>(ret + 1);
+						ProtocolCore(headcode, byDec, ret + 1, uIndex, 1, subhead);
+					} else {
+						ProtocolCore(headcode, byDec, ret, uIndex, 1, subhead);
+					}
 					//return;
 				}
 			}

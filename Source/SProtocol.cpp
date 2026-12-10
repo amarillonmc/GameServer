@@ -8,6 +8,7 @@
 #include "stdafx.h"
 #include "Plugins/GremoryCase/GremoryCase.h"
 #include "SProtocol.h"
+#include "AccountRegistration.h"
 #include "wsJoinServerCli.h"
 #include "GameServer.h"
 #include "GameMain.h"
@@ -35,7 +36,14 @@ void SProtocolCore(BYTE protoNum, LPBYTE aRecv, int aLen)
 
 	switch ( protoNum )
 	{
+		case TTRegisterLink:
+			if (aLen == sizeof(TTRegisterJoinResult)) TTRegistrationResult(*reinterpret_cast<TTRegisterJoinResult*>(aRecv));
+			break;
+		case TTRegisterLinkCapability:
+			if (aLen == 4) TTRegistrationSetCapability(aRecv[3] == 1);
+			break;
 		case 0x00:
+			TTRegistrationSetCapability(false);
 			JGServerLoginResult((SDHP_RESULT *)aRecv);
 			break;
 
@@ -163,6 +171,8 @@ void JGServerLoginResult( SDHP_RESULT * lpMsg)
 	}
 
 	JoinServerConnected=TRUE;
+	char capabilityRequest[] = {static_cast<char>(0xC1), 3, static_cast<char>(TTRegisterLinkCapability)};
+	wsJServerCli.DataSend(capabilityRequest, sizeof(capabilityRequest));
 	gServerReady++;
 	SendMessage(ghWnd, WM_START_SERVER, 0, 0);
 

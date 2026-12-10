@@ -11,6 +11,7 @@
 	void SkillFrustrum()	-	Wrong Symbol NAmes of the zzmath functions
 */
 #include "stdafx.h"
+#include "AccountRegistration.h"
 #include "Plugins/GremoryCase/GremoryCase.h"
 #include "Plugins/PandoraMining/PandoraMining.h"
 #include "Plugins/PartyReconnect/PartyReconnect.h"
@@ -4918,6 +4919,7 @@ short gObjAdd(SOCKET aSocket, char* ip, int aIndex)
 	}
 
 	gObjCharZeroSet(aIndex);
+	TTRegistrationNewConnection(aIndex);
 	ResetNoticeLanguage(aIndex);
 	gNSerialCheck[aIndex].init();
 	gObj[aIndex].LoginMsgSnd = FALSE;
