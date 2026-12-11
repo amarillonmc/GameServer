@@ -2,6 +2,10 @@ ProjectTT 服务端改动记录
 
 版本采用「大版本.功能批次.修订号」。每批新增机制推进功能批次，单独发布的修复推进修订号。新条目写在文件顶部，同步更新 Source/Version.h 中的显示版本及 Windows 数字版本。
 
+13.05.00    2026-12-11
+
+新增玩家离线托管。启用 [Plugins] PlayerHosting=1 后，玩家可在刷怪点输入 /offattack，客户端在服务端确认后自动退出，原角色留在原地打怪。再次验证账号并选择原角色时，服务端交还角色以及托管期间的经验和背包。请配套更新 GameServer 和 TitanLinkServer。拾取开关在 data/Plugins/PlayerHosting/settings.ini。
+
 13.04.00    2026-12-11
 
 新增内置插件 Fake Online。服主可在 GS 菜单手动登录预设账号，使用真实角色、装备和已学技能刷怪、组队、施放增益。Disconnect 沿用玩家的存档和账号注销流程。重启后需要再次点击 Connect accounts。

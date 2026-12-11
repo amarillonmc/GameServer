@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "Plugins/PlayerHosting/PlayerHostSession.h"
 #include "FakeSession.h"
 #include "FakeOnline.h"
 #include "GameMain.h"
@@ -104,7 +105,7 @@ int FakeSession::Begin(const char* account, const char* password, const char* ch
         if (gObj[i].Connected != PLAYER_EMPTY) {
             ++occupied;
             if (!_stricmp(gObj[i].AccountID, account)) return -1;
-        } else if (index < 0 && !Held(i) && !Find(i)->nativeLogin && !Find(i)->nativeCharacter &&
+        } else if (index < 0 && !Held(i) && !PlayerHostSession::HoldSlot(i) && !Find(i)->nativeLogin && !Find(i)->nativeCharacter &&
                    gObj[i].PerSocketContext->dwIOCount == 0) {
             index = i;
         }

@@ -11,6 +11,7 @@
 	void SkillFrustrum()	-	Wrong Symbol NAmes of the zzmath functions
 */
 #include "stdafx.h"
+#include "Plugins/PlayerHosting/PlayerHostSession.h"
 #include "Plugins/FakeOnline/FakeSession.h"
 #include "Plugins/FakeOnline/FakeOnline.h"
 #include "Plugins/FakeOnline/FakeBehavior.h"
@@ -4895,7 +4896,8 @@ short gObjAddSearch(SOCKET aSocket, char* ip)
 	
 	while ( true )
 	{
-		if (gObj[count].Connected == PLAYER_EMPTY && !FakeSession::Held(count))
+		if (gObj[count].Connected == PLAYER_EMPTY && gObj[count].PerSocketContext->dwIOCount == 0 &&
+			!FakeSession::Held(count) && !PlayerHostSession::HoldSlot(count))
 		{
 			return count;
 		}
@@ -4930,6 +4932,7 @@ short gObjAdd(SOCKET aSocket, char* ip, int aIndex)
 
 	gObjCharZeroSet(aIndex);
 	TTRegistrationNewConnection(aIndex);
+	PlayerHostSession::NewConnection(aIndex);
 	ResetNoticeLanguage(aIndex);
 	gNSerialCheck[aIndex].init();
 	gObj[aIndex].LoginMsgSnd = FALSE;
@@ -5656,7 +5659,7 @@ BOOL gObjGameClose(int aIndex)
 		GDCharClose(1, NULL, lpObj->Name);
 	}
 
-	if ( lpObj->WarehouseSave == 1 )
+	if ( lpObj->WarehouseSave == 1 && !PlayerHostSession::BlockSave(aIndex) )
 	{
 		GDSetWarehouseList(lpObj->m_Index);
 	}
@@ -5673,7 +5676,7 @@ BOOL gObjGameClose(int aIndex)
 		LogAdd("[Fix Inv.Ptr] False Location - %s, %d", __FILE__, __LINE__);
 	}
 
-	if (!FakeSession::Loading(aIndex)) g_CashItemPeriodSystem.GDReqPeriodItemUpdate(lpObj);
+	if (!FakeSession::Loading(aIndex) && !PlayerHostSession::BlockSave(aIndex)) g_CashItemPeriodSystem.GDReqPeriodItemUpdate(lpObj);
 	g_CashItemPeriodSystem.ClearPeriodItemEffect(lpObj);
 
 	GJSetCharacterInfo(lpObj, aIndex, 0);
@@ -5693,7 +5696,7 @@ BOOL gObjGameClose(int aIndex)
 
 	if(lpObj->m_iPeriodItemEffectIndex != -1)
 	{
-		if (!FakeSession::Loading(aIndex)) g_CashItemPeriodSystem.GDReqPeriodItemUpdate(lpObj);
+		if (!FakeSession::Loading(aIndex) && !PlayerHostSession::BlockSave(aIndex)) g_CashItemPeriodSystem.GDReqPeriodItemUpdate(lpObj);
 		g_CashItemPeriodSystem.ClearPeriodItemEffect(lpObj);
 	}
 
@@ -5766,6 +5769,7 @@ short gObjDel(int index)
 		if (!FakeSession::Active(index)) IpCache.DelIp(lpObj->Ip_addr);
 	}
 
+	PlayerHostSession::Removed(index);
 	FakeSession::Removed(index);
 	lpObj->Connected = PLAYER_EMPTY;
 	return 1;
@@ -11462,7 +11466,7 @@ void gObjMonsterDieLifePlus(LPOBJ lpObj, LPOBJ lpTartObj)
 
 void gObjLifeCheck(LPOBJ lpTargetObj, LPOBJ lpObj, int AttackDamage, int DamageSendType, int MSBFlag, int MSBDamage, WORD Skill, int iShieldDamage)
 {
-	if(lpObj->Connected < PLAYER_PLAYING)
+	if(lpObj->Connected < PLAYER_PLAYING || PlayerHostSession::Frozen(lpTargetObj->m_Index) || PlayerHostSession::Frozen(lpObj->m_Index))
 	{
 		return;
 	}
@@ -20207,7 +20211,7 @@ void gObjSecondProc()
 				lpObj->AutoSaveTime = GetTickCount();
 			}
 
-			if(!FakeSession::Active(n) && lpObj->CheckSumTime > 0 && GetTickCount() - lpObj->CheckSumTime > 6000)
+			if(!FakeSession::Active(n) && !PlayerHostSession::NetworkDetached(n) && lpObj->CheckSumTime > 0 && GetTickCount() - lpObj->CheckSumTime > 6000)
 			{
 				LogAddC(2,"[CheckSumTime] Index: %d Time: %d",n,lpObj->CheckSumTime);
 				CloseClient(n);
@@ -20216,13 +20220,13 @@ void gObjSecondProc()
 			gObjPkDownTimeCheck(lpObj,1);
 			gObjInterfaceTimeCheck(lpObj);
 			gObjTimeCheckSelfDefense(lpObj);
-			if (!FakeSession::Active(n)) gObjNProtectGGCheckSum(n);
+			if (!FakeSession::Active(n) && !PlayerHostSession::NetworkDetached(n)) gObjNProtectGGCheckSum(n);
 		}
 
 		if((lpObj->Connected == PLAYER_CONNECTED ||
 			lpObj->Connected == PLAYER_LOGGED ||
 			lpObj->Connected == PLAYER_PLAYING) 
-			&& ReadConfig.ResponErrorCheck == 1 && !FakeSession::Active(n))
+			&& ReadConfig.ResponErrorCheck == 1 && !FakeSession::Active(n) && !PlayerHostSession::NetworkDetached(n))
 		{
 			if(lpObj->Type == OBJ_USER)
 			{

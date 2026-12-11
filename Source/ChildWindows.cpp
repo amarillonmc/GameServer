@@ -7,6 +7,7 @@
 #include "..\common\winutil.h"
 #include "..\include\readscript.h"
 #include "ChildWindows.h"
+#include "Plugins/PlayerHosting/PlayerHostSession.h"
 #include "TServerInfoDisplayer.h"
 #include "DBSockMng.h"
 #include "SCFExDBProtocol.h"
@@ -73,6 +74,7 @@ void LinksChecker()
 
 	if(wsJServerCli.GetSocket() == INVALID_SOCKET)
 	{
+		PlayerHostSession::JoinDisconnected();
 		for ( int n=OBJ_STARTUSERINDEX; n< OBJMAX; n++)
 		{
 			if ( gObj[n].Connected > PLAYER_EMPTY )

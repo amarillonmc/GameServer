@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "FakeBehavior.h"
 #include "FakeOnline.h"
+#include "../PlayerHosting/PlayerHostSession.h"
 #include "GameMain.h"
 #include "Gate.h"
 #include "MapServerManager.h"
@@ -9,6 +10,8 @@
 #include "ObjAttack.h"
 #include "ResetSystem.h"
 #include "CustomJewels.h"
+#include "LogProc.h"
+#include "../common/SetItemOption.h"
 #include <memory>
 #include <queue>
 
@@ -263,7 +266,20 @@ bool InArrowFan(const OBJECTSTRUCT& o, const OBJECTSTRUCT& aim, const OBJECTSTRU
     const int dot=ax*bx+ay*by;
     return dot>=0 && abs(ax*by-ay*bx)<=dot;
 }
-void Fight(OBJECTSTRUCT& o, Behavior& b, const Config& cfg, CMagicInf& spell,
+void RecordAttack(const OBJECTSTRUCT& o, Behavior& b, const OBJECTSTRUCT& target,
+                  int skill, float hpBefore, ULONGLONG now) {
+    if (!Active(o) || target.Life >= hpBefore || now < b.nextAttackLog) return;
+    if (PlayerHostSession::Active(o.m_Index)) {
+        LogAddTD("[PlayerHosting] attack character=%s skill=%d target=%d damage=%.0f exp=%lu",
+            o.Name, skill, target.m_Index, hpBefore - target.Life, o.Experience);
+    } else {
+        FakeOnline::Log("attack character=%s skill=%d target=%d damage=%.0f party=%d",
+            o.Name, skill, target.m_Index, hpBefore - target.Life, o.PartyNumber);
+    }
+    b.nextAttackLog = now + 15000;
+}
+
+void Fight(OBJECTSTRUCT& o, Behavior& b, CMagicInf& spell,
            OBJECTSTRUCT& target, int reach, ULONGLONG now) {
     if (now<b.nextAttack || gObjUseSkill.GetUseMana(o.m_Index,&spell)<0 ||
         gObjUseSkill.GetUseBP(o.m_Index,&spell)<0) return;
@@ -278,7 +294,7 @@ void Fight(OBJECTSTRUCT& o, Behavior& b, const Config& cfg, CMagicInf& spell,
         gObjUseSkill.UseSkill(o.m_Index,&spell,target.X,target.Y,heading,heading,target.m_Index);
         // Wheel resolves its area inside the native cast. Evil Spirit and Five Shot
         // normally receive a second message containing the client's hit targets.
-        if (o.UseMagicTime==previous || o.UseMagicNumber!=skill) return;
+        if (!Active(o) || o.UseMagicTime==previous || o.UseMagicNumber!=skill) return;
         if (skill!=41) {
             gObjAttack(&o,&target,&spell,FALSE,1,0,FALSE);
             hits=1;
@@ -295,11 +311,7 @@ void Fight(OBJECTSTRUCT& o, Behavior& b, const Config& cfg, CMagicInf& spell,
         // Targeted casts include Fire Burst's immediate attack and native splash.
         gObjUseSkill.UseSkill(o.m_Index,target.m_Index,&spell);
     }
-    if (target.Life<hp && now>=b.nextAttackLog) {
-        FakeOnline::Log("attack character=%s skill=%d target=%d damage=%.0f party=%d",
-            o.Name,skill,target.m_Index,hp-target.Life,o.PartyNumber);
-        b.nextAttackLog=now+15000;
-    }
+    RecordAttack(o, b, target, skill, hp, now);
 }
 
 bool Lootable(CMapItem& item) {
@@ -314,7 +326,7 @@ bool Lootable(CMapItem& item) {
 #endif
     return false;
 }
-void Loot(OBJECTSTRUCT& o, Behavior& b, ULONGLONG now) {
+void Loot(OBJECTSTRUCT& o, Behavior& b, ULONGLONG now, bool recordPickup = false) {
     if (now<b.nextLoot) return;
     b.nextLoot=now+1500;
     for (int scan=0;scan<MAX_MAPITEM;++scan) {
@@ -325,7 +337,20 @@ void Loot(OBJECTSTRUCT& o, Behavior& b, ULONGLONG now) {
         PMSG_ITEMGETREQUEST req={};
         req.NumberH=SET_NUMBERH(i); req.NumberL=SET_NUMBERL(i);
         b.lootCursor=(i+1)%MAX_MAPITEM;
+        const DWORD serial = item.m_Number;
+        const int type = item.m_Type;
         CGItemGetRequest(&req,o.m_Index);
+        if (recordPickup && (item.Give || !item.live)) {
+            const int slots = ReadConfig.MAIN_INVENTORY_SIZE(o.m_Index, false);
+            for (int slot = 0; slot < slots; ++slot) {
+                const CItem& saved = o.pInventory[slot];
+                if (saved.m_Type == type && saved.m_Number == serial) {
+                    LogAddTD("[PlayerHosting] pickup character=%s item=%d serial=%lu slot=%d",
+                        o.Name, type, serial, slot);
+                    break;
+                }
+            }
+        }
         return;
     }
 }
@@ -351,6 +376,55 @@ bool Reset(OBJECTSTRUCT& o, Behavior& b, const Config& cfg, ULONGLONG now) {
 }
 
 void FakeBehavior::Forget(int index) { players.erase(index); }
+
+int FakeBehavior::SelectStationarySkill(int index, int requested) {
+    if (!User(index)) return -1;
+    OBJECTSTRUCT& o = gObj[index];
+    // Prefer skills with a complete server-side cast/target implementation.
+    static const int preferred[][6] = {
+        {9, 4, 17}, {41, 43, 19, 20, 21, 22}, {235, 51}, {41, 9, 55, 4, 17},
+        {61, 60}, {214, 4, 17}, {261, 260}
+    };
+    if (o.Class >= _countof(preferred)) return -1;
+    if (requested == 0) return 0;
+    for (int skill : preferred[o.Class]) {
+        if (skill && (requested < 0 || requested == skill) && Learned(o, skill)) return skill;
+    }
+    return requested < 0 ? 0 : -1;
+}
+
+void FakeBehavior::TickStationary(int index, int skill, bool pickItem) {
+    if (!User(index)) return;
+    OBJECTSTRUCT& o = gObj[index];
+    if (!Active(o) || !o.pInventory || o.m_IfState.use || o.pTransaction || o.PathCount ||
+        o.m_iSkillStunTime || o.m_SkillHarden || gObjItsInSafeZone(index)) return;
+    Behavior& state = players[index];
+    const ULONGLONG now = GetTickCount64();
+    if (pickItem) Loot(o, state, now, true);
+    CMagicInf* spell = Learned(o, skill);
+    if (spell && (gObjUseSkill.GetUseMana(index, spell) < 0 || gObjUseSkill.GetUseBP(index, spell) < 0))
+        spell = NULL;
+    int range = spell ? (std::max)(1, MagicDamageC.GetSkillDistance(spell->m_Skill)) : 1;
+    if (!spell && o.Class == CLASS_ELF) {
+        for (int hand = 0; hand < 2; ++hand) {
+            const int type = o.pInventory[hand].m_Type;
+            if (type >= ITEMGET(4,0) && type < ITEMGET(5,0) &&
+                type != ITEMGET(4,7) && type != ITEMGET(4,15)) range = 5;
+        }
+    }
+    const int target = Nearest(o, range);
+    if (target < 0 || now < state.nextAttack) return;
+    if (spell) {
+        Fight(o, state, *spell, gObj[target], range, now);
+    } else {
+        state.nextAttack = now + 1000;
+        if (!gObjUseSkill.SpeedHackCheck(index,0)) return;
+        const float hp = gObj[target].Life;
+        GCActionSend(&o, AT_ATTACK1, index, target);
+        gObjAttack(&o, &gObj[target], NULL, FALSE, FALSE, 0, FALSE);
+        RecordAttack(o, state, gObj[target], 0, hp, now);
+    }
+}
 void FakeBehavior::OnAttacked(int victim, int attacker) {
     struct ObjectLock {
         ObjectLock() { EnterCriticalSection(&criti); }
@@ -426,7 +500,7 @@ void FakeBehavior::Tick(int index,const Config& cfg) {
         OBJECTSTRUCT& t=gObj[target];
         const int range=MagicDamageC.GetSkillDistance(spell->m_Skill);
         const int reach=(std::min)(cfg.attackRange,(std::max)(1,range));
-        if (InReach(o,t,reach)) Fight(o,b,cfg,*spell,t,reach,now);
+        if (InReach(o,t,reach)) Fight(o,b,*spell,t,reach,now);
         else Walk(o,b,t.X,t.Y,2,now);
     }
     if (b.attacker<0 && !o.PathCount && cfg.moveRange>0 && now>=b.nextWander) {

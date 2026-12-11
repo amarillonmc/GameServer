@@ -7,6 +7,8 @@
 
 
 #include "stdafx.h"
+#include "Plugins/PlayerHosting/PlayerHostSession.h"
+#include "Plugins/PlayerHosting/HostWire.h"
 #include "Plugins/FakeOnline/FakeSession.h"
 #include "Plugins/GremoryCase/GremoryCase.h"
 #include "Plugins/PandoraMining/MiningRewards.h"
@@ -73,6 +75,9 @@ void DataServerProtocolCore(BYTE protoNum, unsigned char* aRecv, int aLen)
 Again2:
 	switch ( protoNum )
 	{
+		case HostWire::Head:
+			PlayerHostSession::DataReply(aRecv,aLen);
+			break;
 		case MiningWire::Head:
 			MiningRewards::Receive(aRecv,aLen);
 			break;
@@ -108,7 +113,9 @@ Again2:
 				const bool hasSavedPosition = aLen == legacySize + 1 && aRecv[legacySize] == 1;
 				// Both wire layouts start with the same account, name and slot.
 				const SDHP_DBCHAR_INFORESULT* identity = (const SDHP_DBCHAR_INFORESULT*)aRecv;
-				if (FakeSession::FilterCharacter(identity->Number, identity->AccountID, identity->Name)) break;
+				if (FakeSession::FilterCharacter(identity->Number, identity->AccountID, identity->Name) ||
+					PlayerHostSession::Active(identity->Number) || PlayerHostSession::RestrictedLobby(identity->Number) ||
+					PlayerHostSession::HoldSlot(identity->Number)) break;
 				if (ReadConfig.S6E2 == 0)
 					JGGetCharacterInfo((SDHP_DBCHAR_INFORESULT *)aRecv, hasSavedPosition);
 				else
@@ -700,6 +707,8 @@ void JGPGetCharList(unsigned char * lpRecv)
 
 	szId[MAX_ACCOUNT_LEN] = 0;
 	memcpy(szId, lpCount->AccountId, MAX_ACCOUNT_LEN);
+	if (PlayerHostSession::Active(aIndex) || PlayerHostSession::HoldSlot(aIndex) ||
+		(PlayerHostSession::RestrictedLobby(aIndex) && strcmp(szId,gObj[aIndex].AccountID))) return;
 
 	if ( ::gObjIsAccontConnect(aIndex, szId) == FALSE )
 	{
@@ -2719,7 +2728,7 @@ struct SDHP_DBCHAR_INFOSAVES6E2
 void GJSetCharacterInfo(LPOBJ lpObj, int aIndex, BOOL bMapServerMove)
 {
 	// The GS already marks partially loaded players as playing before all DS replies arrive.
-	if (FakeSession::Loading(aIndex)) return;
+	if (FakeSession::Loading(aIndex) || PlayerHostSession::BlockSave(aIndex)) return;
 	GremoryCase::InventorySaveLock lock;
 	if ( lpObj->m_bMapSvrMoveQuit == true )
 	{
@@ -5112,7 +5121,7 @@ struct SDHP_SAVE_PETITEM_INFO
 
 void gObjSavePetItemInfo(int aIndex, int inventype)
 {
-	if (FakeSession::Loading(aIndex)) return;
+	if (FakeSession::Loading(aIndex) || PlayerHostSession::BlockSave(aIndex)) return;
 	LPOBJ lpObj = &gObj[aIndex];
 	char pbuffer[1024];
 	int lofs = sizeof(SDHP_SAVE_PETITEM_INFO);

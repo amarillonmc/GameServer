@@ -31,6 +31,16 @@ Latest Stable GameServer
 
 `ReturnTime` 以分钟为单位，填 0 关闭定时归位。`PickItem=1` 将符合条件的掉落放进角色的真实背包。`DeathMessage=1` 从[词库](ServerConfigs/data/Plugins/FakeOnline/CustomFakeOnlineMessage.txt)选择近聊白字，中文词库请用 CP936 保存。
 
+## 玩家离线托管
+
+在 `SCFData/SCF_Common.ini` 的 `[Plugins]` 段设置 `PlayerHosting=1`，使用同一批次的 GameServer 和 TitanLinkServer。这个开关可以独立于 `FakeOnline` 使用。玩家自己在游戏中开启托管，服主无需填写玩家账号或密码。
+
+玩家在刷怪位置站定，输入 **`/offattack`**。服务端确认接手后，游戏客户端自动退出，角色留在原地攻击射程内的怪物。默认按职业选已学会的攻击技能，也可以输入 `/offattack 9` 等指定技能，或输入 `/offattack 0` 使用普通攻击。角色沿用自己的装备、蓝量和弹药。死亡后依照本服规则复活。
+
+再次正常登录账号并选择原角色即可取回控制权。停在选角画面时，角色继续打怪。选中原角色后，GS 暂停战斗，等数据库确认经验和背包已一起保存，再把角色交给新连接。
+
+`PickItem=1` 会按原有归属和背包规则拾取身边两格的宝石、卓越或套装物品，填 0 可关闭。[托管设置](ServerConfigs/data/Plugins/PlayerHosting/settings.ini)
+
 ## 本地测试服开发
 
 普通和城战 GS 都从本仓库的 `Source`、`common` 等目录构建。在工作区运行以下 PowerShell 命令可编译两种 Win32 Release，需要 Visual Studio 2022 C++ Build Tools 和 Windows SDK 10.0.22621。

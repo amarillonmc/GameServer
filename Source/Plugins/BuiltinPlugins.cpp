@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "BuiltinPlugins.h"
+#include "PlayerHosting/PlayerHosting.h"
 #include "FakeOnline/FakeOnline.h"
 #include "PartyReconnect/PartyReconnect.h"
 #include "GremoryCase/GremoryCase.h"
@@ -23,7 +24,8 @@ const Module modules[] = {
     {GremoryCaseId, "GremoryCase", GremoryCase::Load, GremoryCase::HandleCommand, GremoryCase::Tick},
     {EventCalendarId, "EventCalendar", EventCalendar::Load, EventCalendar::HandleCommand, nullptr},
     {PandoraMiningId, "PandoraMining", PandoraMining::Load, nullptr, nullptr},
-    {FakeOnlineId, "FakeOnline", FakeOnline::Load, nullptr, nullptr}
+    {FakeOnlineId, "FakeOnline", FakeOnline::Load, nullptr, nullptr},
+    {PlayerHostingId, "PlayerHosting", PlayerHosting::Load, PlayerHosting::HandleCommand, nullptr}
 };
 bool enabled[Count] = {};
 }
@@ -31,8 +33,9 @@ bool enabled[Count] = {};
 void Initialize(const char* commonIni) {
     PandoraMining::Shutdown();
     for (const Module& module : modules) {
-        if (!GetPrivateProfileIntA("Plugins", module.key, module.id == FakeOnlineId ? 0 : 1, commonIni)) {
+        if (!GetPrivateProfileIntA("Plugins", module.key, (module.id == FakeOnlineId || module.id == PlayerHostingId) ? 0 : 1, commonIni)) {
             if (module.id == FakeOnlineId) FakeOnline::Disconnect();
+            if (module.id == PlayerHostingId && enabled[module.id]) PlayerHosting::Shutdown();
             enabled[module.id] = false;
             LogAddTD("[Plugins] %s disabled", module.key);
             continue;
@@ -43,6 +46,7 @@ void Initialize(const char* commonIni) {
         enabled[module.id] = attrs != INVALID_FILE_ATTRIBUTES &&
             !(attrs & FILE_ATTRIBUTE_DIRECTORY) && module.load(path);
         if (module.id == FakeOnlineId && !enabled[module.id]) FakeOnline::Disconnect();
+        if (module.id == PlayerHostingId && !enabled[module.id]) PlayerHosting::Shutdown();
         LogAddTD("[Plugins] %s %s (%s)", module.key, enabled[module.id] ? "enabled" : "configuration failed", path);
     }
 }
@@ -65,6 +69,7 @@ void Tick() {
     GremoryCase::TickClaims();
     MiningRewards::Tick();
     PandoraMining::Tick();
+    PlayerHosting::Tick();
     FakeOnline::Tick(); // Also drain requests cancelled by a configuration reload.
     for (const Module& module : modules)
         if (enabled[module.id] && module.tick) module.tick();

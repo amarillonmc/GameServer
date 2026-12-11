@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "Plugins/PlayerHosting/PlayerHostSession.h"
 #include "ObjAttack.h"
 #include "BattleSoccerManager.h"
 #include "DarkSpirit.h"
@@ -40,10 +41,15 @@ CObjAttack::~CObjAttack()
 
 BOOL CObjAttack::Attack(LPOBJ lpObj, LPOBJ lpTargetObj, CMagicInf* lpMagic,  int magicsend, unsigned char MSBFlag, int AttackDamage, BOOL bCombo)
 {
+	if (PlayerHostSession::Frozen(lpObj->m_Index) || PlayerHostSession::Frozen(lpTargetObj->m_Index)) return FALSE;
 	//if(OBJMAX_RANGE(lpObj->m_Index)==false || OBJMAX_RANGE(lpTargetObj->m_Index)==false)
 	//{
 	//	return FALSE
 	//}
+
+	// Native splash skills can enumerate nearby players and their summons.
+	if (lpObj->Type == OBJ_USER && (lpTargetObj->Type != OBJ_MONSTER || lpTargetObj->m_RecallMon >= 0) &&
+		PlayerHostSession::Active(lpObj->m_Index)) return FALSE;
 
 	int skillSuccess = 0;
 	LPOBJ lpCallObj;

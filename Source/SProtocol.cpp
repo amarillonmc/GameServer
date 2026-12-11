@@ -6,6 +6,8 @@
 //	GS-N	1.00.18	JPN	0x0042DC70	-	Completed
 
 #include "stdafx.h"
+#include "Plugins/PlayerHosting/PlayerHostSession.h"
+#include "Plugins/PlayerHosting/HostWire.h"
 #include "Plugins/FakeOnline/FakeSession.h"
 #include "Plugins/FakeOnline/FakeOnline.h"
 #include "Plugins/GremoryCase/GremoryCase.h"
@@ -38,6 +40,9 @@ void SProtocolCore(BYTE protoNum, LPBYTE aRecv, int aLen)
 
 	switch ( protoNum )
 	{
+		case HostWire::Head:
+			PlayerHostSession::JoinReply(aRecv,aLen);
+			break;
 		case TTRegisterLink:
 			if (aLen == sizeof(TTRegisterJoinResult)) TTRegistrationResult(*reinterpret_cast<TTRegisterJoinResult*>(aRecv));
 			break;
@@ -173,6 +178,7 @@ void JGServerLoginResult( SDHP_RESULT * lpMsg)
 	}
 
 	JoinServerConnected=TRUE;
+	PlayerHostSession::QueryJoinCapability();
 	char capabilityRequest[] = {static_cast<char>(0xC1), 3, static_cast<char>(TTRegisterLinkCapability)};
 	wsJServerCli.DataSend(capabilityRequest, sizeof(capabilityRequest));
 	gServerReady++;
@@ -197,6 +203,7 @@ void GJPUserClose(LPSTR szAccountID)
 
 void GJPUserClose(LPOBJ lpObj)
 {
+	if (PlayerHostSession::SuppressLogout(lpObj->m_Index)) return;
 	SDHP_USERCLOSE_ID pClose;
 
 	pClose.h.c =0xC1;
@@ -223,6 +230,8 @@ void JGPAccountRequest(SDHP_IDPASSRESULT * lpMsg)
 
 	aIndex = lpMsg->Number ;
 	if (FakeSession::FilterLogin(aIndex, szId, lpMsg->result, lpMsg->DBNumber, lpMsg->UserNumber)) return;
+	if (PlayerHostSession::Active(aIndex) || PlayerHostSession::RestrictedLobby(aIndex)) return;
+	PlayerHostSession::NormalLoginReply(aIndex,szId);
 
 	switch ( lpMsg->result  )
 	{
@@ -672,6 +681,7 @@ void GJReqMapSvrMove(int iIndex, WORD wDesMapSvrCode, WORD wMapNumber, BYTE btX,
 		return;
 	}
 
+	if (PlayerHostSession::Active(iIndex)) return;
 	if (FakeSession::Active(iIndex)) {
 		FakeOnline::Log("Map %u requires another GameServer; stopping %s.", wMapNumber, gObj[iIndex].Name);
 		FakeSession::RequestStop(iIndex);

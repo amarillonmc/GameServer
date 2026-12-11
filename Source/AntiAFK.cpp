@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "Plugins/PlayerHosting/PlayerHostSession.h"
 #include "GameServer.h"
 #include "LogProc.h"
 #include "GameMain.h"
@@ -45,7 +46,7 @@ void AntiAFKClass__Trigger(void * lpParam)
 		
 		for ( int n = OBJ_STARTUSERINDEX ; n < OBJMAX ; n++)
 		{
-			if ( gObj[n].Connected == PLAYER_PLAYING )
+			if ( gObj[n].Connected == PLAYER_PLAYING && !PlayerHostSession::NetworkDetached(n) )
 			{
 				if ( gObj[n].Type == OBJ_USER )
 				{

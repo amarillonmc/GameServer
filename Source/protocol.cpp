@@ -5,6 +5,7 @@
 // GS-N 0.99.60T 0x00426C80
 //	GS-N	1.00.18	JPN	0x0042FBF0	-	Completed
 #include "stdafx.h"
+#include "Plugins/PlayerHosting/PlayerHostSession.h"
 #include "Plugins/FakeOnline/FakeSession.h"
 #include "Plugins/GremoryCase/GremoryCase.h"
 #include "Plugins/PandoraMining/PandoraMining.h"
@@ -279,6 +280,7 @@ void ProtocolCore(BYTE protoNum, unsigned char * aRecv, int aLen, int aIndex, BO
 		}
 	}
 
+	if (PlayerHostSession::InterceptClient(aIndex,protoNum,aRecv,aLen)) return;
 	if ( protoNum == 0xF1 || protoNum == 0xF3 )
 	{
 		switch ( protoNum )
@@ -2473,7 +2475,7 @@ void CSPJoinIdPassRequest(PMSG_IDPASS* lpMsg, int aIndex)
 	gObj[aIndex].m_cAccountItemBlock = 0;
 
 	FakeSession::NativeRequestStarted(aIndex, FakeSession::NativeRequest::Login);
-	if (!wsJServerCli.DataSend((char*)&spMsg, spMsg.h.size)) {
+	if (!PlayerHostSession::SendLogin(aIndex,&spMsg,spMsg.h.size)) {
 		FakeSession::NativeRequestFinished(aIndex, FakeSession::NativeRequest::Login);
 		if (FakeSession::Active(aIndex)) {
 			FakeSession::RequestStop(aIndex);
@@ -7258,6 +7260,7 @@ void CGTradeRequestSend(PMSG_TRADE_REQUEST * lpMsg, int aIndex)
 	if(BotReward.TradeOpen(aIndex,number) == 1)
 		return;
 #endif
+	if (PlayerHostSession::Active(number) || PlayerHostSession::RestrictedLobby(number)) return;
 	if (GremoryCase::IsClaimPending(aIndex) || GremoryCase::IsClaimPending(number)) return;
 #if (PACK_EDITION>=3)
 	if(BotWarper.TradeOpen(aIndex,number) == 1)
@@ -9092,6 +9095,7 @@ void CGPartyRequestRecv(PMSG_PARTYREQUEST * lpMsg, int aIndex)
 {
 	int number =  MAKE_NUMBERW(lpMsg->NumberH, lpMsg->NumberL);
 	PMSG_PARTYREQUESTSEND pMsg;
+	if (PlayerHostSession::Active(number) || PlayerHostSession::RestrictedLobby(number)) return;
 
 	if(OBJMAX_RANGE(aIndex) == 0)
 	{
@@ -9760,6 +9764,7 @@ void CGGuildRequestRecv(PMSG_GUILDJOINQ * lpMsg, int aIndex)
 {
 	PMSG_GUILDQUESTSEND pMsg;
 	int number = MAKE_NUMBERW(lpMsg->NumberH, lpMsg->NumberL);
+	if (PlayerHostSession::Active(number) || PlayerHostSession::RestrictedLobby(number)) return;
 
 	if(OBJMAX_RANGE(aIndex) == 0)
 	{

@@ -16,6 +16,7 @@
 #include "logproc.h"
 ////#include "GameServerAuth.h"
 #include "wsJoinServerCli.h"
+#include "Plugins/PlayerHosting/PlayerHostSession.h"
 #include "DirPath.h"
 #include "DSProtocol.h"
 #include "CLoginCount.h"
@@ -1439,6 +1440,8 @@ void GMJoinClientMsgProc(WPARAM wParam, LPARAM lParam)
 
 		case 32:
 			{
+			if (SOCKET(wParam)==wsJServerCli.GetSocket() || wsJServerCli.GetSocket()==INVALID_SOCKET)
+				PlayerHostSession::JoinDisconnected();
 			LogAddC(2, lMsg.Get(MSGGET(1, 149)));
 			AutoClose = TRUE;
 			SendMessage(ghWnd, WM_CLOSE, 0, 0);

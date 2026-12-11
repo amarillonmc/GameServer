@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "Plugins/PlayerHosting/PlayerHostSession.h"
 #include "user.h"
 #include "protocol.h"
 #include "..\include\prodef.h"
@@ -1155,6 +1156,7 @@ void CDuelManager::RecvDuelRequest(LPOBJ lpObj, PMSG_DUEL_REQUEST_START* lpMsg)
 	}
 
 	int iDuelIndex = MAKE_NUMBERW(lpMsg->NumberH, lpMsg->NumberL);
+	if (PlayerHostSession::Active(iDuelIndex) || PlayerHostSession::RestrictedLobby(iDuelIndex)) return;
 
 	if ( !OBJMAX_RANGE(iDuelIndex) )
 	{

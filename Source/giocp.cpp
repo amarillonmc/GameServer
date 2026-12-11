@@ -7,6 +7,7 @@
 // GS-N 0.99.60T 0x00473020 - Status : Completed :)
 //	GS-N	1.00.18	JPN	0x00489FD0	-	Completed
 #include "stdafx.h"
+#include "Plugins/PlayerHosting/PlayerHostSession.h"
 #include "Plugins/FakeOnline/FakeSession.h"
 #include "Plugins/FakeOnline/FakeOnline.h"
 #include "AccountRegistration.h"
@@ -378,46 +379,26 @@ unsigned long __stdcall ServerWorkerThread(HANDLE CompletionPortID)
 	{
 		bSuccess=GetQueuedCompletionStatus( CompletionPort, &dwIoSize, &ClientIndex, &lpOverlapped, -1); // WAIT_FOREVER
 
-		if (bSuccess == 0)
-		{
-			if (lpOverlapped != 0)
-			{
-				int aError = GetLastError();
-				//Win2k3 SP2 Fix
-				//64	ERROR_NETNAME_DELETED
-				//121	ERROR_SEM_TIMEOUT
-				//1230	ERROR_CONNECTION_ACTIVE
-				//1231	ERROR_NETWORK_UNREACHABLE
-				//1232	ERROR_HOST_UNREACHABLE
-				//1233	ERROR_PROTOCOL_UNREACHABLE
-				//1234	ERROR_PORT_UNREACHABLE
-				//1235	ERROR_REQUEST_ABORTED
-				//1236	ERROR_CONNECTION_ABORTED
-				//1237	ERROR_RETRY
-				//1238	ERROR_CONNECTION_COUNT_LIMIT
-				//1239	ERROR_LOGIN_TIME_RESTRICTION
-
-				//The semaphore timeout period has expired.
-				if ((aError != ERROR_SEM_TIMEOUT) && 
-					(aError != ERROR_NETNAME_DELETED) && 
-					(aError != ERROR_CONNECTION_ABORTED) && 
-					(aError != ERROR_OPERATION_ABORTED) &&
-					(aError != ERROR_HOST_UNREACHABLE)	//DaRKav Experimental
-				)
-				{
-					EnterCriticalSection(&criti);
-					LogAdd("Error Thread : GetQueueCompletionStatus( %d )", GetLastError());
-					LeaveCriticalSection(&criti);
-					return 0;
-				}
-				LogAdd("[TRACE] Error Thread : GetQueueCompletionStatus( %d )", GetLastError());
-			}
+		if (lpOverlapped == NULL) {
+			if (!bSuccess) return 0;
+			continue;
+		}
+		if (ClientIndex < OBJ_STARTUSERINDEX || ClientIndex >= OBJMAX) continue;
+		if (!bSuccess) {
+			// A failed, previously issued OVERLAPPED operation still consumes a completion.
+			// Its outstanding reference must drain before the slot can be reused.
+			dwIoSize = 0;
 		}
 
 		EnterCriticalSection(&criti);
 
 		lpPerSocketContext=gObj[ClientIndex].PerSocketContext;
 		lpPerSocketContext->dwIOCount --;
+		if (PlayerHostSession::NetworkDetached(ClientIndex)) {
+			// These completions belong to the transport which has already been detached.
+			LeaveCriticalSection(&criti);
+			continue;
+		}
 				
 		if ( dwIoSize == 0 )
 		{
@@ -881,7 +862,7 @@ BYTE SendProtocolENG(BYTE Type)
 
 BOOL DataSend(int aIndex, unsigned char* lpMsg, DWORD dwSize)
 {
-	if (FakeSession::Held(aIndex)) return TRUE;
+	if (FakeSession::Held(aIndex) || PlayerHostSession::SuppressSend(aIndex)) return TRUE;
 	if(ReadConfig.IsEngProtocol == 1)
 	{
 		if(lpMsg[0] == 0xC1 || lpMsg[0] == 0xC3)
@@ -1089,10 +1070,8 @@ BOOL DataSend(int aIndex, unsigned char* lpMsg, DWORD dwSize)
 			return false;
 		}
 	}
-	else
-	{
-		lpPerSocketContext->dwIOCount ++;
-	}
+	// Overlapped sends complete through IOCP for both immediate success and WSA_IO_PENDING.
+	lpPerSocketContext->dwIOCount++;
 	
 	
 	lpIoCtxt->nWaitIO = 1;
@@ -1152,10 +1131,8 @@ BOOL IoSendSecond(_PER_SOCKET_CONTEXT * lpPerSocketContext)
 			return false;
 		}
 	}
-	else
-	{
-		lpPerSocketContext->dwIOCount ++;
-	}
+	// Overlapped sends complete through IOCP for both immediate success and WSA_IO_PENDING.
+	lpPerSocketContext->dwIOCount++;
 	
 	lpIoCtxt->nWaitIO = 1;
 	LeaveCriticalSection(&criti);
@@ -1194,10 +1171,8 @@ BOOL IoMoreSend(_PER_SOCKET_CONTEXT * lpPerSocketContext)
 			return false;
 		}
 	}
-	else
-	{
-		lpPerSocketContext->dwIOCount ++;
-	}
+	// Overlapped sends complete through IOCP for both immediate success and WSA_IO_PENDING.
+	lpPerSocketContext->dwIOCount++;
 	
 	
 	lpIoCtxt->nWaitIO = 1;
@@ -1227,6 +1202,7 @@ void CloseClient(_PER_SOCKET_CONTEXT * lpPerSocketContext, int result)
 {
 	int index = -1;
 	index = lpPerSocketContext->nIndex ;
+	if (PlayerHostSession::OnPeerClose(index)) return;
 
 	if ( index >= OBJ_STARTUSERINDEX && index < OBJMAX )
 	{
@@ -1252,6 +1228,7 @@ void CloseClient(_PER_SOCKET_CONTEXT * lpPerSocketContext, int result)
 
 void CloseClient(int index)
 {
+	if (PlayerHostSession::CloseHost(index)) return;
 	if (FakeSession::Active(index)) { FakeSession::RequestStop(index); return; }
 	if ( index < 0 || index > OBJMAX-1 )
 	{
@@ -1287,6 +1264,7 @@ void CloseClient(int index)
 
 void ResponErrorCloseClient(int index)
 {
+	if (PlayerHostSession::CloseHost(index)) return;
 	if ( index < 0 || index > OBJMAX-1 )
 	{
 		LogAdd("error-L1 : ResponErrorCloseClient index error");

@@ -12,6 +12,7 @@
 #include "ConfigStudioHost.h"
 #include "Plugins/BuiltinPlugins.h"
 #include "Plugins/FakeOnline/FakeOnline.h"
+#include "Plugins/PlayerHosting/PlayerHosting.h"
 #include "resource.h"
 #include "GameServer.h"
 #include "Gamemain.h"
@@ -884,6 +885,7 @@ LRESULT CALLBACK ParentMDI(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam
 		case WM_DESTROY:
 		{
 			ConfigStudioHost::Closing();
+			PlayerHosting::Shutdown();
 			FakeOnline::Disconnect();
 			GameMainFree();
 			GiocpDelete();

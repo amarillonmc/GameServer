@@ -1409,6 +1409,8 @@
     <ClCompile Include="ReadConfig.cpp" />
     <ClCompile Include="Plugins\BuiltinPlugins.cpp"><AdditionalIncludeDirectories>$(ProjectDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
     <ClCompile Include="Plugins\FakeOnline\FakeOnline.cpp"><AdditionalIncludeDirectories>$(ProjectDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
+    <ClCompile Include="Plugins\PlayerHosting\PlayerHosting.cpp"><AdditionalIncludeDirectories>$(ProjectDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
+    <ClCompile Include="Plugins\PlayerHosting\PlayerHostSession.cpp"><AdditionalIncludeDirectories>$(ProjectDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
     <ClCompile Include="Plugins\FakeOnline\FakeConfig.cpp"><AdditionalIncludeDirectories>$(ProjectDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
     <ClCompile Include="Plugins\FakeOnline\FakeSession.cpp"><AdditionalIncludeDirectories>$(ProjectDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
     <ClCompile Include="Plugins\FakeOnline\FakeBehavior.cpp"><AdditionalIncludeDirectories>$(ProjectDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile>
@@ -2269,6 +2271,9 @@
     <ClInclude Include="ReadConfig.h" />
     <ClInclude Include="Plugins\BuiltinPlugins.h" />
     <ClInclude Include="Plugins\FakeOnline\FakeOnline.h" />
+    <ClInclude Include="Plugins\PlayerHosting\PlayerHosting.h" />
+    <ClInclude Include="Plugins\PlayerHosting\PlayerHostSession.h" />
+    <ClInclude Include="Plugins\PlayerHosting\HostWire.h" />
     <ClInclude Include="Plugins\FakeOnline\FakeConfig.h" />
     <ClInclude Include="Plugins\FakeOnline\FakeSession.h" />
     <ClInclude Include="Plugins\FakeOnline\FakeBehavior.h" />

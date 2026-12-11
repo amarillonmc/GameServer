@@ -1,4 +1,5 @@
 ﻿#include "stdafx.h"
+#include "Plugins/PlayerHosting/PlayerHostSession.h"
 #include "GremoryCase.h"
 #include "GremoryWire.h"
 #include "../BuiltinPlugins.h"
@@ -389,7 +390,9 @@ void EndCastleWithdrawal(int index,int amount) {
 static int SendTaggedSave(int index,const void* original,unsigned int length,bool account) {
     Guard guard;
     const char* bytes=static_cast<const char*>(original);
-    if (!OBJMAX_RANGE(index) || !Same(online[index],index)) return cDBSMng.Send((char*)bytes,length);
+    if (PlayerHostSession::BlockSave(index)) return account ? FALSE : TRUE;
+    if (!OBJMAX_RANGE(index) || !Same(online[index],index))
+        return account ? cDBSMng.Send((char*)bytes,length) : PlayerHostSession::SendInventorySave(index,bytes,length);
     SaveTag& tag=online[index].tag;
     ++tag.sequence;
     tag.zen=static_cast<int>(gObj[index].Money); tag.vip=gObj[index].VipMoney;
@@ -397,7 +400,8 @@ static int SendTaggedSave(int index,const void* original,unsigned int length,boo
     memcpy(packet.data(),bytes,length); memcpy(packet.data()+length,&tag,sizeof(tag));
     if (account) packet[1]=static_cast<char>(packet.size());
     else { packet[1]=(char)(packet.size()>>8); packet[2]=(char)packet.size(); }
-    return cDBSMng.Send(packet.data(),(int)packet.size());
+    return account ? cDBSMng.Send(packet.data(),(int)packet.size()) :
+        PlayerHostSession::SendInventorySave(index,packet.data(),(int)packet.size());
 }
 int SendInventorySave(int index,const void* bytes,unsigned int length) { return SendTaggedSave(index,bytes,length,false); }
 int SendAccountSave(int index,const void* bytes,unsigned int length) {
