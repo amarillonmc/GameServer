@@ -1,5 +1,8 @@
 #include "stdafx.h"
 #include "ObjCalCharacter.h"
+#include "Plugins/StaticItemOptions/StaticItemOptions.h"
+#include "Plugins/StaticItemOptions/Stats.h"
+#include "Plugins/StaticItemOptions/Status.h"
 #include "Gamemain.h"
 #include "DarkSpirit.h"
 #include "ItemAddOption.h"
@@ -16,6 +19,14 @@
 
 // GS-N 0.99.60T 0x004A4740
 //	GS-N	1.00.18	JPN	0x004C2650	-	Completed
+
+static int GetWingCommand(LPOBJ lpObj)
+{
+	CItem& wing = lpObj->pInventory[7];
+	int command = (wing.IsItem() && wing.m_IsValidItem) ? wing.m_Leadership : 0;
+	wing.PlusSpecial(&command, 105);
+	return command;
+}
 
 void gObjCalCharacter(int aIndex)
 {
@@ -71,6 +82,8 @@ void gObjCalCharacter(int aIndex)
 	lpObj->SkillLongSpearChange = false;
 
 	int iItemIndex;
+	const bool previousStaticGauges = StaticItemOptions::Stats::AffectsGauges(aIndex);
+	const bool previousStaticCommand = lpObj->Class == CLASS_DARKLORD && StaticItemOptions::Value(aIndex, 33);
 	BOOL bIsChangeItem;	// lc34
 
 	for ( iItemIndex=0; iItemIndex<MAX_PLAYER_EQUIPMENT;iItemIndex++)
@@ -117,6 +130,9 @@ void gObjCalCharacter(int aIndex)
 		memset(lpObj->m_AddResistance, 0, sizeof(lpObj->m_AddResistance));
 		bIsChangeItem = 0;
 		
+		// Previous static command must not qualify this equipment on a later pass.
+		if (previousStaticCommand)
+			lpObj->AddLeadership = static_cast<short>(GetWingCommand(lpObj));
 		gObjCalcSetItemStat(lpObj);
 		gObjCalcSetItemOption(lpObj);
 
@@ -138,6 +154,8 @@ void gObjCalCharacter(int aIndex)
 	}
 	while ( bIsChangeItem != FALSE );
 
+	StaticItemOptions::Rebuild(aIndex);
+	const bool staticGauges = previousStaticGauges || StaticItemOptions::Stats::AffectsGauges(aIndex);
 	gObjSyncSwordStorm(lpObj);
 
 	//===================================================================================================
@@ -153,11 +171,12 @@ void gObjCalCharacter(int aIndex)
 	{
 		if ( lpObj->m_iItemEffectValidTime[i] > 0 )	//Fix item stats effects
 		{
-			g_ItemAddOption.SetItemLastEffectStats(lpObj,i);
+			g_ItemAddOption.SetItemLastEffectStats(lpObj, i, !staticGauges);
 		}
 	}
 	//===================================================================================================
 
+	StaticItemOptions::Stats::ApplyAttributes(lpObj);
 	Strength = lpObj->Strength + lpObj->AddStrength;
 	Dexterity = lpObj->Dexterity + lpObj->AddDexterity;
 	Vitality = lpObj->Vitality + lpObj->AddVitality;
@@ -254,12 +273,6 @@ void gObjCalCharacter(int aIndex)
 	lpObj->pInventory[7].PlusSpecial(&lpObj->m_AttackDamageMinLeft, 80);
 	lpObj->pInventory[7].PlusSpecial(&lpObj->m_AttackDamageMaxLeft, 80);
 
-	int AddLeadership = 0;
-
-	if ( lpObj->pInventory[7].IsItem() != FALSE && lpObj->pInventory[7].m_IsValidItem != false)
-	{
-		AddLeadership += lpObj->pInventory[7].m_Leadership;
-	}
 
 	if ( Right->m_Type != -1 )
 	{
@@ -906,8 +919,7 @@ void gObjCalCharacter(int aIndex)
 
 	lpObj->pInventory[7].PlusSpecial(&addlife, 100);
 	lpObj->pInventory[7].PlusSpecial(&addmana, 101);
-	lpObj->pInventory[7].PlusSpecial(&AddLeadership, 105);
-	lpObj->AddLeadership = AddLeadership;
+	lpObj->AddLeadership = StaticItemOptions::Stats::AddCommand(lpObj, GetWingCommand(lpObj));
 	lpObj->AddLife += addlife;
 	lpObj->AddMana += addmana;
 
@@ -927,7 +939,7 @@ void gObjCalCharacter(int aIndex)
 	{
 		if ( lpObj->m_iItemEffectValidTime[i] > 0 )	//Fix item Special Effect
 		{
-			g_ItemAddOption.SetItemLastEffectLifeMana(lpObj,i);
+			g_ItemAddOption.SetItemLastEffectLifeMana(lpObj, i, !staticGauges);
 		}
 	}
 	//===================================================================================================
@@ -990,14 +1002,14 @@ void gObjCalCharacter(int aIndex)
 	GObjExtItemApply(lpObj);
 	gObjSetItemApply(lpObj);
 	gObjNextExpCal(lpObj);
-	g_ItemAddOption.ApplyInventoryItems(lpObj);	//Apply Item Effects (Angel, daemon, skeleton, panda)
+	g_ItemAddOption.ApplyInventoryItems(lpObj, !staticGauges);	//Apply Item Effects (Angel, daemon, skeleton, panda)
 	gObjSocketItemApply(lpObj);
 
 	for(int i=0;i<2;i++)
 	{
 		if ( lpObj->m_iItemEffectValidTime[i] > 0 )
 		{
-			g_ItemAddOption.SetItemLastEffectOther(lpObj,i);
+			g_ItemAddOption.SetItemLastEffectOther(lpObj, i, !staticGauges);
 		}
 	}
 	//===================================================================================================
@@ -1096,6 +1108,7 @@ void gObjCalCharacter(int aIndex)
 
 	gObjCalcShieldPoint(lpObj);
 	gObjSetBP(lpObj->m_Index);
+	StaticItemOptions::Stats::ApplyDerived(lpObj);
 
 	//===================================================================================================
 	//FIX AND SEND LIFE/MANA/SD/AG
@@ -1104,14 +1117,20 @@ void gObjCalCharacter(int aIndex)
 	GCReFillSend(lpObj->m_Index, lpObj->MaxLife + lpObj->AddLife, 0xFE, 0, lpObj->iMaxShield + lpObj->iAddShield);
 	GCManaSend(lpObj->m_Index, lpObj->MaxMana + lpObj->AddMana, 0xFE, 0, lpObj->MaxBP + lpObj->AddBP);
 
-	if ( lpObj->Life > ( lpObj->MaxLife + lpObj->AddLife ) )
+	if ( lpObj->Life > ( lpObj->MaxLife + lpObj->AddLife ) ||
+		(staticGauges && lpObj->iShield > lpObj->iMaxShield + lpObj->iAddShield) )
 	{
-		lpObj->Life = lpObj->MaxLife + lpObj->AddLife;
+		lpObj->Life = (std::min)(lpObj->Life, lpObj->MaxLife + lpObj->AddLife);
+		if (staticGauges)
+			lpObj->iShield = (std::min)(lpObj->iShield, lpObj->iMaxShield + lpObj->iAddShield);
 		GCReFillSend(lpObj->m_Index, lpObj->Life, 0xFF, 0, lpObj->iShield);
 	}
-	if ( lpObj->Mana > ( lpObj->MaxMana + lpObj->AddMana ) )
+	if ( lpObj->Mana > ( lpObj->MaxMana + lpObj->AddMana ) ||
+		(staticGauges && lpObj->BP > lpObj->MaxBP + lpObj->AddBP) )
 	{
-		lpObj->Mana = lpObj->MaxMana + lpObj->AddMana;
+		lpObj->Mana = (std::min)(lpObj->Mana, lpObj->MaxMana + lpObj->AddMana);
+		if (staticGauges)
+			lpObj->BP = (std::min)(lpObj->BP, lpObj->MaxBP + lpObj->AddBP);
 		GCManaSend(lpObj->m_Index, lpObj->Mana, 0xFF, 0, lpObj->BP);
 	}
 
@@ -1171,8 +1190,14 @@ void gObjFixGagesOverflow(LPOBJ lpObj)
 
 		if(lpObj->MaxLife + lpObj->AddLife > MAX_LIFE_VALUE)
 		{
-			lpObj->MaxLife = MAX_LIFE_VALUE;
-			lpObj->AddLife = 0;
+			// A level-up can increase the saved base just after an equipment recalculation.
+			if (lpObj->MaxLife <= MAX_LIFE_VALUE && (StaticItemOptions::Value(lpObj->m_Index, 7) || StaticItemOptions::Value(lpObj->m_Index, 33)))
+				lpObj->AddLife = static_cast<int>(MAX_LIFE_VALUE - lpObj->MaxLife);
+			else
+			{
+				lpObj->MaxLife = MAX_LIFE_VALUE;
+				lpObj->AddLife = 0;
+			}
 
 			if(ReadConfig.ShowMaxGageReached == 1)
 				GCServerMsgStringSend ("[Info] Maximum HP reached!",lpObj->m_Index,0x01 ) ;
@@ -1180,15 +1205,21 @@ void gObjFixGagesOverflow(LPOBJ lpObj)
 
 		if(lpObj->MaxMana + lpObj->AddMana > MAX_MANA_VALUE)
 		{
-			lpObj->MaxMana = MAX_MANA_VALUE;
-			lpObj->AddMana = 0;
+			// A level-up can increase the saved base just after an equipment recalculation.
+			if (lpObj->MaxMana <= MAX_MANA_VALUE && StaticItemOptions::Value(lpObj->m_Index, 33))
+				lpObj->AddMana = static_cast<int>(MAX_MANA_VALUE - lpObj->MaxMana);
+			else
+			{
+				lpObj->MaxMana = MAX_MANA_VALUE;
+				lpObj->AddMana = 0;
+			}
 
 			if(ReadConfig.ShowMaxGageReached == 1)
 				GCServerMsgStringSend ("[Info] Maximum Mana reached!",lpObj->m_Index,0x01 ) ;
 		}
 
 		//Check if Anything is out of bound
-		if (lpObj->AddLife<0) lpObj->AddLife = 0;
+		if (lpObj->AddLife < 0 && !StaticItemOptions::Status::HpReductionPercent(lpObj->m_Index)) lpObj->AddLife = 0;
 		if (lpObj->AddMana<0) lpObj->AddMana = 0;
 		if (lpObj->AddBP<0) lpObj->AddBP = 0;
 		if (lpObj->iAddShield<0) lpObj->iAddShield = 0;

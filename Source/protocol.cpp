@@ -5,6 +5,8 @@
 // GS-N 0.99.60T 0x00426C80
 //	GS-N	1.00.18	JPN	0x0042FBF0	-	Completed
 #include "stdafx.h"
+#include "Plugins/StaticItemOptions/Stats.h"
+#include "Plugins/StaticItemOptions/StaticItemOptions.h"
 #include "Plugins/PlayerHosting/PlayerHostSession.h"
 #include "Plugins/FakeOnline/FakeSession.h"
 #include "Plugins/GremoryCase/GremoryCase.h"
@@ -6024,13 +6026,13 @@ void CGTalkRequestRecv(PMSG_TALKREQUEST * lpMsg, int aIndex)
 			lpObj->m_IfState.state = 0;
 			pResult.result = 3;
 			lpObj->bIsChaosMixCompleted = false;
-			pResult.level1 = ReadConfig.gDQChaosSuccessRateLevel1;
-			pResult.level2 = ReadConfig.gDQChaosSuccessRateLevel2;
-			pResult.level3 = ReadConfig.gDQChaosSuccessRateLevel3;
-			pResult.level4 = ReadConfig.gDQChaosSuccessRateLevel4;
-			pResult.level5 = ReadConfig.gDQChaosSuccessRateLevel5;
-			pResult.level6 = ReadConfig.gDQChaosSuccessRateLevel6;
-			pResult.level7 = ReadConfig.gDQChaosSuccessRateLevel7;		//CBMIX TST
+			pResult.level1 = StaticItemOptions::Stats::ChaosRate(lpObj->m_Index, ReadConfig.gDQChaosSuccessRateLevel1);
+			pResult.level2 = StaticItemOptions::Stats::ChaosRate(lpObj->m_Index, ReadConfig.gDQChaosSuccessRateLevel2);
+			pResult.level3 = StaticItemOptions::Stats::ChaosRate(lpObj->m_Index, ReadConfig.gDQChaosSuccessRateLevel3);
+			pResult.level4 = StaticItemOptions::Stats::ChaosRate(lpObj->m_Index, ReadConfig.gDQChaosSuccessRateLevel4);
+			pResult.level5 = StaticItemOptions::Stats::ChaosRate(lpObj->m_Index, ReadConfig.gDQChaosSuccessRateLevel5);
+			pResult.level6 = StaticItemOptions::Stats::ChaosRate(lpObj->m_Index, ReadConfig.gDQChaosSuccessRateLevel6);
+			pResult.level7 = StaticItemOptions::Stats::ChaosRate(lpObj->m_Index, ReadConfig.gDQChaosSuccessRateLevel7);		//CBMIX TST
 
 			DataSend(aIndex, (LPBYTE)&pResult, pResult.h.size);
 			gObjInventoryTrans(lpObj->m_Index);
@@ -16206,6 +16208,7 @@ struct PMSG_ITEMDUR
 
 void GCItemDurSend(int aIndex, BYTE pos, BYTE dur, unsigned char flag)
 {
+	if (dur == 0) StaticItemOptions::OnBrokenEquipment(aIndex, pos);
 	PMSG_ITEMDUR pMsg;
 
 	PHeadSetB((LPBYTE)&pMsg, 0x2A, sizeof(pMsg));
@@ -16221,6 +16224,7 @@ void GCItemDurSend(int aIndex, BYTE pos, BYTE dur, unsigned char flag)
 
 void GCItemDurSend2(int aIndex, unsigned char pos, unsigned char dur, unsigned char flag)
 {
+	if (dur == 0) StaticItemOptions::OnBrokenEquipment(aIndex, pos);
 	PMSG_ITEMDUR pMsg;
 
 	PHeadSetB((LPBYTE)&pMsg, 0x2A, sizeof(pMsg));

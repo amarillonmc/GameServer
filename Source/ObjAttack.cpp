@@ -1,5 +1,8 @@
 #include "stdafx.h"
 #include "Plugins/PlayerHosting/PlayerHostSession.h"
+#include "Plugins/StaticItemOptions/StaticItemOptions.h"
+#include "Plugins/StaticItemOptions/Status.h"
+#include <limits.h>
 #include "ObjAttack.h"
 #include "BattleSoccerManager.h"
 #include "DarkSpirit.h"
@@ -58,6 +61,10 @@ BOOL CObjAttack::Attack(LPOBJ lpObj, LPOBJ lpTargetObj, CMagicInf* lpMagic,  int
 	int ManaChange = 0;
 	int iTempShieldDamage = 0;
 	int iTotalShieldDamage = 0;
+	const int optionContext = StaticItemOptions::Combat::Context(lpObj->m_Index, lpTargetObj->m_Index);
+	const bool optionBlocked = optionContext && !AttackDamage ?
+		StaticItemOptions::Status::PreventHit(lpObj->m_Index, lpTargetObj->m_Index, optionContext) :
+		StaticItemOptions::Status::BlocksDamageFrom(lpTargetObj->m_Index, lpObj->m_Index);
 
 #if (PACK_EDITION>=3)
 
@@ -68,7 +75,7 @@ BOOL CObjAttack::Attack(LPOBJ lpObj, LPOBJ lpTargetObj, CMagicInf* lpMagic,  int
 
 	bool BotChangeSkill = false;
 
-	if(ReadConfig.S6E2 == 1)
+	if(!optionBlocked && ReadConfig.S6E2 == 1)
 	{
 		if ( lpObj->Type == OBJ_USER )
 		{
@@ -191,7 +198,7 @@ BOOL CObjAttack::Attack(LPOBJ lpObj, LPOBJ lpTargetObj, CMagicInf* lpMagic,  int
 	if ( lpMagic )
 		skill = lpMagic->m_Skill;
 	
-	if(lpTargetObj->m_SkillSleep == 1)
+	if(!optionBlocked && lpTargetObj->m_SkillSleep == 1)
 		gObjUseSkill.SkillSleepRemove(lpTargetObj);
 
 	if ( lpObj->Class == 77 )
@@ -354,6 +361,17 @@ BOOL CObjAttack::Attack(LPOBJ lpObj, LPOBJ lpTargetObj, CMagicInf* lpMagic,  int
 	if ( this->CheckAttackArea(lpObj, lpTargetObj) == FALSE )
 		return FALSE;
 
+	if (optionBlocked)
+	{
+		GCDamageSend(lpObj->m_Index, lpTargetObj->m_Index, 0, 0, MSG_DAMAGE_MISS, 0);
+		return FALSE;
+	}
+	StaticItemOptions::Combat::Hit hit = {};
+	int optionLifeBefore = 0;
+	int optionShieldBefore = 0;
+	int actualOptionDamage = 0;
+	bool optionInstantKill = false;
+
 	if ( lpObj->m_RecallMon >= 0 )
 		gObjCallMonsterSetEnemy(lpObj, lpTargetObj->m_Index);
 
@@ -488,7 +506,10 @@ BOOL CObjAttack::Attack(LPOBJ lpObj, LPOBJ lpTargetObj, CMagicInf* lpMagic,  int
 			gObjSetPosition(lpTargetObj->m_Index, lpTargetObj->X, lpTargetObj->Y);
 		}
 
-		int targetdefense = this->GetTargetDefense(lpObj, lpTargetObj, MsgDamage);
+		if (!bAllMiss && optionContext && lpObj->Live && lpTargetObj->Live &&
+			(StaticItemOptions::HasOptions(lpObj->m_Index) || StaticItemOptions::HasOptions(lpTargetObj->m_Index)))
+			hit = StaticItemOptions::Combat::Prepare(lpObj->m_Index, lpTargetObj->m_Index, optionContext);
+		int targetdefense = this->GetTargetDefense(lpObj, lpTargetObj, MsgDamage, &hit);
 
 		if ( lpTargetObj->m_iSkillNPCDefense )
 		{
@@ -522,7 +543,7 @@ BOOL CObjAttack::Attack(LPOBJ lpObj, LPOBJ lpTargetObj, CMagicInf* lpMagic,  int
 			|| (skill>= 465 && skill<=469 && ReadConfig.S6E2 == 0)//Rageful Blow NEW)
 			)
 		{
-			AttackDamage = this->GetAttackDamage(lpObj, targetdefense, MsgDamage, bIsOnDuel, lpMagic);
+			AttackDamage = this->GetAttackDamage(lpObj, targetdefense, MsgDamage, bIsOnDuel, lpMagic, hit);
 			AttackDamage += lpObj->m_iSkillNPCAttack;
 			
 			//if((skill>= 455 && skill<=459)//TWISTING NEW
@@ -578,17 +599,17 @@ BOOL CObjAttack::Attack(LPOBJ lpObj, LPOBJ lpTargetObj, CMagicInf* lpMagic,  int
 			if ( iFenrirAttackDmg < 0 )
 				iFenrirAttackDmg = 0;
 
-			if ( lpObj->m_CriticalDamage > 0 )
+			if (!hit.resistCritical && (lpObj->m_CriticalDamage > 0 || hit.critical))
 			{
-				if ( (rand()%100) < lpObj->m_CriticalDamage )
+				if (hit.critical || (rand()%100) < lpObj->m_CriticalDamage)
 				{
 					MsgDamage = MSG_DAMAGE_CRITICAL;
 				}
 			}
 
-			if ( lpObj->m_ExcelentDamage > 0 )
+			if (!hit.resistExcellent && (lpObj->m_ExcelentDamage > 0 || hit.excellent))
 			{
-				if ( (rand()%100) < lpObj->m_ExcelentDamage )
+				if (hit.excellent || (rand()%100) < lpObj->m_ExcelentDamage)
 				{
 					MsgDamage = MSG_DAMAGE_EXCELLENT;
 				}
@@ -597,7 +618,7 @@ BOOL CObjAttack::Attack(LPOBJ lpObj, LPOBJ lpTargetObj, CMagicInf* lpMagic,  int
 			unsigned char MsgDmgTmp = MsgDamage;
 			if ( lpObj->Class == CLASS_KNIGHT )
 			{
-				if(lpObj->MasterCharacterInfo->SpearDoubleDmg > 0)
+				if(!hit.resistDouble && !hit.triple && lpObj->MasterCharacterInfo->SpearDoubleDmg > 0)
 				{
 					CItem * Right = &lpObj->pInventory[0];
 					if ( Right->IsItem() == TRUE )
@@ -614,7 +635,7 @@ BOOL CObjAttack::Attack(LPOBJ lpObj, LPOBJ lpTargetObj, CMagicInf* lpMagic,  int
 			}
 			if ( lpObj->Class == CLASS_RAGEFIGHTER )
 			{
-				if(lpObj->MasterCharacterInfo->SpearDoubleDmg > 0)
+				if(!hit.resistDouble && !hit.triple && lpObj->MasterCharacterInfo->SpearDoubleDmg > 0)
 				{
 					CItem * Right = &lpObj->pInventory[0];
 					CItem * Left  = &lpObj->pInventory[1];
@@ -680,7 +701,7 @@ BOOL CObjAttack::Attack(LPOBJ lpObj, LPOBJ lpTargetObj, CMagicInf* lpMagic,  int
 					lpObj->Class == CLASS_SUMMONER ||
 					skill == AT_SKILL_SWORD_STORM ) && skill )
 			{
-				AttackDamage = this->GetAttackDamageWizard(lpObj, targetdefense, lpMagic, MsgDamage, bIsOnDuel);
+				AttackDamage = this->GetAttackDamageWizard(lpObj, targetdefense, lpMagic, MsgDamage, bIsOnDuel, hit);
 				AttackDamage += lpObj->m_iSkillNPCAttack;
 
 				if ( AttackDamage > 0 )
@@ -690,7 +711,7 @@ BOOL CObjAttack::Attack(LPOBJ lpObj, LPOBJ lpTargetObj, CMagicInf* lpMagic,  int
 			}
 			else
 			{
-				AttackDamage = this->GetAttackDamage(lpObj, targetdefense, MsgDamage, bIsOnDuel, lpMagic);
+				AttackDamage = this->GetAttackDamage(lpObj, targetdefense, MsgDamage, bIsOnDuel, lpMagic, hit);
 				AttackDamage += lpObj->m_iSkillNPCAttack;
 				if(skill>=490 && skill<=494)//New Triple Skill
 				{
@@ -1819,9 +1840,17 @@ BOOL CObjAttack::Attack(LPOBJ lpObj, LPOBJ lpTargetObj, CMagicInf* lpMagic,  int
 				}
 			}
 
+			if (hit.context && AttackDamage > 0)
+			{
+				AttackDamage = StaticItemOptions::Combat::Damage(hit, AttackDamage, skill != 0);
+				optionInstantKill = AttackDamage > 0 && StaticItemOptions::Combat::InstantKill(hit);
+				if (optionInstantKill) AttackDamage = StaticItemOptions::Combat::CurrentLife(hit.target);
+				optionLifeBefore = StaticItemOptions::Combat::CurrentLife(hit.target);
+				optionShieldBefore = lpTargetObj->iShield;
+			}
 			if ( lpObj->Type == OBJ_USER && lpTargetObj->Type == OBJ_USER )
 			{
-				iTempShieldDamage = this->GetShieldDamage(lpObj, lpTargetObj, AttackDamage);
+				iTempShieldDamage = optionInstantKill ? 0 : this->GetShieldDamage(lpObj, lpTargetObj, AttackDamage, &hit);
 				lpTargetObj->iShield -= iTempShieldDamage;
 				lpTargetObj->Life -= AttackDamage - iTempShieldDamage;
 				iTotalShieldDamage += iTempShieldDamage;
@@ -2108,14 +2137,15 @@ BOOL CObjAttack::Attack(LPOBJ lpObj, LPOBJ lpTargetObj, CMagicInf* lpMagic,  int
 			gObjAddMsgSendDelay(lpTargetObj, 10, lpObj->m_Index, 10, AttackDamage);
 		}
 
-		if ( bCombo )
+		if (!optionInstantKill && (bCombo || (hit.context && StaticItemOptions::Roll(hit.attacker, 4, hit.context))))
 		{
 			int iComboDamage = ( Strength + Dexterity + Energy ) / ReadConfig.ComboDivisor;	// #formula
+			iComboDamage = StaticItemOptions::Combat::ComboDamage(hit, iComboDamage);
 			AttackDamage += iComboDamage;
 
 			if ( lpObj->Type == OBJ_USER && lpTargetObj->Type == OBJ_USER )
 			{
-				iTempShieldDamage = this->GetShieldDamage(lpObj, lpTargetObj, iComboDamage);
+				iTempShieldDamage = this->GetShieldDamage(lpObj, lpTargetObj, iComboDamage, &hit);
 				lpTargetObj->iShield -= iTempShieldDamage;
 				lpTargetObj->Life -= iComboDamage - iTempShieldDamage;
 				iTotalShieldDamage += iTempShieldDamage;
@@ -2139,7 +2169,10 @@ BOOL CObjAttack::Attack(LPOBJ lpObj, LPOBJ lpTargetObj, CMagicInf* lpMagic,  int
 			skill = AT_SKILL_COMBO;
 		}
 
-		if ( (rand()%100) < lpObj->SetOpDoubleDamage )
+		if (!optionInstantKill && !hit.triple && !hit.resistDouble &&
+			((rand()%100) < lpObj->SetOpDoubleDamage ||
+			 (hit.context && !(MsgDamage & MSG_DAMAGE_DOUBLE) && !hit.wizardMasterDouble &&
+			  StaticItemOptions::Roll(hit.attacker, 5, hit.context))))
 		{
 			if (( skill == AT_SKILL_FIRESCREAM ) || (skill >= 525 && skill <= 529)) 
 			{
@@ -2148,7 +2181,7 @@ BOOL CObjAttack::Attack(LPOBJ lpObj, LPOBJ lpTargetObj, CMagicInf* lpMagic,  int
 
 			if ( lpObj->Type == OBJ_USER && lpTargetObj->Type == OBJ_USER )
 			{
-				iTempShieldDamage = this->GetShieldDamage(lpObj, lpTargetObj, AttackDamage);
+				iTempShieldDamage = this->GetShieldDamage(lpObj, lpTargetObj, AttackDamage, &hit);
 				lpTargetObj->iShield -= iTempShieldDamage;
 				lpTargetObj->Life -= AttackDamage - iTempShieldDamage;
 				iTotalShieldDamage += iTempShieldDamage;
@@ -2274,6 +2307,33 @@ BOOL CObjAttack::Attack(LPOBJ lpObj, LPOBJ lpTargetObj, CMagicInf* lpMagic,  int
 			gObjLifeCheck(lpTargetObj, lpObj, AttackDamage, DAMAGE_TYPE_REG, MSBFlag, MsgDamage, skill, iTotalShieldDamage);
 		}
 
+		if (hit.context && optionLifeBefore > 0 && lpObj->Life > 0 && lpTargetObj->Life > 0 &&
+			lpTargetObj->Live && lpObj->Live)
+		{
+			// The native wing can return the hit and restore the target's HP.
+			const __int64 consumed = static_cast<__int64>(optionLifeBefore) -
+				StaticItemOptions::Combat::CurrentLife(hit.target) + optionShieldBefore - lpTargetObj->iShield;
+			if (consumed > 0)
+			{
+				actualOptionDamage = consumed > INT_MAX ? INT_MAX : static_cast<int>(consumed);
+				int reflectedSD = 0;
+				const bool protectedSource = (lpObj->m_SkillIT_Time > 0 && lpObj->m_SkillIT_Number == IL_ORDER_OF_PROTECT) ||
+					(lpObj->Type == OBJ_USER && (lpObj->Authority & 2)) ||
+					(lpObj->Type == OBJ_MONSTER && (ATTRIBUTE_RANGE(lpObj->m_Attribute) || lpObj->Class == 200 ||
+					 lpObj->m_iMonsterBattleDelay > 0 || lpObj->m_ImmuneToHarmCount > 0 ||
+					 lpObj->m_MonsterSkillElementInfo.CheckImmuneTime()));
+				const int reflectedHP = protectedSource ? 0 : StaticItemOptions::Combat::Reaction(hit, actualOptionDamage, reflectedSD);
+				if (reflectedHP || reflectedSD)
+				{
+					lpObj->Life -= reflectedHP;
+					if (lpObj->Life < 0) lpObj->Life = 0;
+					lpObj->iShield -= reflectedSD;
+					gObjLifeCheck(lpObj, lpTargetObj, reflectedHP, DAMAGE_TYPE_REG, 0, MSG_DAMAGE_REFLECT, 0, reflectedSD);
+				}
+				if (lpObj->Life > 0)
+					StaticItemOptions::Status::OnDirectHit(hit.attacker, hit.target, hit.context);
+			}
+		}
 		if ( iTotalShieldDamage > 0 )
 		{
 			LogAddTD("[PvP System] Victim:[%s][%s], Attacker:[%s][%s] - SD[%d] HP[%f] -> SD[%d] HP[%f]",
@@ -2315,8 +2375,9 @@ BOOL CObjAttack::Attack(LPOBJ lpObj, LPOBJ lpTargetObj, CMagicInf* lpMagic,  int
 #endif
 	//Season3 Third Wings
 	if(lpTargetObj->Type == OBJ_USER &&
-	   lpTargetObj->pInventory[7].CheckFullLifeRecoveryWing() &&
-	   rand()%100 <= tmp_g_iWings3RecoverFullLifeSuccessRate &&
+	   ((lpTargetObj->pInventory[7].CheckFullLifeRecoveryWing() &&
+	     rand()%100 <= tmp_g_iWings3RecoverFullLifeSuccessRate) ||
+	    (hit.context && actualOptionDamage > 0 && StaticItemOptions::Roll(hit.target, 15, hit.context))) &&
 	   lpTargetObj->Life > 0.0f)
 	{
 		//lpTargetObj->Life = lpTargetObj->MaxLife;
@@ -2377,7 +2438,7 @@ BOOL CObjAttack::Attack(LPOBJ lpObj, LPOBJ lpTargetObj, CMagicInf* lpMagic,  int
 }
 
 
-int  CObjAttack::GetAttackDamage(LPOBJ lpObj, int targetDefense, BYTE& MsgDamage, BOOL bIsOnDuel, CMagicInf* lpMagic)
+int  CObjAttack::GetAttackDamage(LPOBJ lpObj, int targetDefense, BYTE& MsgDamage, BOOL bIsOnDuel, CMagicInf* lpMagic, const StaticItemOptions::Combat::Hit& hit)
 {
 	if ( g_ShieldSystemOn == TRUE )
 	{
@@ -2558,18 +2619,18 @@ int  CObjAttack::GetAttackDamage(LPOBJ lpObj, int targetDefense, BYTE& MsgDamage
 			}
 		}
 
-		if ( lpObj->m_CriticalDamage > 0 )
+		if (!hit.resistCritical && (lpObj->m_CriticalDamage > 0 || hit.critical))
 		{
-			if ( (rand()%100) < lpObj->m_CriticalDamage )
+			if (hit.critical || (rand()%100) < lpObj->m_CriticalDamage)
 			{
 				cDamage = TRUE;
 				MsgDamage = MSG_DAMAGE_CRITICAL;
 			}
 		} 
 		
-		if ( lpObj->m_ExcelentDamage > 0 )
+		if (!hit.resistExcellent && (lpObj->m_ExcelentDamage > 0 || hit.excellent))
 		{
-			if ( (rand()%100) < lpObj->m_ExcelentDamage )
+			if (hit.excellent || (rand()%100) < lpObj->m_ExcelentDamage)
 			{
 				cDamage = TRUE;
 				MsgDamage = MSG_DAMAGE_EXCELLENT;
@@ -2579,7 +2640,7 @@ int  CObjAttack::GetAttackDamage(LPOBJ lpObj, int targetDefense, BYTE& MsgDamage
 		//BYTE effectTmp = MsgDamage;
 		if ( lpObj->Class == CLASS_KNIGHT )
 		{
-			if(lpObj->MasterCharacterInfo->SpearDoubleDmg > 0)
+			if(!hit.resistDouble && !hit.triple && lpObj->MasterCharacterInfo->SpearDoubleDmg > 0)
 			{
 				CItem * Right = &lpObj->pInventory[0];
 				if ( Right->IsItem() == TRUE )
@@ -2598,7 +2659,7 @@ int  CObjAttack::GetAttackDamage(LPOBJ lpObj, int targetDefense, BYTE& MsgDamage
 
 		if ( lpObj->Class == CLASS_RAGEFIGHTER )
 		{
-			if(lpObj->MasterCharacterInfo->SpearDoubleDmg > 0)
+			if(!hit.resistDouble && !hit.triple && lpObj->MasterCharacterInfo->SpearDoubleDmg > 0)
 			{
 				CItem * Right = &lpObj->pInventory[0];
 				CItem * Left  = &lpObj->pInventory[1];
@@ -2859,7 +2920,7 @@ int  CObjAttack::GetAttackDamage(LPOBJ lpObj, int targetDefense, BYTE& MsgDamage
 
 
 
-int  CObjAttack::GetAttackDamageWizard(LPOBJ lpObj, int targetDefense, CMagicInf* lpMagic, BYTE& effect, BOOL bIsOnDuel)
+int  CObjAttack::GetAttackDamageWizard(LPOBJ lpObj, int targetDefense, CMagicInf* lpMagic, BYTE& effect, BOOL bIsOnDuel, StaticItemOptions::Combat::Hit& hit)
 {
 	if ( g_ShieldSystemOn == TRUE )
 	{
@@ -2969,9 +3030,9 @@ int  CObjAttack::GetAttackDamageWizard(LPOBJ lpObj, int targetDefense, CMagicInf
 			ad = ( damagemin + (rand()%(subd+1)) ) - targetDefense;
 		}
 
-		if ( lpObj->m_CriticalDamage > 0 )
+		if (!hit.resistCritical && (lpObj->m_CriticalDamage > 0 || hit.critical))
 		{
-			if ( (rand()%100) < lpObj->m_CriticalDamage )
+			if (hit.critical || (rand()%100) < lpObj->m_CriticalDamage)
 			{
 				if ( bIsOnDuel )
 				{
@@ -2989,9 +3050,9 @@ int  CObjAttack::GetAttackDamageWizard(LPOBJ lpObj, int targetDefense, CMagicInf
 			}
 		}
 
-		if ( lpObj->m_ExcelentDamage > 0 )
+		if (!hit.resistExcellent && (lpObj->m_ExcelentDamage > 0 || hit.excellent))
 		{
-			if ( (rand()%100) < lpObj->m_ExcelentDamage )
+			if (hit.excellent || (rand()%100) < lpObj->m_ExcelentDamage)
 			{
 				if ( bIsOnDuel )
 				{
@@ -3037,7 +3098,7 @@ int  CObjAttack::GetAttackDamageWizard(LPOBJ lpObj, int targetDefense, CMagicInf
 
 		if ( lpObj->Class == CLASS_RAGEFIGHTER )
 		{
-			if(lpObj->MasterCharacterInfo->SpearDoubleDmg > 0)
+			if(!hit.resistDouble && !hit.triple && lpObj->MasterCharacterInfo->SpearDoubleDmg > 0)
 			{
 				CItem * Right = &lpObj->pInventory[0];
 				CItem * Left  = &lpObj->pInventory[1];
@@ -3058,6 +3119,7 @@ int  CObjAttack::GetAttackDamageWizard(LPOBJ lpObj, int targetDefense, CMagicInf
 							}
 
 							ad = ad * 2;
+							hit.wizardMasterDouble = true;
 							enter = true;
 						}
 					}
@@ -3080,6 +3142,7 @@ int  CObjAttack::GetAttackDamageWizard(LPOBJ lpObj, int targetDefense, CMagicInf
 								}
 
 								ad = ad * 2;
+								hit.wizardMasterDouble = true;
 							}
 						}
 					}
@@ -3193,7 +3256,7 @@ BOOL gObjFenrir(LPOBJ lpObj)
 }
 
 
-int CObjAttack::GetShieldDamage(LPOBJ lpObj, LPOBJ lpTargetObj, int iAttackDamage)
+int CObjAttack::GetShieldDamage(LPOBJ lpObj, LPOBJ lpTargetObj, int iAttackDamage, const StaticItemOptions::Combat::Hit* hit)
 {
 	if ( g_ShieldSystemOn == FALSE )
 		return 0;
@@ -3215,7 +3278,9 @@ int CObjAttack::GetShieldDamage(LPOBJ lpObj, LPOBJ lpTargetObj, int iAttackDamag
 	if ( iDamageDevideToSDRate > 100 )
 		iDamageDevideToSDRate = 100;
 
-	if ( lpObj->m_JewelOfHarmonyEffect.HJOpAddIgnoreSDRate > 0 )
+	if (hit && hit->ignoreSD && !hit->resistIgnoreSD)
+		iDamageDevideToSDRate = 0;
+	else if ((!hit || !hit->resistIgnoreSD) && lpObj->m_JewelOfHarmonyEffect.HJOpAddIgnoreSDRate > 0)
 	{
 		int iRand = rand()%100;
 
@@ -3238,7 +3303,7 @@ int CObjAttack::GetShieldDamage(LPOBJ lpObj, LPOBJ lpTargetObj, int iAttackDamag
 			iDamageDevideToSDRate);
 	}
 
-	iReduceShield = iAttackDamage * iDamageDevideToSDRate / 100;
+	iReduceShield = static_cast<int>(static_cast<__int64>(iAttackDamage) * iDamageDevideToSDRate / 100);
 	iReduceLife = iAttackDamage - iReduceShield;
 
 	if ( (lpTargetObj->iShield-iReduceShield) <0 )

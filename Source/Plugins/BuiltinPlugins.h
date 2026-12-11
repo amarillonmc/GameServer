@@ -1,7 +1,7 @@
 #pragma once
 
 namespace BuiltinPlugins {
-enum Id { PartyReconnectId, GremoryCaseId, EventCalendarId, PandoraMiningId, FakeOnlineId, PlayerHostingId, Count };
+enum Id { PartyReconnectId, GremoryCaseId, EventCalendarId, PandoraMiningId, FakeOnlineId, PlayerHostingId, StaticItemOptionsId, Count };
 
 void Initialize(const char* commonIni);
 bool IsEnabled(Id id);

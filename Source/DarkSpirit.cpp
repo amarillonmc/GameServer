@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "Plugins/StaticItemOptions/Status.h"
 #include "DarkSpirit.h"
 #include "MapClass.h"
 #include "GameMain.h"
@@ -751,6 +752,11 @@ BOOL CDarkSpirit::Attack(LPOBJ lpObj, LPOBJ lpTargetObj, CMagicInf * lpMagic, in
 		return FALSE;
 	if ( this->CheckAttackArea(lpObj, lpTargetObj) == FALSE )
 		return FALSE;
+	if (StaticItemOptions::Status::BlocksDamageFrom(lpTargetObj->m_Index, lpObj->m_Index))
+	{
+		GCDamageSend(lpObj->m_Index, lpTargetObj->m_Index, 0, 0, MSG_DAMAGE_MISS, 0);
+		return FALSE;
+	}
 
 	//lpObj->m_TotalAttackCount++;
 

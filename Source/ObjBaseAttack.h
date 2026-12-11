@@ -6,6 +6,7 @@
 #endif // _MSC_VER > 1000
 
 #include "user.h"
+#include "Plugins/StaticItemOptions/Combat.h"
 
 
 class CObjBaseAttack
@@ -21,7 +22,7 @@ public:
 	int PkCheck(LPOBJ lpObj, LPOBJ lpTargetObj);
 	int ResistanceCheck(LPOBJ lpObj, LPOBJ lpTargetObj, int skill);
 	int MissCheckPvP(LPOBJ lpObj, LPOBJ lpTargetObj, int skill, int skillSuccess, int magicsend, BOOL& bAllMiss);
-	int GetTargetDefense(LPOBJ lpObj, LPOBJ lpTargetObj, unsigned char& MsgDamage);
+	int GetTargetDefense(LPOBJ lpObj, LPOBJ lpTargetObj, unsigned char& MsgDamage, const StaticItemOptions::Combat::Hit* hit = 0);
 	int GetPartyMemberCount(LPOBJ lpObj);
 
 	virtual int MissCheck(LPOBJ lpObj, LPOBJ lpTargetObj, int skill, int skillSuccess, int magicsend, BOOL& bAllMiss);	// 4

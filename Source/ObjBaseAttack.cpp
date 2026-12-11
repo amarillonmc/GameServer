@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "Plugins/StaticItemOptions/StaticItemOptions.h"
 #include "ObjBaseAttack.h"
 #include "ObjAttack.h"
 #include "GameMain.h"
@@ -682,6 +683,8 @@ BOOL CObjBaseAttack::MissCheck(LPOBJ lpObj, LPOBJ lpTargetObj, int skill, int sk
 				iAttackRate += iAttackRate * lpObj->SetOpImproveSuccessAttackRate / 100;
 			}
 			iAttackRate += lpObj->MasterCharacterInfo->AttackSucRate;
+			const int context = StaticItemOptions::Combat::Context(lpObj->m_Index, lpTargetObj->m_Index);
+			if (context) iAttackRate += StaticItemOptions::Value(lpObj->m_Index, 37, context);
 		}
 		else	// Miss for Monsters
 		{
@@ -909,6 +912,7 @@ BOOL CObjBaseAttack::MissCheckPvP(LPOBJ lpObj , LPOBJ lpTargetObj, int skill, in
 	iDefenseRate += lpTargetObj->m_JewelOfHarmonyEffect.HJOpAddDefenseSuccessRatePvP;
 
 	iAttackRate += lpObj->MasterCharacterInfo->AttackSucRatePVP;
+	iAttackRate += StaticItemOptions::Value(lpObj->m_Index, 37, 2);
 	iDefenseRate += lpObj->MasterCharacterInfo->DefenseSucRatePVP;
 
 	float iExpressionA = ( iAttackRate * 10000.0f ) / ( iAttackRate + iDefenseRate );	// #formula
@@ -959,7 +963,7 @@ BOOL CObjBaseAttack::MissCheckPvP(LPOBJ lpObj , LPOBJ lpTargetObj, int skill, in
 
 
 
-int  CObjBaseAttack::GetTargetDefense(LPOBJ lpObj, LPOBJ lpTargetObj, unsigned char& MsgDamage)
+int  CObjBaseAttack::GetTargetDefense(LPOBJ lpObj, LPOBJ lpTargetObj, unsigned char& MsgDamage, const StaticItemOptions::Combat::Hit* hit)
 {
 	int skilldefense = lpTargetObj->m_SkillDefense;
 	int skillReducedefense = lpTargetObj->m_SkillReduceDefense + lpTargetObj->m_RFBufReduceDefense;
@@ -994,6 +998,7 @@ int  CObjBaseAttack::GetTargetDefense(LPOBJ lpObj, LPOBJ lpTargetObj, unsigned c
 		targetdefense = 0;
 
 	int percentdamage = 0;
+	if (hit && hit->context) targetdefense = StaticItemOptions::Combat::Defense(*hit, targetdefense);
 
 	if ( lpObj->pInventory[7].IsItem() != FALSE && 
 		((lpObj->pInventory[7].m_Type >= ITEMGET(12,0) && lpObj->pInventory[7].m_Type <= ITEMGET(12,6)) || 
@@ -1024,9 +1029,9 @@ int  CObjBaseAttack::GetTargetDefense(LPOBJ lpObj, LPOBJ lpTargetObj, unsigned c
 
 	percentdamage += lpObj->SetOpIgnoreDefense;
 
-	if ( percentdamage != 0)
+	if ((!hit || !hit->resistIgnoreDefense) && (percentdamage != 0 || (hit && hit->ignoreDefense)))
 	{
-		if ( (rand()%100) <= percentdamage)
+		if ((hit && hit->ignoreDefense) || (rand()%100) <= percentdamage)
 		{
 			targetdefense = 0;
 			MsgDamage = MSG_DAMAGE_REGULAR;

@@ -11,6 +11,8 @@
 	void SkillFrustrum()	-	Wrong Symbol NAmes of the zzmath functions
 */
 #include "stdafx.h"
+#include "Plugins/StaticItemOptions/Status.h"
+#include "Plugins/StaticItemOptions/StaticItemOptions.h"
 #include "Plugins/PlayerHosting/PlayerHostSession.h"
 #include "Plugins/FakeOnline/FakeSession.h"
 #include "Plugins/FakeOnline/FakeOnline.h"
@@ -1992,6 +1994,8 @@ void gObjCharTradeClear(LPOBJ lpObj)
 
 void gObjCharZeroSet(int aIndex)
 {
+	StaticItemOptions::Reset(aIndex);
+	StaticItemOptions::Status::Reset(aIndex);
 	int i;
 	LPOBJ lpObj = &gObj[aIndex];
 	int n;
@@ -4497,6 +4501,7 @@ BOOL gObjSetMonster(int aIndex, int MonsterClass, LPSTR FunctionName)
 	}
 
 	lpObj = &gObj[aIndex];
+	StaticItemOptions::Status::Reset(aIndex);
 	lpObj->ConnectCheckTime = GetTickCount();
 	lpObj->ShopNumber = -1;
 	lpObj->TargetNumber = -1;
@@ -22286,6 +22291,7 @@ void gObjViewportListProtocol(short aIndex)
 
 void gObjSkillUseProc(LPOBJ lpObj)
 {
+	StaticItemOptions::Status::Update(lpObj->m_Index);
 	if(lpObj->m_SkillAttackTime > 0)
 	{
 		lpObj->m_SkillAttackTime--;
@@ -22843,7 +22849,7 @@ void gObjSkillBeAttackProc(LPOBJ lpObj)
 			GCSkillInfoSend(lpObj,0,0x54);
 			lpObj->m_SkillLightingStorm = 0;
 			lpObj->m_SkillLightingStormSender = 0;
-		}else
+		}else if (!StaticItemOptions::Status::BlocksDamageFrom(lpObj->m_Index, lpObj->m_SkillLightingStormSender))
 		{
 			int Dmg = (1-((lpObj->m_AddResistance[R_LIGHTNING] + lpObj->m_Resistance[R_LIGHTNING])/10.0f)) * lpObj->m_SkillLightingStorm;
 
@@ -22916,7 +22922,7 @@ void gObjSkillBeAttackProc(LPOBJ lpObj)
 			lpObj->m_SkillSummonerBookTypeDmg = 0;	
 			lpObj->m_SkillSummonerBookDmg=0;
 			lpObj->m_SkillSummonerBookSender=0;
-		}else
+		}else if (!StaticItemOptions::Status::BlocksDamageFrom(lpObj->m_Index, lpObj->m_SkillSummonerBookSender))
 		{
 			int Dmg = lpObj->m_SkillSummonerBookDmg;
 
@@ -22994,7 +23000,7 @@ void gObjSkillBeAttackProc(LPOBJ lpObj)
 			GCSkillInfoSend(lpObj,0,0x53);
 			lpObj->m_SkillSwordSlashDmg=0;
 			lpObj->m_SkillSwordSlashSender=0;
-		}else
+		}else if (!StaticItemOptions::Status::BlocksDamageFrom(lpObj->m_Index, lpObj->m_SkillSwordSlashSender))
 		{
 			int Dmg = (1-((lpObj->m_AddResistance[R_WIND] + lpObj->m_Resistance[R_WIND])/10.0f)) * lpObj->m_SkillSwordSlashDmg;
 
@@ -23061,7 +23067,7 @@ void gObjSkillBeAttackProc(LPOBJ lpObj)
 			GCSkillInfoSend(lpObj,0,0x55);
 			lpObj->m_SkillRedStormDmg=0;
 			lpObj->m_SkillRedStormSender=0;
-		}else
+		}else if (!StaticItemOptions::Status::BlocksDamageFrom(lpObj->m_Index, lpObj->m_SkillRedStormSender))
 		{
 			int Dmg = (1-((lpObj->m_AddResistance[R_LIGHTNING] + lpObj->m_Resistance[R_LIGHTNING])/10.0f)) * lpObj->m_SkillRedStormDmg;
 
@@ -23120,7 +23126,8 @@ void gObjSkillBeAttackProc(LPOBJ lpObj)
 	{
 		lpObj->m_PoisonBeattackCount--;
 
-		if(lpObj->m_PoisonBeattackCount % 3 == 0)
+		if(lpObj->m_PoisonBeattackCount % 3 == 0 && lpObj->lpAttackObj &&
+		   !StaticItemOptions::Status::BlocksDamageFrom(lpObj->m_Index, lpObj->lpAttackObj->m_Index))
 		{
 			if(lpObj->Life > 0.0f)
 			{
@@ -23195,25 +23202,25 @@ void gObjSkillBeAttackProc(LPOBJ lpObj)
 			{
 				gObjLifeCheck(lpObj,lpObj->lpAttackObj,ad,DAMAGE_TYPE_BEAT,0,0, AT_SKILL_POISON,iShieldDamage);
 			}
+		}
 
-			if(lpObj->m_PoisonBeattackCount <= 0)
+		if(lpObj->m_PoisonBeattackCount <= 0)
+		{
+			lpObj->lpAttackObj = 0;
+			lpObj->m_ViewSkillState &= ~1;
+			//lpObj->m_ViewState = 0;
+
+			if(lpObj->m_PoisonType == 38)
 			{
-				lpObj->lpAttackObj = 0;
-				lpObj->m_ViewSkillState &= ~1;
-				//lpObj->m_ViewState = 0;
-
-				if(lpObj->m_PoisonType == 38)
-				{
-					GCSkillInfoSend(lpObj,0,0x37);
-				}
-				else
-				{
-					GCMagicCancelSend(lpObj,1);
-				}
-
-				lpObj->m_PoisonType = 0;
-				lpObj->m_PoisonAdd = 0;
+				GCSkillInfoSend(lpObj,0,0x37);
 			}
+			else
+			{
+				GCMagicCancelSend(lpObj,1);
+			}
+
+			lpObj->m_PoisonType = 0;
+			lpObj->m_PoisonAdd = 0;
 		}
 	}
 	else if(lpObj->m_ColdBeattackCount > 0)

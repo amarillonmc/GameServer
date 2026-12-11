@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "Plugins/StaticItemOptions/Stats.h"
 #include "ChaosBox.h"
 #include "logproc.h"
 #include "GameMain.h"
@@ -743,6 +744,7 @@ BOOL DevilSquareEventChaosMix(LPOBJ lpObj, BOOL bCheckType, int iItemLevel)
 
 	if ( bCheckType == TRUE )
 	{
+		StaticItemOptions::Stats::ApplyChaosRate(lpObj);
 		if ( iRate < lpObj->ChaosSuccessRate )
 		{
 			int DevilInv = ITEMGET(14,19);	// Devil Ticket
@@ -1143,6 +1145,7 @@ BOOL PlusItemLevelChaosMix(LPOBJ lpObj, int mixType)
 		lpObj->ChaosSuccessRate = 100;
 
 	int iRand = (rand()%100);
+	StaticItemOptions::Stats::ApplyChaosRate(lpObj);
 	if (  iRand < lpObj->ChaosSuccessRate )
 	{
 		lpObj->pChaosBox[PlusItemPos].m_Level++;
@@ -1309,6 +1312,7 @@ BOOL PegasiaChaosMix(LPOBJ lpObj)
 	GCMoneySend(lpObj->m_Index, lpObj->Money);
 
 	int iRate = (rand()%100 );
+	StaticItemOptions::Stats::ApplyChaosRate(lpObj);
 	if ( iRate < lpObj->ChaosSuccessRate )
 	{
 		int Dinorant = ITEMGET(13,3);
@@ -1470,6 +1474,7 @@ BOOL CircleChaosMix(LPOBJ lpObj)	// Fruits
 	GCMoneySend(lpObj->m_Index, lpObj->Money);
 
 	int iRate = (rand()%100 );
+	StaticItemOptions::Stats::ApplyChaosRate(lpObj);
 	if ( iRate < lpObj->ChaosSuccessRate )
 	{
 		int Fruit = ITEMGET(13,15);	// Fruit
@@ -1736,6 +1741,7 @@ BOOL WingChaosMix(LPOBJ lpObj)
 	GCMoneySend(lpObj->m_Index, lpObj->Money);
 
 	int iRate = (rand()%100);
+	StaticItemOptions::Stats::ApplyChaosRate(lpObj);
 	if ( iRate < lpObj->ChaosSuccessRate )
 	{
 		int iWingLevel = 0;
@@ -2121,6 +2127,7 @@ BOOL Wing3ChaosMix(LPOBJ lpObj)
 	int SuccessRateRandom = 0;
 	SuccessRateRandom = (rand()%100);
 
+	StaticItemOptions::Stats::ApplyChaosRate(lpObj);
 	if ( SuccessRateRandom < lpObj->ChaosSuccessRate )
 	{
 		int iWingLevel = 0;
@@ -2343,6 +2350,7 @@ void DefaultChaosMix(LPOBJ lpObj)
 				GCServerMsgStringSend(sbuff,lpObj->m_Index,1);
 			}
 
+			StaticItemOptions::Stats::ApplyChaosRate(lpObj);
 			if ( iRate < lpObj->ChaosSuccessRate ) 
 			{
 				fail = FALSE;
@@ -2989,6 +2997,7 @@ void SetItemChaosMix(LPOBJ lpObj)
 	GCMoneySend(lpObj->m_Index, lpObj->Money);
 
 	int iRate = (rand()%100);
+	StaticItemOptions::Stats::ApplyChaosRate(lpObj);
 	if ( iRate < lpObj->ChaosSuccessRate )
 	{
 		lpObj->pChaosBox[MixSetItemIndex].m_SetOption = setoption;
@@ -3181,6 +3190,7 @@ void DarkHorseChaosMix(LPOBJ lpObj)
 	GCMoneySend(lpObj->m_Index, lpObj->Money);
 
 	int iRate = (rand()%100);
+	StaticItemOptions::Stats::ApplyChaosRate(lpObj);
 	if ( iRate < lpObj->ChaosSuccessRate )
 	{
 		int Level = 0;
@@ -3382,6 +3392,7 @@ void DarkSpiritChaosMix(LPOBJ lpObj)
 	GCMoneySend(lpObj->m_Index, lpObj->Money);
 
 	int iRate = (rand()%100);
+	StaticItemOptions::Stats::ApplyChaosRate(lpObj);
 	if ( iRate < lpObj->ChaosSuccessRate )
 	{
 		int Level = 0;
@@ -3556,6 +3567,7 @@ void BlessPotionChaosMix(LPOBJ lpObj)
 	GCMoneySend(lpObj->m_Index, lpObj->Money);
 
 	int iRate = (rand()%100);
+	StaticItemOptions::Stats::ApplyChaosRate(lpObj);
 	if ( iRate < lpObj->ChaosSuccessRate )
 	{
 		int ItemNum = ITEMGET(14,7);
@@ -3683,6 +3695,7 @@ void SoulPotionChaosMix(LPOBJ lpObj)
 	GCMoneySend(lpObj->m_Index, lpObj->Money);
 
 	int iRate = (rand()%100);
+	StaticItemOptions::Stats::ApplyChaosRate(lpObj);
 	if ( iRate < lpObj->ChaosSuccessRate )
 	{
 		int ItemNum = ITEMGET(14,7);
@@ -3821,6 +3834,7 @@ void LifeStoneChaosMix(LPOBJ lpObj)
 	GCMoneySend(lpObj->m_Index, lpObj->Money);
 
 	int iRate = (rand()%100);
+	StaticItemOptions::Stats::ApplyChaosRate(lpObj);
 	if ( iRate < lpObj->ChaosSuccessRate )
 	{
 		ItemSerialCreateSend(lpObj->m_Index, -1, 0, 0, ITEMGET(13,11) , 1, 0, 0, 0, 0, -1, 0, 0);
@@ -4025,6 +4039,7 @@ void CastleSpecialItemMix(LPOBJ lpObj)
 	GCMoneySend(lpObj->m_Index, lpObj->Money);
 
 	int iRate = (rand()%100);
+	StaticItemOptions::Stats::ApplyChaosRate(lpObj);
 	if( iRate < lpObj->ChaosSuccessRate )
 	{
 		ItemSerialCreateSend(lpObj->m_Index, 255, 0, 0, objTempItem.m_Type,
@@ -4177,6 +4192,7 @@ void HiddenTreasureBoxItemMix(LPOBJ lpObj)
 		lpObj->AccountID, lpObj->Name);
 
 	int iRate = (rand()%100);
+	StaticItemOptions::Stats::ApplyChaosRate(lpObj);
 	if ( iRate < lpObj->ChaosSuccessRate )
 	{
 		switch ( iCrystalMixType )
@@ -4333,6 +4349,7 @@ void Fenrir_01Level_Mix(LPOBJ lpObj)
 	GCMoneySend(lpObj->m_Index, lpObj->Money);
 
 	int iRate = (rand()%100);
+	StaticItemOptions::Stats::ApplyChaosRate(lpObj);
 	if ( iRate < lpObj->ChaosSuccessRate )
 	{
 		int type = ITEMGET(13,35);
@@ -4478,6 +4495,7 @@ void Fenrir_02Level_Mix(LPOBJ lpObj)
 	GCMoneySend(lpObj->m_Index, lpObj->Money);
 
 	int iRate = (rand()%100);
+	StaticItemOptions::Stats::ApplyChaosRate(lpObj);
 	if ( iRate < lpObj->ChaosSuccessRate )
 	{
 		int type = ITEMGET(13,36);
@@ -4625,6 +4643,7 @@ void Fenrir_03Level_Mix(LPOBJ lpObj)
 	GCMoneySend(lpObj->m_Index, lpObj->Money);
 
 	int iRate = (rand()%100);
+	StaticItemOptions::Stats::ApplyChaosRate(lpObj);
 	if ( iRate < lpObj->ChaosSuccessRate )
 	{
 		int type = ITEMGET(13,37);
@@ -4829,6 +4848,7 @@ void Fenrir_04Upgrade_Mix(LPOBJ lpObj)
 	}
 
 	int iRate = (rand()%100);
+	StaticItemOptions::Stats::ApplyChaosRate(lpObj);
 	if ( iRate < lpObj->ChaosSuccessRate )
 	{
 		int type = ITEMGET(13,37);
@@ -4979,6 +4999,7 @@ void ShieldPotionLv1_Mix(LPOBJ lpObj)
 		GCServerMsgStringSend(sbuff,lpObj->m_Index,1);
 	}
 
+	StaticItemOptions::Stats::ApplyChaosRate(lpObj);
 	if ( iRate < lpObj->ChaosSuccessRate )
 	{
 		int ItemNum = ITEMGET(14,35);
@@ -5112,6 +5133,7 @@ void ShieldPotionLv2_Mix(LPOBJ lpObj)
 		GCServerMsgStringSend(sbuff,lpObj->m_Index,1);
 	}
 
+	StaticItemOptions::Stats::ApplyChaosRate(lpObj);
 	if ( iRate < lpObj->ChaosSuccessRate )
 	{
 		int ItemNum = ITEMGET(14,36);
@@ -5243,6 +5265,7 @@ void ShieldPotionLv3_Mix(LPOBJ lpObj)
 		GCServerMsgStringSend(sbuff,lpObj->m_Index,1);
 	}
 
+	StaticItemOptions::Stats::ApplyChaosRate(lpObj);
 	if ( iRate < lpObj->ChaosSuccessRate )
 	{
 		int ItemNum = ITEMGET(14,37);
@@ -5581,6 +5604,7 @@ BOOL SeedChaosMix(LPOBJ lpObj, int SeedNr, int SeedLvl,int EmptySpearLvl)
 
 	int iRate = rand() % 100;
 
+	StaticItemOptions::Stats::ApplyChaosRate(lpObj);
 	if ( iRate <= lpObj->ChaosSuccessRate )
 	{
 		int SpearNr = SeedNr + 40 + (EmptySpearLvl * 6);
@@ -6516,6 +6540,7 @@ void ExtractSeedChaosMix(LPOBJ lpObj)
 		}
 
 		int iRate = (rand()%100);
+		StaticItemOptions::Stats::ApplyChaosRate(lpObj);
 		if ( iRate <= lpObj->ChaosSuccessRate ) 
 		{
 			fail = FALSE;
@@ -6769,6 +6794,7 @@ BOOL IllusionTempleChaosMix(LPOBJ lpObj, int Level)
 		GCServerMsgStringSend(sbuff,lpObj->m_Index,1);
 	}
 
+	StaticItemOptions::Stats::ApplyChaosRate(lpObj);
 	if ( lpObj->ChaosSuccessRate > iRate )
 	{
 		ItemSerialCreateSend(lpObj->m_Index, -1, 0, 0, ITEMGET(13,51), Level, 0, 0, 0, 0, -1, 0, 0);

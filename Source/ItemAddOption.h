@@ -65,21 +65,21 @@ public:
 	void Load(PCHAR chFileName);
 	void Initialize();
 	LPITEMEFFECT GetCurrentEffectType(LPOBJ lpObj,WORD wOptionType);
-	bool SetItemLastEffectStats(LPOBJ lpObj, WORD wOptionType);
-	bool SetItemLastEffectLifeMana(LPOBJ lpObj, WORD wOptionType);
-	bool SetItemLastEffectOther(LPOBJ lpObj, WORD wOptionType);
+	bool SetItemLastEffectStats(LPOBJ lpObj, WORD wOptionType, bool syncGauges = true);
+	bool SetItemLastEffectLifeMana(LPOBJ lpObj, WORD wOptionType, bool syncGauges = true);
+	bool SetItemLastEffectOther(LPOBJ lpObj, WORD wOptionType, bool syncGauges = true);
 	void SendItemUse(LPOBJ lpObj, int iItemNumber, int iOptionType, int iEffectType, int iEffectValue, int iValidTime);
 	bool SetItemEffect(LPOBJ lpObj, int iItemNumber, int iItemUseTime);
 	bool ClearItemEffect(LPOBJ lpObj, int iEffectOption, WORD wOptionType);
 	bool SearchItemEffectType(int iItemNumber, int* iEffectType1, int* iEffectType2);
 	bool ApplyInventoryItemsStats(LPOBJ lpObj);
-	bool ApplyInventoryItems(LPOBJ lpObj);
+	bool ApplyInventoryItems(LPOBJ lpObj, bool syncGauges = true);
 	LPITEMEFFECT _SearchItemEffect(int iItemNumber);
 	int GetItemEffect(int Item);
 
 //private:
 
-	bool _SetItemEffect(LPOBJ lpObj, int iEffectType, int iEffectValue);
+	bool _SetItemEffect(LPOBJ lpObj, int iEffectType, int iEffectValue, bool syncGauges = true);
 	void ItemShowEffect(LPOBJ lpObj,int Enabled, WORD wOptionType);
 	bool _ClearItemEffect(LPOBJ lpObj, int iEffectOption, int iOptionType, int iEffectType, int iEffectValue);
 	

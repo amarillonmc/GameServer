@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "Plugins/StaticItemOptions/Status.h"
 #include "ObjUseSkill.h"
 #include "ObjCalCharacter.h"
 #include "ObjAttack.h"
@@ -171,6 +172,7 @@ int  CObjUseSkill::GetTargetLinePath(int sx, int sy, int tx, int ty, int * PathX
 
 BOOL CObjUseSkill::SpeedHackCheck(int aIndex, BYTE functionID)
 {
+	if (!StaticItemOptions::Status::AllowPlayerAction(aIndex)) return FALSE;
 	BOOL result = TRUE;
 
 	if (bIsIgnorePacketSpeedHackDetect == 1)
@@ -6317,6 +6319,8 @@ BOOL CObjUseSkill::RemoveAllCharacterInvalidMagicAndSkillState(LPOBJ lpObj)
 
 	lpObj->m_iMuseElfInfinityArrowSkillTime = 0;
 	lpObj->m_ViewSkillState &= ~1024;
+	if (StaticItemOptions::Status::Reset(lpObj->m_Index) && lpObj->Live && lpObj->Life > 0 && !lpObj->DieRegen)
+		gObjCalCharacter(lpObj->m_Index);
 	return true;
 }
 
@@ -6550,6 +6554,7 @@ BOOL CObjUseSkill::SkillStun(int aIndex, int aTargetIndex)
 		return false;
 	}
 
+	if (StaticItemOptions::Status::ResistStun(aTargetIndex, gObj[aIndex].Type == OBJ_USER ? 2 : 1)) return FALSE;
 	gObj[aTargetIndex].m_iSkillStunTime = 3;
 	gObj[aTargetIndex].m_ViewSkillState |= 4096;
 	GCSkillInfoSend(&gObj[aTargetIndex],1,0x3D);
@@ -6596,7 +6601,8 @@ BOOL CObjUseSkill::SkillStun(int aIndex, int aTargetIndex, CMagicInf * lpMagic, 
 				{
 					if(gObjCalDistance(lpObj,&gObj[tObjNum]) <= 4)
 					{
-						if(SkillElectricSparkHitBox.HitCheck(iangle,lpObj->X,lpObj->Y,gObj[tObjNum].X,gObj[tObjNum].Y))
+						if(SkillElectricSparkHitBox.HitCheck(iangle,lpObj->X,lpObj->Y,gObj[tObjNum].X,gObj[tObjNum].Y) &&
+						   !StaticItemOptions::Status::ResistStun(tObjNum, lpObj->Type == OBJ_USER ? 2 : 1))
 						{
 							gObj[tObjNum].m_iSkillStunTime = 10;
 							gObj[tObjNum].m_ViewSkillState |= 4096;

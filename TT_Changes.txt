@@ -2,6 +2,10 @@ ProjectTT 服务端改动记录
 
 版本采用「大版本.功能批次.修订号」。每批新增机制推进功能批次，单独发布的修复推进修订号。新条目写在文件顶部，同步更新 Source/Version.h 中的显示版本及 Windows 数字版本。
 
+13.06.00    2026-12-11
+
+新增内置插件 StaticItemOptions。普通服和攻城服可给穿戴装备按强化、卓越、套装件、孔位、芬里尔变种和穿戴格绑定 48 个静态词条，涵盖常驻属性、直接战斗、控制、受击反应、打怪收益和合成。玩家用 /itemoptions 查看穿戴状态，用 /itemoptions item 组 编号 预览物品。模板启用大天使之杖和青铜铠甲两种装备的三条规则。配置及效果目录见 data/Plugins/StaticItemOptions。
+
 13.05.00    2026-12-11
 
 新增玩家离线托管。启用 [Plugins] PlayerHosting=1 后，玩家可在刷怪点输入 /offattack，客户端在服务端确认后自动退出，原角色留在原地打怪。再次验证账号并选择原角色时，服务端交还角色以及托管期间的经验和背包。请配套更新 GameServer 和 TitanLinkServer。拾取开关在 data/Plugins/PlayerHosting/settings.ini。

@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "Plugins/StaticItemOptions/Stats.h"
 #include "Plugins/GremoryCase/GremoryCase.h"
 #include "user.h"
 #include "NpcTalk.h"
@@ -1323,13 +1324,13 @@ BOOL NpcDarkSpiritTrainer(LPOBJ lpNpc, LPOBJ lpObj)
 		
 		pMsg.result = 0x07;
 		lpObj->bIsChaosMixCompleted = false;
-		pMsg.level1 = ReadConfig.gDQChaosSuccessRateLevel1;
-		pMsg.level2 = ReadConfig.gDQChaosSuccessRateLevel2;
-		pMsg.level3 = ReadConfig.gDQChaosSuccessRateLevel3;
-		pMsg.level4 = ReadConfig.gDQChaosSuccessRateLevel4;
-		pMsg.level5 = ReadConfig.gDQChaosSuccessRateLevel5;
-		pMsg.level6 = ReadConfig.gDQChaosSuccessRateLevel6;
-		pMsg.level7 = ReadConfig.gDQChaosSuccessRateLevel7;	//CBMIX TST
+		pMsg.level1 = StaticItemOptions::Stats::ChaosRate(lpObj->m_Index, ReadConfig.gDQChaosSuccessRateLevel1);
+		pMsg.level2 = StaticItemOptions::Stats::ChaosRate(lpObj->m_Index, ReadConfig.gDQChaosSuccessRateLevel2);
+		pMsg.level3 = StaticItemOptions::Stats::ChaosRate(lpObj->m_Index, ReadConfig.gDQChaosSuccessRateLevel3);
+		pMsg.level4 = StaticItemOptions::Stats::ChaosRate(lpObj->m_Index, ReadConfig.gDQChaosSuccessRateLevel4);
+		pMsg.level5 = StaticItemOptions::Stats::ChaosRate(lpObj->m_Index, ReadConfig.gDQChaosSuccessRateLevel5);
+		pMsg.level6 = StaticItemOptions::Stats::ChaosRate(lpObj->m_Index, ReadConfig.gDQChaosSuccessRateLevel6);
+		pMsg.level7 = StaticItemOptions::Stats::ChaosRate(lpObj->m_Index, ReadConfig.gDQChaosSuccessRateLevel7);	//CBMIX TST
 
 		DataSend(lpObj->m_Index, (LPBYTE)&pMsg, pMsg.h.size);
 

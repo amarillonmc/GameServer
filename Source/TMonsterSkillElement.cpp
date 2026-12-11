@@ -5,6 +5,7 @@
 //////////////////////////////////////////////////////////////////////
 
 #include "stdafx.h"
+#include "Plugins/StaticItemOptions/Status.h"
 #include "TMonsterSkillElement.h"
 
 #include "ObjUseSkill.h"
@@ -291,6 +292,7 @@ void TMonsterSkillElement::ForceSkillElement(int iIndex, int iTargetIndex)
 
 BOOL TMonsterSkillElement::ApplyElementStun(int iIndex, int iTargetIndex)
 {
+	if (StaticItemOptions::Status::ResistStun(iTargetIndex, 1)) return FALSE;
 	LPOBJ lpTargetObj = &gObj[iTargetIndex];
 	lpTargetObj->m_iSkillStunTime = this->m_iContinuanceTime;
 	lpTargetObj->m_ViewSkillState |= 0x1000;
@@ -343,6 +345,8 @@ BOOL TMonsterSkillElement::ApplyElementHP(int iIndex, int iTargetIndex)
 				 this->m_iIncAndDecType == MSE_INCDEC_TYPE_CYCLE_CONSTANTDEC )
 				iIncDecValue = -iIncDecValue;
 		}
+
+		if (iIncDecValue < 0 && StaticItemOptions::Status::IsInvulnerable(iTargetIndex, 1)) return FALSE;
 
 		if ( this->m_iIncAndDecType > MSE_INCDEC_TYPE_CYCLE_PERCENT )
 		{

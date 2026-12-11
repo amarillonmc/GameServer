@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "Plugins/StaticItemOptions/Status.h"
 #include "GameServer.h"
 //#include "GameServerAuth.h"
 #include "gObjMonster.h"
@@ -84,6 +85,7 @@ void gObjMonsterMoveRegen(int x, int y, LPOBJ lpObj)
 
 BOOL gObjMonsterRegen(LPOBJ lpObj)
 {
+	StaticItemOptions::Status::Reset(lpObj->m_Index);
 	int map[3];
 
 	map[0] = 0;

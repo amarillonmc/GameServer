@@ -31,9 +31,9 @@ public:
 	virtual ~CObjAttack();
 
 	BOOL Attack(LPOBJ lpObj, LPOBJ lpTargetObj, CMagicInf* lpMagic,  int magicsend, unsigned char MSBFlag, int AttackDamage, BOOL bCombo);
-	int GetAttackDamage(LPOBJ lpObj, int targetDefense, BYTE& effect, BOOL bIsOnDuel, CMagicInf* lpMagic);
-	int GetAttackDamageWizard(LPOBJ lpObj, int targetDefense, CMagicInf* lpMagic, BYTE& effect, BOOL bIsOnDuel);
-	int GetShieldDamage(LPOBJ lpObj, LPOBJ lpTargetObj, int iAttackDamage);
+	int GetAttackDamage(LPOBJ lpObj, int targetDefense, BYTE& effect, BOOL bIsOnDuel, CMagicInf* lpMagic, const StaticItemOptions::Combat::Hit& hit);
+	int GetAttackDamageWizard(LPOBJ lpObj, int targetDefense, CMagicInf* lpMagic, BYTE& effect, BOOL bIsOnDuel, StaticItemOptions::Combat::Hit& hit);
+	int GetShieldDamage(LPOBJ lpObj, LPOBJ lpTargetObj, int iAttackDamage, const StaticItemOptions::Combat::Hit* hit = 0);
 
 };
 

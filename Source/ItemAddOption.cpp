@@ -259,7 +259,7 @@ bool CItemAddOption::ApplyInventoryItemsStats(LPOBJ lpObj)
 	return TRUE;
 }
 
-bool CItemAddOption::ApplyInventoryItems(LPOBJ lpObj)
+bool CItemAddOption::ApplyInventoryItems(LPOBJ lpObj, bool syncGauges)
 {
 	//DebugLog("%s START",__FUNCTION__);
 	int iItemIndex = 0;
@@ -283,7 +283,7 @@ bool CItemAddOption::ApplyInventoryItems(LPOBJ lpObj)
 					lpItemEffect->wEffectType1 != ADD_OPTION_LEADERSHIP		
 					)
 				{
-					this->_SetItemEffect(lpObj, lpItemEffect->wEffectType1, lpItemEffect->iEffectValue1);
+					this->_SetItemEffect(lpObj, lpItemEffect->wEffectType1, lpItemEffect->iEffectValue1, syncGauges);
 				}
 
 				if (lpItemEffect->wEffectType2 != ADD_OPTION_STRENGTH &&
@@ -293,7 +293,7 @@ bool CItemAddOption::ApplyInventoryItems(LPOBJ lpObj)
 					lpItemEffect->wEffectType2 != ADD_OPTION_LEADERSHIP		
 					)
 				{
-					this->_SetItemEffect(lpObj, lpItemEffect->wEffectType2, lpItemEffect->iEffectValue2);
+					this->_SetItemEffect(lpObj, lpItemEffect->wEffectType2, lpItemEffect->iEffectValue2, syncGauges);
 				}
 			}
 			//for ( int i=0;i<MAX_ITEM_ADD_OPTION;i++)
@@ -311,7 +311,7 @@ bool CItemAddOption::ApplyInventoryItems(LPOBJ lpObj)
 	return TRUE;
 }
 
-bool CItemAddOption::SetItemLastEffectStats(LPOBJ lpObj, WORD wOptionType)
+bool CItemAddOption::SetItemLastEffectStats(LPOBJ lpObj, WORD wOptionType, bool syncGauges)
 {
 	LPITEMEFFECT lpItemEffect = NULL;
 	int iItemEffectType = lpObj->m_wItemEffectType[wOptionType];
@@ -327,7 +327,7 @@ bool CItemAddOption::SetItemLastEffectStats(LPOBJ lpObj, WORD wOptionType)
 		lpItemEffect->wEffectType1 == ADD_OPTION_LEADERSHIP || 
 		lpItemEffect->wEffectType1 == ADD_OPTION_DEXTERITY )
 	{
-		this->_SetItemEffect(lpObj, lpItemEffect->wEffectType1, lpItemEffect->iEffectValue1);
+		this->_SetItemEffect(lpObj, lpItemEffect->wEffectType1, lpItemEffect->iEffectValue1, syncGauges);
 	}
 	if (lpItemEffect->wEffectType2 == ADD_OPTION_STRENGTH || 
 		lpItemEffect->wEffectType1 == ADD_OPTION_VITALITY || 
@@ -335,13 +335,13 @@ bool CItemAddOption::SetItemLastEffectStats(LPOBJ lpObj, WORD wOptionType)
 		lpItemEffect->wEffectType1 == ADD_OPTION_LEADERSHIP || 
 		lpItemEffect->wEffectType2 == ADD_OPTION_DEXTERITY )
 	{
-		this->_SetItemEffect(lpObj, lpItemEffect->wEffectType2, lpItemEffect->iEffectValue2);
+		this->_SetItemEffect(lpObj, lpItemEffect->wEffectType2, lpItemEffect->iEffectValue2, syncGauges);
 	}
 
 	return true;
 }
 
-bool CItemAddOption::SetItemLastEffectLifeMana(LPOBJ lpObj, WORD wOptionType)
+bool CItemAddOption::SetItemLastEffectLifeMana(LPOBJ lpObj, WORD wOptionType, bool syncGauges)
 {
 	LPITEMEFFECT lpItemEffect = NULL;
 	int iItemEffectType = lpObj->m_wItemEffectType[wOptionType];
@@ -354,18 +354,18 @@ bool CItemAddOption::SetItemLastEffectLifeMana(LPOBJ lpObj, WORD wOptionType)
 	if (lpItemEffect->wEffectType1 == ADD_OPTION_LIFE || 
 		lpItemEffect->wEffectType1 == ADD_OPTION_MANA )
 	{
-		this->_SetItemEffect(lpObj, lpItemEffect->wEffectType1, lpItemEffect->iEffectValue1);
+		this->_SetItemEffect(lpObj, lpItemEffect->wEffectType1, lpItemEffect->iEffectValue1, syncGauges);
 	}
 	if (lpItemEffect->wEffectType2 == ADD_OPTION_LIFE || 
 		lpItemEffect->wEffectType2 == ADD_OPTION_MANA )
 	{
-		this->_SetItemEffect(lpObj, lpItemEffect->wEffectType2, lpItemEffect->iEffectValue2);
+		this->_SetItemEffect(lpObj, lpItemEffect->wEffectType2, lpItemEffect->iEffectValue2, syncGauges);
 	}
 
 	return true;
 }
 
-bool CItemAddOption::SetItemLastEffectOther(LPOBJ lpObj, WORD wOptionType)
+bool CItemAddOption::SetItemLastEffectOther(LPOBJ lpObj, WORD wOptionType, bool syncGauges)
 {
 	LPITEMEFFECT lpItemEffect = NULL;
 	int iItemEffectType = lpObj->m_wItemEffectType[wOptionType];
@@ -384,7 +384,7 @@ bool CItemAddOption::SetItemLastEffectOther(LPOBJ lpObj, WORD wOptionType)
 		lpItemEffect->wEffectType1 != ADD_OPTION_LEADERSHIP		
 		)
 	{
-		this->_SetItemEffect(lpObj, lpItemEffect->wEffectType1, lpItemEffect->iEffectValue1);
+		this->_SetItemEffect(lpObj, lpItemEffect->wEffectType1, lpItemEffect->iEffectValue1, syncGauges);
 	}
 
 	if (lpItemEffect->wEffectType2 != ADD_OPTION_LIFE && 
@@ -396,7 +396,7 @@ bool CItemAddOption::SetItemLastEffectOther(LPOBJ lpObj, WORD wOptionType)
 		lpItemEffect->wEffectType2 != ADD_OPTION_LEADERSHIP		
 		)
 	{
-		this->_SetItemEffect(lpObj, lpItemEffect->wEffectType2, lpItemEffect->iEffectValue2);
+		this->_SetItemEffect(lpObj, lpItemEffect->wEffectType2, lpItemEffect->iEffectValue2, syncGauges);
 	}
 
 	return true;
@@ -741,7 +741,7 @@ void CItemAddOption::ItemShowEffect(LPOBJ lpObj,int Enabled, WORD wOptionType)
 	}
 }
 
-bool CItemAddOption::_SetItemEffect(LPOBJ lpObj, int iEffectType, int iEffectValue)
+bool CItemAddOption::_SetItemEffect(LPOBJ lpObj, int iEffectType, int iEffectValue, bool syncGauges)
 {
 	//DebugLog("%s START %d %d",__FUNCTION__,iEffectType,iEffectValue);
 	if ( iEffectType <= 0 )
@@ -752,6 +752,7 @@ bool CItemAddOption::_SetItemEffect(LPOBJ lpObj, int iEffectType, int iEffectVal
 		case ADD_OPTION_LIFE:
 			lpObj->AddLife += iEffectValue;
 
+			if (!syncGauges) break;
 			gObjFixGagesOverflow(lpObj);
 
 			GCReFillSend(lpObj->m_Index, lpObj->MaxLife + lpObj->AddLife, -2, 0, lpObj->iMaxShield + lpObj->iAddShield);
@@ -761,6 +762,7 @@ bool CItemAddOption::_SetItemEffect(LPOBJ lpObj, int iEffectType, int iEffectVal
 		case ADD_OPTION_MANA:
 			lpObj->AddMana += iEffectValue;
 
+			if (!syncGauges) break;
 			gObjFixGagesOverflow(lpObj);
 
 			GCManaSend(lpObj->m_Index, lpObj->AddMana + lpObj->MaxMana, -2, 0, lpObj->MaxBP + lpObj->AddBP);
@@ -770,6 +772,7 @@ bool CItemAddOption::_SetItemEffect(LPOBJ lpObj, int iEffectType, int iEffectVal
 		case  ADD_OPTION_INCREASE_AG_PERCENT:
 			lpObj->AddBP += (lpObj->MaxBP + lpObj->AddBP)*iEffectValue / 100;
 
+			if (!syncGauges) break;
 			gObjFixGagesOverflow(lpObj);
 
 			GCManaSend(lpObj->m_Index, lpObj->AddMana + lpObj->MaxMana, -2, 0, lpObj->MaxBP + lpObj->AddBP);
@@ -779,6 +782,7 @@ bool CItemAddOption::_SetItemEffect(LPOBJ lpObj, int iEffectType, int iEffectVal
 		case  ADD_OPTION_INCREASE_SD_PERCENT:
 			lpObj->iAddShield += (lpObj->iMaxShield + lpObj->iAddShield)*iEffectValue / 100;
 
+			if (!syncGauges) break;
 			gObjFixGagesOverflow(lpObj);
 
 			GCReFillSend(lpObj->m_Index, lpObj->MaxLife + lpObj->AddLife, -2, 0, lpObj->iMaxShield + lpObj->iAddShield);

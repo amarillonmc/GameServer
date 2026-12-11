@@ -13,6 +13,7 @@
 
 
 #include "stdafx.h"
+#include "Plugins/StaticItemOptions/Stats.h"
 #include "Plugins/GremoryCase/GremoryCase.h"
 #include "BloodCastle.h"
 #include "ChaosCastle.h"
@@ -1231,6 +1232,7 @@ bool CBloodCastle::BloodCastleChaosMix(int iIndex, int iLEVEL)
 	}
 
 	iMIX_SUCCESS_RATE += gObj[iIndex].ChaosSuccessRate;
+	iMIX_SUCCESS_RATE = StaticItemOptions::Stats::ChaosRate(iIndex, iMIX_SUCCESS_RATE);
 	//int iMIX_NEED_MONEY = g_iBC_ChoasMixMoney[iLEVEL - 1];
 	int iChaosTaxMoney = (int)((__int64)(iMIX_NEED_MONEY) * (__int64)(g_CastleSiegeSync.GetTaxRateChaos(iIndex)) / (__int64)100);
 

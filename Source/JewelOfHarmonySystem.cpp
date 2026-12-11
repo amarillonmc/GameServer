@@ -3,6 +3,7 @@
 //////////////////////////////////////////////////////////////////////
 
 #include "stdafx.h"
+#include "Plugins/StaticItemOptions/Stats.h"
 #include "JewelOfHarmonySystem.h"
 #include "Gamemain.h"
 #include "LogProc.h"
@@ -359,6 +360,7 @@ void CJewelOfHarmonySystem::PurityJewelOfHarmony(LPOBJ lpObj)
 
 	int iRate = rand() % 100;
 
+	StaticItemOptions::Stats::ApplyChaosRate(lpObj);
 	if ( iRate < lpObj->ChaosSuccessRate )
 	{
 		int iItemType = this->JEWEL_OF_HARMONY_PURITY_ITEMINDEX;
@@ -1086,6 +1088,7 @@ BOOL CJewelOfHarmonySystem::MakeSmeltingStoneItem(LPOBJ lpObj)
 
 	int iRate = rand() % 100;
 
+	StaticItemOptions::Stats::ApplyChaosRate(lpObj);
 	if ( iRate < lpObj->ChaosSuccessRate  )
 	{
 		int iItemType;

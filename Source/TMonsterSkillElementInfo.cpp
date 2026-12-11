@@ -2,6 +2,7 @@
 //	GS-N	1.00.18	JPN	0x00557A00	-	Completed
 //////////////////////////////////////////////////////////////////////
 #include "stdafx.h"
+#include "Plugins/StaticItemOptions/Status.h"
 #include "TMonsterSkillElementInfo.h"
 
 #include "protocol.h"
@@ -44,7 +45,8 @@ void TMonsterSkillElementInfo::CheckSkillElementInfoProc(LPOBJ lpObj)
 		{
 			lpObj->m_MonsterSkillElementInfo.ResetAutoHP();
 		}
-		else 
+		else if (lpObj->m_MonsterSkillElementInfo.m_iSkillElementAutoHP >= 0 ||
+		         !StaticItemOptions::Status::IsInvulnerable(lpObj->m_Index, 1))
 		{
 			if ( lpObj->m_MonsterSkillElementInfo.m_iSkillElementAutoHPCycle == 110 )
 				lpObj->Life += lpObj->m_MonsterSkillElementInfo.m_iSkillElementAutoHP;

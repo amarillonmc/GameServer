@@ -1,0 +1,14 @@
+// Static equipment options (TT S6). Section 0, one binding per row.
+// Group Index MinLvl MaxLvl MinExc Ancient MinSockets Fenrir WearSlot Effect Value Chance Scope Stack
+// Ancient: -1 any, 0 ordinary, 1 ancient piece. Fenrir: -1 any, 0 plain, 1/2/4 variant.
+// WearSlot: -1 any, 0..11 equipped slot. MinSockets counts opened sockets, including empty ones.
+// Chance: per 10000 (100 = 1%). Scope: 0 all eligible combat / passive, 1 PvM, 2 PvP.
+// Stack: 0 same rule once, 1 per matching piece (fixed values or trigger chance up to 10000).
+// Different matching rows are independent. See README.md for every supported effect and unit.
+0
+// Staff of Archangel +13 or higher, at least two excellent options: 1% stun on a PvM hit.
+5 10 13 15 2 -1 0 -1 -1   3  0   100 1 0
+// Bronze Armor +9 or higher: +30 max HP. At +13 it also grants +15 max SD.
+8  0  9 15 0 -1 0 -1 -1   7 30 10000 0 0
+8  0 13 15 0 -1 0 -1 -1  53 15 10000 0 0
+end

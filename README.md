@@ -18,6 +18,12 @@ Latest Stable GameServer
 
 新增内置模块时，在 `Source/Plugins` 下建立同名目录，实现 `Load(settingsPath)`，并在 `BuiltinPlugins.cpp` 的模块表登记加载函数和需要的聊天命令、定时回调。与原玩法衔接的回调先检查本模块的开关。把源码加入 `GameServer.vcxproj`，并在双 GS 上验证开启与关闭两种配置。
 
+## 静态装备词条
+
+普通服与攻城服共用 `data/Plugins/StaticItemOptions/ItemOptions.txt`，可为武器、防具、首饰等绑定效果，在游戏里通过 `/itemoptions` 查看。穿戴条件、48 个效果的编号、单位与配置示例见[静态装备词条手册](ServerConfigs/data/Plugins/StaticItemOptions/README.md)。
+
+若同时分发 1.04D 客户端，工作区的 `TTBuild/client104d/static_item_options.py` 可以从该服的实际规则表导出英、中四张物品提示 BMD。命令为 `python TTBuild/client104d/static_item_options.py TTBuild/runtime/client/Mu76573 输出目录 --item-options 运行服规则文件`。将输出目录下的 `Data/Local` 合入对应的客户端发行包。原生物品框按型号显示静态条件，游戏内命令显示实际穿戴结果。
+
 ## 托管假人
 
 在普通 GS 或城战 GS 的 `Fake Online` 菜单手动管理真实账号。角色使用数据库内已有的装备、背包和技能，在线期间占用一个玩家名额。服主点 `Disconnect` 后，角色按正常玩家流程存档，账号可再次登录。

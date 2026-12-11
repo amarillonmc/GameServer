@@ -3,6 +3,7 @@
 //////////////////////////////////////////////////////////////////////
 
 #include "stdafx.h"
+#include "Plugins/StaticItemOptions/Stats.h"
 #include "ItemSystemFor380.h"
 #include "Gamemain.h"
 #include "CastleSiegeSync.h"
@@ -428,6 +429,7 @@ BOOL CItemSystemFor380::ChaosMix380ItemOption(LPOBJ lpObj)
 	lpObj->pChaosBox[iPosOfJewelOfSuho].Clear();
 	lpObj->pChaosBoxMap[iPosOfJewelOfSuho] = -1;
 
+	StaticItemOptions::Stats::ApplyChaosRate(lpObj);
 	if ( iRate <= lpObj->ChaosSuccessRate )
 	{
 		this->_SetOption(pTargetItem, TRUE);
