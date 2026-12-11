@@ -18,6 +18,19 @@ Latest Stable GameServer
 
 新增内置模块时，在 `Source/Plugins` 下建立同名目录，实现 `Load(settingsPath)`，并在 `BuiltinPlugins.cpp` 的模块表登记加载函数和需要的聊天命令、定时回调。与原玩法衔接的回调先检查本模块的开关。把源码加入 `GameServer.vcxproj`，并在双 GS 上验证开启与关闭两种配置。
 
+## 托管假人
+
+在普通 GS 或城战 GS 的 `Fake Online` 菜单手动管理真实账号。角色使用数据库内已有的装备、背包和技能，在线期间占用一个玩家名额。服主点 `Disconnect` 后，角色按正常玩家流程存档，账号可再次登录。
+
+1. 在运行服 `SCFData/SCF_Common.ini` 的 `[Plugins]` 段设 `FakeOnline=1`，重启 GS。将 [settings.ini](ServerConfigs/data/Plugins/FakeOnline/settings.ini) 的 `ServerCode` 设为托管分线，当前本地普通服为 1，城战服为 19。
+2. 在运行服 `data/Plugins/FakeOnline/CustomFakeOnline.txt` 填写预先建好的账号、密码和角色名，保留双引号。每项最多 10 个游戏协议字节。密码只填在运行服自己的配置文件中。其余 15 列按[四人队模板](ServerConfigs/data/Plugins/FakeOnline/CustomFakeOnline.txt)填写。先给角色学好相应技能，配好武器、弹药、蓝量和消耗品，选可到达的刷怪坐标。
+3. 点击 `Reload` 读取角色表和发言词库，再点 `Connect accounts`。重复点击会跳过正在托管的账号。重载时删掉正在托管的角色会触发下线，新增行在下次点上线时生效。格式有误时日志给出文件与行号，继续使用上一次成功加载的配置。
+4. 点击 `Show Log` 可以查看角色进入世界、攻击、组队、Buff 和退出的记录。日志也保存在 GS 实例的 `FAKE_ONLINE_LOG` 目录。
+
+组固定队时，一名队长填 `PartyMode=3`，其余成员填 `1`。`2` 会向真人也发送邀请，`0` 关闭组队。支持自动续放的 Buff 为 16、27、28、48、64 和 77，空槽填 `-1`。各技能沿用本服的目标与职业限制，例如 77 作用于施法者自身。
+
+`ReturnTime` 以分钟为单位，填 0 关闭定时归位。`PickItem=1` 将符合条件的掉落放进角色的真实背包。`DeathMessage=1` 从[词库](ServerConfigs/data/Plugins/FakeOnline/CustomFakeOnlineMessage.txt)选择近聊白字，中文词库请用 CP936 保存。
+
 ## 本地测试服开发
 
 普通和城战 GS 都从本仓库的 `Source`、`common` 等目录构建。在工作区运行以下 PowerShell 命令可编译两种 Win32 Release，需要 Visual Studio 2022 C++ Build Tools 和 Windows SDK 10.0.22621。

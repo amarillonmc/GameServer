@@ -195,6 +195,13 @@ BEGIN
     BEGIN
         MENUITEM "All &Clear",                  IDM_ALL_CLEAR
     END
+    POPUP "Fake Online"
+    BEGIN
+        MENUITEM "Reload",                      IDM_FAKE_RELOAD
+        MENUITEM "Connect accounts",            IDM_FAKE_CONNECT
+        MENUITEM "Disconnect",                  IDM_FAKE_DISCONNECT
+        MENUITEM "Show Log",                    IDM_FAKE_LOG
+    END
     POPUP "&Server Configuration"
     BEGIN
         MENUITEM "Edit reloadable settings...", IDM_CONFIG_STUDIO

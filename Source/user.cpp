@@ -11,6 +11,9 @@
 	void SkillFrustrum()	-	Wrong Symbol NAmes of the zzmath functions
 */
 #include "stdafx.h"
+#include "Plugins/FakeOnline/FakeSession.h"
+#include "Plugins/FakeOnline/FakeOnline.h"
+#include "Plugins/FakeOnline/FakeBehavior.h"
 #include "AccountRegistration.h"
 #include "Plugins/GremoryCase/GremoryCase.h"
 #include "Plugins/PandoraMining/PandoraMining.h"
@@ -1697,6 +1700,7 @@ void gObjInit()
 #endif
 
 			gObj[n].PerSocketContext = new _PER_SOCKET_CONTEXT;
+			gObj[n].PerSocketContext->dwIOCount = 0;
 		}
 		else
 		{
@@ -1992,7 +1996,13 @@ void gObjCharZeroSet(int aIndex)
 	int n;
 
 	
-	lpObj->MasterCharacterInfo = new MASTERCHARINFO;
+	if (FakeSession::Active(aIndex) && lpObj->MasterCharacterInfo) {
+		lpObj->MasterCharacterInfo->Clear();
+		lpObj->MasterCharacterInfo->ClearSkills();
+		lpObj->MasterCharacterInfo->ClearLevels();
+	} else {
+		lpObj->MasterCharacterInfo = new MASTERCHARINFO;
+	}
 
 	memset( lpObj->Name, 0, MAX_ACCOUNT_LEN);
 	memset( lpObj->GuildName, 0, sizeof (lpObj->GuildName ));
@@ -4885,7 +4895,7 @@ short gObjAddSearch(SOCKET aSocket, char* ip)
 	
 	while ( true )
 	{
-		if ( gObj[count].Connected == PLAYER_EMPTY )
+		if (gObj[count].Connected == PLAYER_EMPTY && !FakeSession::Held(count))
 		{
 			return count;
 		}
@@ -5132,7 +5142,8 @@ void gObjAllDisconnect()
 		{
 			if ( gObj[n].Type == OBJ_USER )
 			{
-				CloseClient(n);
+				if (FakeSession::Active(n)) FakeSession::Stop(n);
+				else CloseClient(n);
 			}
 		}
 	}
@@ -5617,7 +5628,7 @@ BOOL gObjGameClose(int aIndex)
 	if(lpObj->m_isDuelSpectator == true)
 		GCSkillInfoSend(lpObj, 0, eVS_DUEL_INTERFACE);
 
-	if ( lpObj->PartyNumber >= 0 && !PartyReconnect::OnDisconnect(aIndex) )
+	if ( lpObj->PartyNumber >= 0 && (FakeSession::Active(aIndex) || !PartyReconnect::OnDisconnect(aIndex)) )
 	{
 		int iPartyIndex= gParty.GetIndex(lpObj->PartyNumber, lpObj->m_Index, lpObj->DBNumber);
 
@@ -5662,7 +5673,7 @@ BOOL gObjGameClose(int aIndex)
 		LogAdd("[Fix Inv.Ptr] False Location - %s, %d", __FILE__, __LINE__);
 	}
 
-	g_CashItemPeriodSystem.GDReqPeriodItemUpdate(lpObj);
+	if (!FakeSession::Loading(aIndex)) g_CashItemPeriodSystem.GDReqPeriodItemUpdate(lpObj);
 	g_CashItemPeriodSystem.ClearPeriodItemEffect(lpObj);
 
 	GJSetCharacterInfo(lpObj, aIndex, 0);
@@ -5682,7 +5693,7 @@ BOOL gObjGameClose(int aIndex)
 
 	if(lpObj->m_iPeriodItemEffectIndex != -1)
 	{
-		g_CashItemPeriodSystem.GDReqPeriodItemUpdate(lpObj);
+		if (!FakeSession::Loading(aIndex)) g_CashItemPeriodSystem.GDReqPeriodItemUpdate(lpObj);
 		g_CashItemPeriodSystem.ClearPeriodItemEffect(lpObj);
 	}
 
@@ -5752,9 +5763,10 @@ short gObjDel(int index)
 		}
 
 		LogAddTD("(%d)logout : %s [%s]", index, lpObj->AccountID, lpObj->Ip_addr);
-		IpCache.DelIp(lpObj->Ip_addr);
+		if (!FakeSession::Active(index)) IpCache.DelIp(lpObj->Ip_addr);
 	}
 
+	FakeSession::Removed(index);
 	lpObj->Connected = PLAYER_EMPTY;
 	return 1;
 }
@@ -8194,6 +8206,9 @@ void gObjUserDie(LPOBJ lpObj, LPOBJ lpTargetObj)
 	{
 		return;
 	}
+
+	if (lpTargetObj->Type == OBJ_USER && lpTargetObj != lpObj && FakeSession::Ready(lpObj->m_Index))
+		FakeOnline::OnDeath(lpObj->m_Index, lpTargetObj->m_Index);
 
 	PandoraMining::Leave(lpObj->m_Index);
 
@@ -11463,6 +11478,10 @@ void gObjLifeCheck(LPOBJ lpTargetObj, LPOBJ lpObj, int AttackDamage, int DamageS
 	{
 		lpCallObj = &gObj[lpObj->m_RecallMon];
 	}
+
+	if ((AttackDamage > 0 || iShieldDamage > 0) && lpTargetObj->Live && lpTargetObj != lpObj &&
+		lpTargetObj->Type == OBJ_USER && lpObj->Type == OBJ_USER && FakeSession::Ready(lpTargetObj->m_Index))
+		FakeBehavior::OnAttacked(lpTargetObj->m_Index, lpObj->m_Index);
 
 	if(AttackDamage != 0 && lpTargetObj->Type == OBJ_MONSTER)
 	{
@@ -20188,7 +20207,7 @@ void gObjSecondProc()
 				lpObj->AutoSaveTime = GetTickCount();
 			}
 
-			if(lpObj->CheckSumTime > 0 && GetTickCount() - lpObj->CheckSumTime > 6000)
+			if(!FakeSession::Active(n) && lpObj->CheckSumTime > 0 && GetTickCount() - lpObj->CheckSumTime > 6000)
 			{
 				LogAddC(2,"[CheckSumTime] Index: %d Time: %d",n,lpObj->CheckSumTime);
 				CloseClient(n);
@@ -20197,13 +20216,13 @@ void gObjSecondProc()
 			gObjPkDownTimeCheck(lpObj,1);
 			gObjInterfaceTimeCheck(lpObj);
 			gObjTimeCheckSelfDefense(lpObj);
-			gObjNProtectGGCheckSum(n);
+			if (!FakeSession::Active(n)) gObjNProtectGGCheckSum(n);
 		}
 
 		if((lpObj->Connected == PLAYER_CONNECTED ||
 			lpObj->Connected == PLAYER_LOGGED ||
 			lpObj->Connected == PLAYER_PLAYING) 
-			&& ReadConfig.ResponErrorCheck == 1)
+			&& ReadConfig.ResponErrorCheck == 1 && !FakeSession::Active(n))
 		{
 			if(lpObj->Type == OBJ_USER)
 			{

@@ -20,6 +20,7 @@ public:
 	void LogTextPaint(HWND hWnd);
 	int LogGetFileName();
 	void LogClose();
+	void Flush();
 
 	//Vars
 private:

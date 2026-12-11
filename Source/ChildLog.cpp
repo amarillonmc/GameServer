@@ -404,6 +404,13 @@ int CHILDLOG::LogGetFileName()
 	return 0;
 }
 
+void CHILDLOG::Flush()
+{
+	EnterCriticalSection(&LogCritical);
+	if (logfp) fflush(logfp);
+	LeaveCriticalSection(&LogCritical);
+}
+
 void CHILDLOG::LogClose()
 {
 	if (logfp!=0)

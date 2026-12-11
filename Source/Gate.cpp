@@ -36,7 +36,7 @@ void CGate::Init()
 
 	for (n=0;n<MAX_GATES;n++)
 	{
-		this->m_This[n] = 0xFF;	// -1 NULL
+		this->m_This[n] = 0xFFFF;	// -1 NULL
 		this->m_Level[n]=0;
 	}
 }
@@ -172,7 +172,7 @@ BOOL CGate::IsGate(int GateNumber)
 		return 0;
 	}
 
-	if ( this->m_This[GateNumber] == (MAX_GATES)-1 )
+	if ( this->m_This[GateNumber] != GateNumber )
 	{
 		LogAdd( lMsg.Get(MSGGET(1, 196)), __FILE__, __LINE__);
 		return 0;
@@ -201,6 +201,7 @@ int CGate::GetGate(int mgt, short& x, short& y, BYTE& MapNumber, BYTE& dir, shor
 	{
 		gt=mgt;	// This is for M Key
 	}
+	if (this->IsGate(gt) == 0) return -1;
 	
 	loopcount=10;
 	while ( loopcount-- != 0 )

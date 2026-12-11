@@ -7,6 +7,7 @@
 
 
 #include "stdafx.h"
+#include "Plugins/FakeOnline/FakeSession.h"
 #include "Plugins/GremoryCase/GremoryCase.h"
 #include "Plugins/PandoraMining/MiningRewards.h"
 #include "Plugins/PartyReconnect/PartyReconnect.h"
@@ -105,6 +106,9 @@ Again2:
 					break;
 				}
 				const bool hasSavedPosition = aLen == legacySize + 1 && aRecv[legacySize] == 1;
+				// Both wire layouts start with the same account, name and slot.
+				const SDHP_DBCHAR_INFORESULT* identity = (const SDHP_DBCHAR_INFORESULT*)aRecv;
+				if (FakeSession::FilterCharacter(identity->Number, identity->AccountID, identity->Name)) break;
 				if (ReadConfig.S6E2 == 0)
 					JGGetCharacterInfo((SDHP_DBCHAR_INFORESULT *)aRecv, hasSavedPosition);
 				else
@@ -2274,7 +2278,8 @@ void JGGetCharacterInfoS6E2( SDHP_DBCHAR_INFORESULTS6E2 * lpMsg, bool hasSavedPo
 	if(gObjIsNewClass(lpObj) == 1)
 		GetPlayerExtraInfo(aIndex,SCFExDB_GSSend_GetMasterSkillTreeData);
 
-	PartyReconnect::OnCharacterReady(aIndex);
+	if (!FakeSession::Active(aIndex)) PartyReconnect::OnCharacterReady(aIndex);
+	FakeSession::CharacterLoaded(aIndex);
 
 	//Fix for map move, or no info received and get Goblin Points from CM [DaRKav]
 	//GetAccountExServerInfo(aIndex,SCFExDB_GSSend_CShopMuItemShopGetList);
@@ -2542,7 +2547,8 @@ void JGGetCharacterInfo( SDHP_DBCHAR_INFORESULT * lpMsg, bool hasSavedPosition)
 	GetPlayerExServerInfo(aIndex,SCFExDB_GSSend_GetPlayerOfficialHelperInfo);
 	GetPlayerExServerInfo(aIndex,SCFExDB_GSSend_GetPlayerQ5Info);
 
-	PartyReconnect::OnCharacterReady(aIndex);
+	if (!FakeSession::Active(aIndex)) PartyReconnect::OnCharacterReady(aIndex);
+	FakeSession::CharacterLoaded(aIndex);
 
 	//Fix for map move, or no info received and get Goblin Points from CM [DaRKav]
 	//GetAccountExServerInfo(aIndex,SCFExDB_GSSend_CShopMuItemShopGetList);
@@ -2712,6 +2718,8 @@ struct SDHP_DBCHAR_INFOSAVES6E2
 
 void GJSetCharacterInfo(LPOBJ lpObj, int aIndex, BOOL bMapServerMove)
 {
+	// The GS already marks partially loaded players as playing before all DS replies arrive.
+	if (FakeSession::Loading(aIndex)) return;
 	GremoryCase::InventorySaveLock lock;
 	if ( lpObj->m_bMapSvrMoveQuit == true )
 	{
@@ -5104,6 +5112,7 @@ struct SDHP_SAVE_PETITEM_INFO
 
 void gObjSavePetItemInfo(int aIndex, int inventype)
 {
+	if (FakeSession::Loading(aIndex)) return;
 	LPOBJ lpObj = &gObj[aIndex];
 	char pbuffer[1024];
 	int lofs = sizeof(SDHP_SAVE_PETITEM_INFO);

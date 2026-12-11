@@ -6,6 +6,8 @@
 //	GS-N	1.00.18	JPN	0x0042DC70	-	Completed
 
 #include "stdafx.h"
+#include "Plugins/FakeOnline/FakeSession.h"
+#include "Plugins/FakeOnline/FakeOnline.h"
 #include "Plugins/GremoryCase/GremoryCase.h"
 #include "SProtocol.h"
 #include "AccountRegistration.h"
@@ -220,6 +222,7 @@ void JGPAccountRequest(SDHP_IDPASSRESULT * lpMsg)
 	memcpy(szJN, lpMsg->JoominNumber , sizeof(lpMsg->JoominNumber));
 
 	aIndex = lpMsg->Number ;
+	if (FakeSession::FilterLogin(aIndex, szId, lpMsg->result, lpMsg->DBNumber, lpMsg->UserNumber)) return;
 
 	switch ( lpMsg->result  )
 	{
@@ -258,6 +261,7 @@ void JGPAccountRequest(SDHP_IDPASSRESULT * lpMsg)
 	}
 
 	GCJoinResult(lpMsg->result , aIndex);
+	if (FakeSession::Active(aIndex)) { FakeSession::AfterLogin(aIndex, lpMsg->result); return; }
 
 	if ( lpMsg->result  != 1 )
 	{
@@ -668,6 +672,12 @@ void GJReqMapSvrMove(int iIndex, WORD wDesMapSvrCode, WORD wMapNumber, BYTE btX,
 		return;
 	}
 
+	if (FakeSession::Active(iIndex)) {
+		FakeOnline::Log("Map %u requires another GameServer; stopping %s.", wMapNumber, gObj[iIndex].Name);
+		FakeSession::RequestStop(iIndex);
+		return;
+	}
+
 	PMSG_REQ_MAPSVRMOVE pMsg;
 
 	if ( gObjIsConnected(iIndex) == PLAYER_EMPTY )
@@ -946,6 +956,7 @@ void JGAnsMapSvrAuth(PMSG_ANS_MAPSVRAUTH * lpMsg)
 	strcpy(pMsg.AccountID, lpMsg->szAccountID);
 	pMsg.Number = lpObj->m_Index;
 
+	FakeSession::NativeRequestStarted(lpObj->m_Index, FakeSession::NativeRequest::Character);
 	if (!GremoryCase::SendCharacterRequest(lpObj->m_Index,&pMsg,pMsg.h.size))
 		cDBSMng.Send((PCHAR)&pMsg, pMsg.h.size);
 

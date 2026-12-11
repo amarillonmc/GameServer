@@ -5,6 +5,7 @@
 // GS-N 0.99.60T 0x00426C80
 //	GS-N	1.00.18	JPN	0x0042FBF0	-	Completed
 #include "stdafx.h"
+#include "Plugins/FakeOnline/FakeSession.h"
 #include "Plugins/GremoryCase/GremoryCase.h"
 #include "Plugins/PandoraMining/PandoraMining.h"
 #include "protocol.h"
@@ -2398,9 +2399,12 @@ void CSPJoinIdPassRequest(PMSG_IDPASS* lpMsg, int aIndex)
 	gObj[aIndex].GoblinCoin = 0;
 	gObj[aIndex].WCoin = 0;
 	gObj[aIndex].WCoinP = 0;
-	gObj[aIndex].CShop = new MUITEMSHOP[MUITEMSHOP_MAXITEMPERPAGE*MUITEMSHOP_MAXPAGES];
-	gObj[aIndex].CShopGift = new MUITEMSHOP[MUITEMSHOP_MAXITEMPERPAGE*MUITEMSHOP_MAXPAGES];
-	gObj[aIndex].CShopGiftMsg = new MUITEMSHOPGIFT[MUITEMSHOP_MAXITEMPERPAGE*MUITEMSHOP_MAXPAGES];
+	// Managed sessions reuse the shop arrays allocated with the player slot.
+	if (!FakeSession::Active(aIndex)) {
+		gObj[aIndex].CShop = new MUITEMSHOP[MUITEMSHOP_MAXITEMPERPAGE*MUITEMSHOP_MAXPAGES];
+		gObj[aIndex].CShopGift = new MUITEMSHOP[MUITEMSHOP_MAXITEMPERPAGE*MUITEMSHOP_MAXPAGES];
+		gObj[aIndex].CShopGiftMsg = new MUITEMSHOPGIFT[MUITEMSHOP_MAXITEMPERPAGE*MUITEMSHOP_MAXPAGES];
+	}
 #endif
 
 	if ( strcmp(serial, szGameServerExeSerial) != 0 )
@@ -2468,7 +2472,14 @@ void CSPJoinIdPassRequest(PMSG_IDPASS* lpMsg, int aIndex)
 	memcpy(gObj[aIndex].AccountID, id, MAX_ACCOUNT_LEN);
 	gObj[aIndex].m_cAccountItemBlock = 0;
 
-	wsJServerCli.DataSend((char*)&spMsg, spMsg.h.size);
+	FakeSession::NativeRequestStarted(aIndex, FakeSession::NativeRequest::Login);
+	if (!wsJServerCli.DataSend((char*)&spMsg, spMsg.h.size)) {
+		FakeSession::NativeRequestFinished(aIndex, FakeSession::NativeRequest::Login);
+		if (FakeSession::Active(aIndex)) {
+			FakeSession::RequestStop(aIndex);
+			return;
+		}
+	}
 	LogAddTD("join send : (%d)%s", aIndex, gObj[aIndex].AccountID);
 	lpObj->m_bMapSvrMoveReq = false;
 	lpObj->m_sPrevMapSvrCode = -1; 
@@ -3077,6 +3088,7 @@ void CGPCharacterMapJoinRequest( PMSG_CHARMAPJOIN * lpMsg, int aIndex)
 	pCRequest.Number = aIndex;
 
 	//GDGetMasterInfo(aIndex,gObj[aIndex].AccountID,_name);
+	FakeSession::NativeRequestStarted(aIndex, FakeSession::NativeRequest::Character);
 #if (TOEXDB == 0)
 	if (!GremoryCase::SendCharacterRequest(aIndex,&pCRequest, pCRequest.h.size))
 		cDBSMng.Send((char*)&pCRequest, pCRequest.h.size);

@@ -1,0 +1,3 @@
+// Numeric ID and local white-chat message. Use CP936 for Chinese text.
+0 "I will be back!"
+1 "You got me this time."

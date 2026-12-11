@@ -7,6 +7,8 @@
 // GS-N 0.99.60T 0x00473020 - Status : Completed :)
 //	GS-N	1.00.18	JPN	0x00489FD0	-	Completed
 #include "stdafx.h"
+#include "Plugins/FakeOnline/FakeSession.h"
+#include "Plugins/FakeOnline/FakeOnline.h"
 #include "AccountRegistration.h"
 #include "TTListenerAddress.h"
 #include <winsock2.h>
@@ -223,6 +225,7 @@ unsigned long __stdcall IocpServerWorker(void * p)
 		}
 		else
 		{
+			FakeOnline::IoReady();
 			while ( true )
 			{
 				Accept = WSAAccept(g_Listen, (sockaddr*)&cAddr, &cAddrlen, NULL, 0 );
@@ -877,7 +880,8 @@ BYTE SendProtocolENG(BYTE Type)
 }
 
 BOOL DataSend(int aIndex, unsigned char* lpMsg, DWORD dwSize)
-{	
+{
+	if (FakeSession::Held(aIndex)) return TRUE;
 	if(ReadConfig.IsEngProtocol == 1)
 	{
 		if(lpMsg[0] == 0xC1 || lpMsg[0] == 0xC3)
@@ -1248,6 +1252,7 @@ void CloseClient(_PER_SOCKET_CONTEXT * lpPerSocketContext, int result)
 
 void CloseClient(int index)
 {
+	if (FakeSession::Active(index)) { FakeSession::RequestStop(index); return; }
 	if ( index < 0 || index > OBJMAX-1 )
 	{
 		LogAdd("error-L1 : CloseClient index error");

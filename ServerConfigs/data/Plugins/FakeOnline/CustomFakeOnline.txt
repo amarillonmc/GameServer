@@ -1,0 +1,9 @@
+// Account Password CharacterName Skill Buff1 Buff2 Buff3 ResetAuto GateNumber MapPosX MapPosY AttackRange MoveRange ReturnTime PickItem PvPMode PartyMode DeathMessage
+// Configure existing accounts and characters in your LOCAL server copy.
+// ReturnTime is in minutes (0 disables timed returns). Unused buffs are -1.
+// PartyMode: 0 off, 1 accept, 2 invite anyone, 3 invite managed characters only.
+// Example leader and followers. Replace the first three fields in each row.
+// "account1" "password" "Wizard" 9 16 -1 -1 0 17 178 128 5 4 1 0 0 3 0
+// "account2" "password" "Knight" 41 48 -1 -1 0 17 178 128 5 4 1 0 0 1 0
+// "account3" "password" "Lord" 61 -1 -1 -1 0 17 178 128 5 4 1 0 0 1 0
+// "account4" "password" "Elf" 235 27 28 77 0 17 178 128 5 4 1 0 0 1 0

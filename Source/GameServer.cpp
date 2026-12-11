@@ -11,6 +11,7 @@
 #include "MonsterHerd.h"
 #include "ConfigStudioHost.h"
 #include "Plugins/BuiltinPlugins.h"
+#include "Plugins/FakeOnline/FakeOnline.h"
 #include "resource.h"
 #include "GameServer.h"
 #include "Gamemain.h"
@@ -883,6 +884,7 @@ LRESULT CALLBACK ParentMDI(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam
 		case WM_DESTROY:
 		{
 			ConfigStudioHost::Closing();
+			FakeOnline::Disconnect();
 			GameMainFree();
 			GiocpDelete();
 			DefFrameProc(hWnd,hMdiClient,WM_COMMAND,wParam,lParam);
@@ -901,6 +903,12 @@ LRESULT CALLBACK ParentMDI(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam
 				// Parse the menu selections:
 				switch (wmId)
 				{
+					case IDM_FAKE_RELOAD:
+						if (BuiltinPlugins::IsEnabled(BuiltinPlugins::FakeOnlineId)) FakeOnline::Reload();
+						break;
+					case IDM_FAKE_CONNECT: FakeOnline::Connect(); break;
+					case IDM_FAKE_DISCONNECT: FakeOnline::Disconnect(); break;
+					case IDM_FAKE_LOG: FakeOnline::ShowLog(); break;
 					case IDM_CONFIG_STUDIO:
 						ConfigStudioHost::Open(hWnd);
 						break;
@@ -954,6 +962,11 @@ LRESULT CALLBACK ParentMDI(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam
 				}
 			}
 		}break;
+		case WM_INITMENUPOPUP:
+			for (UINT id = IDM_FAKE_RELOAD; id <= IDM_FAKE_LOG; ++id)
+				EnableMenuItem(reinterpret_cast<HMENU>(wParam), id, MF_BYCOMMAND |
+					(BuiltinPlugins::IsEnabled(BuiltinPlugins::FakeOnlineId) ? MF_ENABLED : MF_GRAYED));
+			return DefFrameProc(hWnd, hMdiClient, message, wParam, lParam);
 		case WM_GM_SERVER_MSG_PROC:
 			GMServerMsgProc(wParam, lParam);
 			break;
