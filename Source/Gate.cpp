@@ -42,127 +42,96 @@ void CGate::Init()
 }
 
 
+void CGate::SetGate(const int* fields)
+{
+	const int number = fields[0];
+	if (number < 0 || number >= MAX_GATES || !MAX_MAP_RANGE(fields[2]) ||
+		fields[7] < 0 || fields[7] >= MAX_GATES || fields[9] < 0 || fields[9] > 32767)
+	{
+		LogAddC(2, "[Gate] Invalid gate %d, map %d, target %d, level %d", number, fields[2], fields[7], fields[9]);
+		return;
+	}
+	for (int i = 3; i <= 6; ++i)
+	{
+		if (fields[i] < 0 || fields[i] > 255)
+		{
+			LogAddC(2, "[Gate] Invalid coordinate in gate %d", number);
+			return;
+		}
+	}
+
+	m_This[number] = number;
+	m_Flag[number] = fields[1];
+	m_MapNumber[number] = fields[2];
+	m_Sx[number] = fields[3];
+	m_Sy[number] = fields[4];
+	m_Ex[number] = fields[5];
+	m_Ey[number] = fields[6];
+	m_TargetGate[number] = fields[7];
+	m_Dir[number] = fields[8];
+	m_Level[number] = fields[9];
+}
+
 void CGate::Load(char* filename)
 {
-	int Token;
-	int number;
-	
-	this->Init();
-
-	SMDFile=fopen(filename, "r");
-	
-	if (SMDFile==0)
+	Init();
+	SMDFile = fopen(filename, "r");
+	if (!SMDFile)
 	{
 		LogAdd("[%s] gate information load error", filename);
 		return;
 	}
 
-	while ( true )
+	while (GetToken() == NUMBER)
 	{
-		Token = GetToken();
-
-		if ( Token == 2 )
+		int fields[10] = { (int)TokenNumber };
+		for (int i = 1; i < 10; ++i)
 		{
-			break;
-		}
-		else
-		{
-			if ( Token == 1 )
+			if (GetToken() != NUMBER)
 			{
-
-				number=TokenNumber;
-				this->m_This[number]=number;
-
-				Token=GetToken();
-				this->m_Flag[number]=TokenNumber;
-
-				Token=GetToken();
-				this->m_MapNumber[number]=TokenNumber;
-
-				Token=GetToken();
-				this->m_Sx[number]=TokenNumber;
-
-				Token=GetToken();
-				this->m_Sy[number]=TokenNumber;
-
-				Token=GetToken();
-				this->m_Ex[number]=TokenNumber;
-
-				Token=GetToken();
-				this->m_Ey[number]=TokenNumber;
-
-				Token=GetToken();
-				this->m_TargetGate[number]=TokenNumber;
-
-				Token=GetToken();
-				this->m_Dir[number]=TokenNumber;
-
-				Token=GetToken();
-				this->m_Level[number]=TokenNumber;
+				LogAddC(2, "[Gate] Incomplete gate %d in %s", fields[0], filename);
+				fclose(SMDFile);
+				return;
 			}
+			fields[i] = (int)TokenNumber;
 		}
-	}	// Iterator
-
+		SetGate(fields);
+	}
 	fclose(SMDFile);
 	LogAdd("[%s] Gate information data load complete.", filename);
 }
 
-
-void CGate::Load(char* Buffer, int iSize)	// Load with Parameters
+void CGate::Load(char* Buffer, int iSize)
 {
-	CWzMemScript WzMemScript;
-	int Token;
-	int number;
-	
-	WzMemScript.SetBuffer(Buffer, iSize);
-	this->Init();
-
-	while ( true )
+	CWzMemScript script;
+	script.SetBuffer(Buffer, iSize);
+	Init();
+	while (script.GetToken() == NUMBER)
 	{
-		Token=WzMemScript.GetToken();
-		if ( Token == 2 )
+		int fields[10] = { script.GetNumber() };
+		for (int i = 1; i < 10; ++i)
 		{
-			break;
+			if (script.GetToken() != NUMBER)
+			{
+				LogAddC(2, "[Gate] Incomplete gate %d", fields[0]);
+				return;
+			}
+			fields[i] = script.GetNumber();
 		}
-
-		if ( Token == 1 )
-		{
-
-			number=WzMemScript.GetNumber();
-			this->m_This[number]=number;
-
-			Token=WzMemScript.GetToken();
-			this->m_Flag[number]=WzMemScript.GetNumber();
-
-			Token=WzMemScript.GetToken();
-			this->m_MapNumber[number]=WzMemScript.GetNumber();
-
-			Token=WzMemScript.GetToken();
-			this->m_Sx[number]=WzMemScript.GetNumber();
-
-			Token=WzMemScript.GetToken();
-			this->m_Sy[number]=WzMemScript.GetNumber();
-
-			Token=WzMemScript.GetToken();
-			this->m_Ex[number]=WzMemScript.GetNumber();
-
-			Token=WzMemScript.GetToken();
-			this->m_Ey[number]=WzMemScript.GetNumber();
-
-			Token=WzMemScript.GetToken();
-			this->m_TargetGate[number]=WzMemScript.GetNumber();
-
-			Token=WzMemScript.GetToken();
-			this->m_Dir[number]=WzMemScript.GetNumber();
-
-			Token=WzMemScript.GetToken();
-			this->m_Level[number]=WzMemScript.GetNumber();
-		}
+		SetGate(fields);
 	}
-
 	LogAdd("Gate information data load complete.");
 }
 
+BOOL CGate::GetArrivalRect(int gate, int map, RECT& bounds) const
+{
+	if (gate <= 0 || gate >= MAX_GATES || m_This[gate] != gate ||
+		m_MapNumber[gate] != map || m_TargetGate[gate] != 0)
+		return FALSE;
+
+	SetRect(&bounds, m_Sx[gate], m_Sy[gate], m_Ex[gate], m_Ey[gate]);
+	return TRUE;
+}
 
 BOOL CGate::IsGate(int GateNumber)
 {
@@ -203,6 +172,20 @@ int CGate::GetGate(int mgt, short& x, short& y, BYTE& MapNumber, BYTE& dir, shor
 	}
 	if (this->IsGate(gt) == 0) return -1;
 	
+	if (!MapNumberCheck(m_MapNumber[gt]))
+		return -1;
+	if (m_MapNumber[gt] >= FIRST_CUSTOM_MAP)
+	{
+		RECT bounds;
+		if (!GetArrivalRect(gt, m_MapNumber[gt], bounds) ||
+			!MapC[m_MapNumber[gt]].FindArrival(bounds, x, y))
+			return -1;
+		MapNumber = m_MapNumber[gt];
+		dir = m_Dir[gt];
+		Level = m_Level[gt];
+		return gt;
+	}
+
 	loopcount=10;
 	while ( loopcount-- != 0 )
 	{

@@ -675,6 +675,8 @@ void GameMainInit(HWND hWnd)
 	gObjInit();
 	InitBattleSoccer();
 
+	// MonsterSetBase filters through MapNumberCheck while parsing each row.
+	LoadCustomWorlds("..\\SCFData\\SCF_Common.ini");
 	gMAttr.LoadAttr(ReadConfig.ConnDataFiles[11]);
 	gMSetBase.LoadSetBase(ReadConfig.ConnDataFiles[10]);
 	
@@ -759,7 +761,7 @@ void GameMainInit(HWND hWnd)
 		"terrain19.att" 
 	};*/
 
-	char MapAttrName[MAX_MAP_NUMBER][64];
+	char MapAttrName[FIRST_CUSTOM_MAP][64];
 	char MapAttrKanturuName[2][64];
 	char MapAttrCryWolfName[3][64];
 	char etiqueta[8];
@@ -775,13 +777,13 @@ void GameMainInit(HWND hWnd)
 		CODEREPLACE_END
 	#endif
 
-	for ( n=0;n<MAX_MAP_NUMBER;n++)
+	for ( n=0;n<FIRST_CUSTOM_MAP;n++)
 	{
 		wsprintf(etiqueta,"Map%02d", n);
 		GetPrivateProfileString("Terrains", etiqueta, "..\\Data\\Terrains\\(null).att", MapAttrName[n], 64, "..\\SCFData\\SCF_Common.ini");
 	}
 
-	for ( n=0;n<MAX_MAP_NUMBER;n++)
+	for ( n=0;n<FIRST_CUSTOM_MAP;n++)
 	{
 		MapC[n].ItemInit();
 		MapC[n].LoadMapAttr(gDirPath.GetNewPath(MapAttrName[n]), n);

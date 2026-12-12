@@ -46,3 +46,23 @@
 45	"Kanturu_ruin_island"	"Kanturu_ruin_island"	15000	160	334
 46	"Karutan1"	"Karutan1"	13000	170	335
 47	"Karutan2"	"Karutan2"	14000	170	344
+// TT worlds begin
+48	"InnerLorencia"	"Inner Lorencia"	0	1	464
+49	"InnerDevias"	"Inner Devias"	0	1	465
+50	"Acheron"	"Acheron"	0	1	417
+51	"AcheronII"	"Acheron II"	0	1	426
+52	"Debenter"	"Debenter"	0	1	436
+53	"DebenterII"	"Debenter II"	0	1	440
+54	"Uruk"	"Uruk"	0	1	451
+55	"Nars"	"Nars"	0	1	488
+56	"Ferea"	"Ferea"	0	1	509
+57	"NixiesLake"	"Nixies Lake"	0	1	360
+58	"LabyrinthGate"	"Labyrinth Gate"	0	1	371
+59	"DeepDungeon1"	"Deep Dungeon 1"	0	1	397
+60	"DeepDungeon2"	"Deep Dungeon 2"	0	1	398
+61	"DeepDungeon3"	"Deep Dungeon 3"	0	1	399
+62	"DeepDungeon4"	"Deep Dungeon 4"	0	1	400
+63	"DeepDungeon5"	"Deep Dungeon 5"	0	1	401
+64	"TrialGrounds"	"Trial Grounds"	0	1	376
+65	"SwampofDarkness"	"Swamp of Darkness"	0	1	402
+// TT worlds end

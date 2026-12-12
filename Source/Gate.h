@@ -25,6 +25,7 @@ public:
 	void Load(LPSTR Buffer, int iSize);
 	void Load(LPSTR filename);
 	int IsGate(int GateNumber);
+	BOOL GetArrivalRect(int gate, int map, RECT& bounds) const;
 	int GetGate(int mgt, short& x, short& y, BYTE& MapNumber, BYTE& dir, short& Level);
 	int GetLevel(int GateNumber);
 	int IsInGate(int aIndex, int GateNumber);
@@ -33,6 +34,7 @@ public:
 
 private:
 
+	void SetGate(const int* fields);
 	WORD m_This[MAX_GATES];	// 4
 	BYTE m_Flag[MAX_GATES];	// 104
 	BYTE m_MapNumber[MAX_GATES];	// 204
@@ -42,7 +44,7 @@ private:
 	BYTE m_Ey[MAX_GATES];	// 604
 	WORD m_TargetGate[MAX_GATES];	// 704
 	BYTE m_Dir[MAX_GATES];	// 804
-	BYTE m_Level[MAX_GATES];	// 904
+	WORD m_Level[MAX_GATES];	// 904
 };
 
 extern CGate gGateC;

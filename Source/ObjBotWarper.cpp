@@ -41,6 +41,7 @@ void ObjBotWarper::Read(char * FilePath)
 	for(int i=0;i<MAX_BOTWARPER;i++)
 	{
 		this->bot[i].index = -1;
+		this->bot[i].Warp_Map = 255;
 		this->bot[i].Enabled = false;
 		for(int j=0;j<9;j++)
 			this->bot[i].body[j].num =-1;
@@ -96,10 +97,10 @@ void ObjBotWarper::Read(char * FilePath)
 				this->bot[BotNum].MinReset = TokenNumber;
 
 				Token = GetToken();
-				strncpy(this->bot[BotNum].Name,TokenString,sizeof(this->bot[BotNum].Name));
+				strncpy_s(this->bot[BotNum].Name, TokenString, _TRUNCATE);
 
 				Token = GetToken();
-				this->bot[BotNum].Map = TokenNumber;
+				this->bot[BotNum].Map = MAX_MAP_RANGE(TokenNumber) ? (BYTE)TokenNumber : 255;
 
 				Token = GetToken();
 				this->bot[BotNum].X = TokenNumber;
@@ -191,7 +192,7 @@ void ObjBotWarper::Read(char * FilePath)
 				}
 
 				Token = GetToken();
-				this->bot[BotNum].Warp_Map = TokenNumber;
+				this->bot[BotNum].Warp_Map = MAX_MAP_RANGE(TokenNumber) ? (BYTE)TokenNumber : 255;
 
 				Token = GetToken();
 				this->bot[BotNum].Warp_X = TokenNumber;
@@ -215,6 +216,14 @@ void ObjBotWarper::MakeBot()
 		{
 			if(this->bot[botNum].Enabled == true)
 			{
+				if (!g_MapServerManager.CheckMapCanMove(bot[botNum].Map))
+					continue;
+				if (!MapNumberCheck(bot[botNum].Warp_Map))
+				{
+					LogAddC(2, "[BotWarper] Bot %d disabled: unavailable map %d", botNum, bot[botNum].Warp_Map);
+					continue;
+				}
+
 				int result = gObjAddCallMon();
 
 				if(result >= 0)
@@ -246,19 +255,11 @@ void ObjBotWarper::MakeBot()
 					gObj[result].Experience = 0;
 					gObj[result].DbClass = this->bot[botNum].Class;
 					
-					gObj[result].pInventory = new CItem[INVENTORY_NORMAL_SIZE];	
-					gObj[result].Inventory1 = new CItem[INVENTORY_NORMAL_SIZE];
-					gObj[result].InventoryMap1 = new BYTE[INVENTORY_NORMAL_SIZE];
+					gObj[result].pInventory = new CItem[INVENTORY_NORMAL_SIZE];
 					gObj[result].pInventoryMap = new BYTE[INVENTORY_NORMAL_SIZE];
-
 					for (int i=0;i<INVENTORY_NORMAL_SIZE;i++)
-					{
 						gObj[result].pInventory[i].Clear();
-						gObj[result].Inventory1[i].Clear();
-					}
-
-					memset(&gObj[result].pInventoryMap[0], (BYTE)-1, INVENTORY_NORMAL_SIZE);
-					memset(&gObj[result].InventoryMap1[0], (BYTE)-1, INVENTORY_NORMAL_SIZE);
+					memset(gObj[result].pInventoryMap, (BYTE)-1, INVENTORY_NORMAL_SIZE);
 
 					strncpy(gObj[result].Name,this->bot[botNum].Name,sizeof(gObj[result].Name));
 
@@ -347,6 +348,41 @@ int ObjBotWarper::GetBotIndex(int aIndex)
 	return -1;
 }
 
+bool ObjBotWarper::GetDestination(int number, short& x, short& y) const
+{
+	if (number < 0 || number >= MAX_BOTWARPER || !bot[number].Enabled)
+		return false;
+	const botWarperStruct& warp = bot[number];
+	if (!MapNumberCheck(warp.Warp_Map))
+		return false;
+
+	x = warp.Warp_X;
+	y = warp.Warp_Y;
+	if (warp.Warp_Map >= FIRST_CUSTOM_MAP)
+	{
+		// Prefer the configured point, including town safe zones.
+		MapClass& map = MapC[warp.Warp_Map];
+		if (!(map.GetAttr(x, y) & (2 | 4 | 8)))
+			return true;
+		RECT bounds = { max(0, x-4), max(0, y-4), min(255, x+4), min(255, y+4) };
+		return map.FindArrival(bounds, x, y) != FALSE;
+	}
+
+	for (int i = 0; i < 50; ++i)
+	{
+		int tx = warp.Warp_X + rand()%9 - 4;
+		int ty = warp.Warp_Y + rand()%9 - 4;
+		if (tx >= 0 && tx <= 255 && ty >= 0 && ty <= 255 &&
+			gObjCheckTeleportAreaByMap(warp.Warp_Map, tx, ty))
+		{
+			x = tx;
+			y = ty;
+			break;
+		}
+	}
+	return true;
+}
+
 BOOL ObjBotWarper::TradeOpen(int index, int nindex)
 {
 	if ( gObjIsConnectedGP(index) == FALSE )
@@ -366,6 +402,8 @@ BOOL ObjBotWarper::TradeOpen(int index, int nindex)
 	char sbuf[512]={0};
 	LPOBJ lpObj = &gObj[index];
 	LPOBJ lpBot = &gObj[nindex];
+	if (lpObj->MapNumber != lpBot->MapNumber || gObjCalDistance(lpObj, lpBot) > 5)
+		return 1;
 
 	if(this->bot[number].OnlyVip == 1 && gObj[index].Vip == 0)
 	{
@@ -399,38 +437,19 @@ BOOL ObjBotWarper::TradeOpen(int index, int nindex)
 	}
 
 
+	short addx, addy;
 	int m_check1 = gMoveCommand.CheckMainToMove(lpObj);
-	int m_check2 = gMoveCommand.CheckEquipmentToMove(lpObj,lpObj->MapNumber);
+	int m_check2 = gMoveCommand.CheckEquipmentToMove(lpObj,bot[number].Warp_Map);
 	int m_check3 = gMoveCommand.CheckInterfaceToMove(lpObj);
 
 	if(m_check1 == false
 		|| m_check2 == false
-		|| m_check3 == false)
+		|| m_check3 == false || !GetDestination(number, addx, addy))
 	{
 
 		LocalizedNotice(1, 1254).SendTo(lpObj->m_Index);
 		ChatTargetSend(&gObj[this->bot[number].index],"I cant warp you there!",index);
-	}
-	int addx;
-	int addy;
-	int count = 50;
-	int Find = 0;
-
-	while(count--)
-	{
-		addx = this->bot[number].Warp_X + rand()%9 - 4;
-		addy = this->bot[number].Warp_Y + rand()%9 - 4;
-
-		if(gObjCheckTeleportAreaByMap(this->bot[number].Warp_Map,addx,addy))
-		{
-			Find = 1;
-			break;
-		}
-	}
-	if(Find == 0)
-	{
-		addx = this->bot[number].Warp_X;
-		addy = this->bot[number].Warp_Y;
+		return 1;
 	}
 
 	ChatTargetSend(&gObj[this->bot[number].index],"I will warp you!",index);

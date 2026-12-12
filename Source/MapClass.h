@@ -30,7 +30,8 @@ public:
 	void GetMapPos(short Map, short& ox, short& oy);
 	void GetRandomLengthPos(short& x, short& y, int length);
 	void SearchStandAttr(short& x, short& y);
-	BOOL AttrLoad(char* filename);
+	BOOL AttrLoad(char* filename, bool custom = false);
+	BOOL FindArrival(const RECT& bounds, short& x, short& y);
 	void LoadMapAttr(char* filename, int MapNumber);
 	BOOL CheckWall(int sx1, int sy1, int sx2, int sy2);
 	BYTE CheckWall2(int sx1, int sy1, int sx2, int sy2);
@@ -93,6 +94,7 @@ public:
 	int thisMapNumber;	// 51064
 };
 
+void LoadCustomWorlds(const char* config);
 BOOL MapNumberCheck(int map);
 BOOL gObjItsInSafeZone(int PlayerID);
 

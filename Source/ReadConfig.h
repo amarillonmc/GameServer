@@ -1,4 +1,6 @@
-#define MAX_MAP_NUMBER			82
+// S6 uses 0..81. Keep custom IDs representable in signed map fields.
+#define FIRST_CUSTOM_MAP		82
+#define MAX_MAP_NUMBER			128
 #define MAX_QUEST_COUNT			100
 #define MAX_QUEST_REQ			75
 

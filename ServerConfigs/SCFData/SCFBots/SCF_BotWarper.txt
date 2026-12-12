@@ -12,6 +12,26 @@
 //BotIndex	Class	OnlyVip	VipMoney	Zen	MinLevel	MinReset	Name		Map	X	Y	Dir
 1
 0		17	0	0		0	1		0		"[Bot]Warp"	2	220	83	3
+// TT worlds begin
+1	17	0	0	0	1	0	"里勇者大陆"	0	122	115	3
+2	17	0	0	0	1	0	"里冰风谷"	0	124	115	3
+3	17	0	0	0	1	0	"阿卡伦"	0	126	115	3
+4	17	0	0	0	1	0	"阿卡伦2"	0	130	115	3
+5	17	0	0	0	1	0	"德班特"	0	132	115	3
+6	17	0	0	0	1	0	"德班特2"	0	134	115	3
+7	17	0	0	0	1	0	"乌鲁克"	0	141	115	3
+8	17	0	0	0	1	0	"纳尔斯"	0	143	115	3
+9	17	0	0	0	1	0	"菲利亚"	0	145	115	3
+10	17	0	0	0	1	0	"尼克斯湖"	0	122	118	3
+11	17	0	0	0	1	0	"迷宫入口"	0	124	118	3
+12	17	0	0	0	1	0	"深渊1层"	0	126	118	3
+13	17	0	0	0	1	0	"深渊2层"	0	130	118	3
+14	17	0	0	0	1	0	"深渊3层"	0	132	118	3
+15	17	0	0	0	1	0	"深渊4层"	0	134	118	3
+16	17	0	0	0	1	0	"深渊5层"	0	141	118	3
+17	17	0	0	0	1	0	"试炼之地"	0	143	118	3
+18	17	0	0	0	1	0	"黑暗沼泽"	0	145	118	3
+// TT worlds end
 end
 //BotPet Items
 //Slot:
@@ -38,4 +58,24 @@ end
 //BotIndex	Map	X	Y
 3
 0		0	125	125
+// TT worlds begin
+1	124	142	121	// Inner Lorencia
+2	125	215	44	// Inner Devias
+3	91	55	193	// Acheron
+4	92	55	193	// Acheron II
+5	95	19	104	// Debenter
+6	96	19	104	// Debenter II
+7	100	24	88	// Uruk
+8	110	213	194	// Nars
+9	112	232	165	// Ferea
+10	113	25	119	// Nixies Lake
+11	114	233	57	// Labyrinth Gate
+12	116	120	126	// Deep Dungeon 1
+13	117	131	128	// Deep Dungeon 2
+14	118	123	123	// Deep Dungeon 3
+15	119	125	119	// Deep Dungeon 4
+16	120	126	119	// Deep Dungeon 5
+17	121	147	27	// Trial Grounds
+18	122	134	116	// Swamp of Darkness
+// TT worlds end
 end

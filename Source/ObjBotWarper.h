@@ -3,7 +3,7 @@
 
 #if (PACK_EDITION>=3)
 
-#define MAX_BOTWARPER		10
+#define MAX_BOTWARPER		64
 
 struct BotWarperBodyItems
 {
@@ -41,6 +41,7 @@ public:
 	bool Enabled;
 	void Read(char * FilePath);
 	void MakeBot();
+	bool GetDestination(int number, short& x, short& y) const;
 	BOOL TradeOpen(int index,int nindex);
 	botWarperStruct bot[MAX_BOTWARPER];
 private:

@@ -4,6 +4,7 @@
 // ------------------------------
 #include "stdafx.h"
 #include "MapClass.h"
+#include "Gate.h"
 #include "LogProc.h"
 #include "GameMain.h"
 #include "user.h"
@@ -22,6 +23,7 @@
 
 MapClass::MapClass()
 {
+	this->thisMapNumber = -1;
 	this->m_Weather =0;
 	this->m_WeatherTimer=GetTickCount();
 	this->m_NextWeatherTimer=(rand()%10000)+10000;
@@ -84,11 +86,78 @@ BOOL gObjItsInSafeZone(int PlayerID)
 
 BOOL MapNumberCheck(int map)
 {
-	if ( map < 0 || map > MAX_MAP_NUMBER-1 )
+	// Empty slots are not worlds. In particular, never route or spawn on (null).att.
+	return MAX_MAP_RANGE(map) && (map < FIRST_CUSTOM_MAP || MapC[map].thisMapNumber == map);
+}
+
+void LoadCustomWorlds(const char* config)
+{
+	for (int map = FIRST_CUSTOM_MAP; map < MAX_MAP_NUMBER; ++map)
 	{
-		return FALSE;
+		MapClass& world = MapC[map];
+		world.thisMapNumber = -1;
+		char key[8], terrain[128];
+		wsprintf(key, "Map%02d", map);
+		int gate = GetPrivateProfileInt("CustomWorlds", key, 0, config);
+		if (gate == 0)
+			continue;
+
+		RECT& spawn = world.gRegenRect[map];
+		if (!gGateC.GetArrivalRect(gate, map, spawn))
+		{
+			LogAddC(2, "[CustomWorlds] %s disabled: invalid respawn gate %d", key, gate);
+			continue;
+		}
+
+		DWORD len = GetPrivateProfileString("Terrains", key, "", terrain, sizeof(terrain), config);
+		if (!len || len >= sizeof(terrain)-1 || strstr(terrain, "(null)") ||
+			!world.AttrLoad(gDirPath.GetNewPath(terrain), true))
+		{
+			LogAddC(2, "[CustomWorlds] %s disabled: invalid terrain %s", key, terrain);
+			continue;
+		}
+
+		short x, y;
+		if (!world.FindArrival(spawn, x, y))
+		{
+			LogAddC(2, "[CustomWorlds] %s disabled: gate %d is blocked", key, gate);
+			continue;
+		}
+		world.ItemInit();
+		world.thisMapNumber = map;
+		LogAddTD("[CustomWorlds] %s loaded: %s, respawn gate %d (%d,%d)", key, terrain, gate, x, y);
 	}
-	return TRUE;
+}
+
+// Gate rectangles are inclusive. Check each square once from a random start,
+// preferring an empty square even when the gate contains a single safe tile.
+BOOL MapClass::FindArrival(const RECT& bounds, short& x, short& y)
+{
+	if (!m_attrbuf || bounds.left > bounds.right || bounds.top > bounds.bottom ||
+		bounds.left < 0 || bounds.top < 0 || bounds.right >= m_width || bounds.bottom >= m_height)
+		return FALSE;
+
+	int width = bounds.right - bounds.left + 1;
+	int count = width * (bounds.bottom - bounds.top + 1);
+	int start = rand() % count;
+	bool occupied = false;
+	for (int i = 0; i < count; ++i)
+	{
+		int cell = (start + i) % count;
+		int tx = bounds.left + cell % width;
+		int ty = bounds.top + cell / width;
+		BYTE attr = GetAttr(tx, ty);
+		if (attr & (4 | 8))
+			continue;
+
+		x = tx;
+		y = ty;
+		if (!(attr & 2))
+			return TRUE;
+		occupied = true;
+	}
+	// A temporary occupant must not prevent a death respawn.
+	return occupied;
 }
 
 
@@ -175,6 +244,13 @@ void MapClass::GetRandomLengthPos(short& x, short& y, int length)
 
 void MapClass::GetMapPos(short Map, short& ox, short& oy)
 {
+	if (Map >= FIRST_CUSTOM_MAP)
+	{
+		if (MapNumberCheck(Map))
+			MapC[Map].FindArrival(MapC[Map].gRegenRect[Map], ox, oy);
+		return;
+	}
+
 	short OriginalMap = Map;
 	if ( Map != MAP_INDEX_TARKAN )
 	{
@@ -288,6 +364,7 @@ void MapClass::SetWeather(BYTE a_weather, BYTE a_variation)
 
 void MapClass::WeatherVariationProcess()
 {
+	if (thisMapNumber < 0) return;
 	LPOBJ lpObj;
 	BYTE weather;
 
@@ -654,6 +731,7 @@ BOOL MapClass::ItemGive(int aIndex, int item_num, bool bFailNotSend)
 
 void MapClass::StateSetDestroy()
 {
+	if (thisMapNumber < 0) return;
 	int CurTime = GetTickCount();
 
 	for (int n=0;n<MAX_MAPITEM;n++)
@@ -693,39 +771,39 @@ void MapClass::StateSetDestroy()
 
 
 
-BOOL MapClass::AttrLoad(char* filename)
+BOOL MapClass::AttrLoad(char* filename, bool custom)
 {
-	FILE * fp;
-	unsigned char head;
+	FILE* fp = fopen(filename, "rb");
+	if (!fp)
+		return FALSE;
 
-	fp = fopen(filename,"rb");
-
-	if ( fp == NULL )
+	BYTE header[3];
+	if (fread(header, 1, sizeof(header), fp) != sizeof(header) ||
+		(custom && (header[1] != 255 || header[2] != 255)))
 	{
-		return false;
-	}
-	
-	fread(&head, sizeof(head), 1, fp);
-	fread(&this->m_width, sizeof(char), 1, fp);
-	fread(&this->m_height, sizeof(char), 1, fp);
-
-	if ( this->m_width > 255 || this->m_height > 255 )
-	{
-		MsgBox(lMsg.Get( MSGGET(2, 51)));
 		fclose(fp);
-		return false;
+		return FALSE;
 	}
 
-	if ( this->m_attrbuf != NULL )
-	{
-		GlobalFree(this->m_attrbuf);
-		this->m_attrbuf = NULL;
-	}
-
-	this->m_attrbuf = (UCHAR*)GlobalAlloc(GPTR, 65536);
-	fread(this->m_attrbuf, 256, 256, fp);
+	// Do not accept client-side encrypted or 16-bit attributes as S6 terrain.
+	LPBYTE data = (LPBYTE)GlobalAlloc(GPTR, 65536);
+	bool valid = data && fread(data, 1, 65536, fp) == 65536 &&
+		(!custom || fgetc(fp) == EOF) && !ferror(fp);
 	fclose(fp);
-	this->path->SetMapDimensions( 256, 256, (UCHAR *)this->m_attrbuf);
+	if (!valid)
+	{
+		if (data)
+			GlobalFree(data);
+		return FALSE;
+	}
+
+	if (m_attrbuf)
+		GlobalFree(m_attrbuf);
+	m_attrbuf = data;
+	// Custom terrain headers store the last coordinate. Preserve legacy S6 bounds.
+	m_width = custom ? 256 : header[1];
+	m_height = custom ? 256 : header[2];
+	path->SetMapDimensions(256, 256, data);
 	return true;
 }
 
@@ -743,7 +821,7 @@ BYTE MapClass::GetAttr(int x, int y )
 		return 4;
 	}
 
-	if (this->thisMapNumber > MAX_MAP_NUMBER)
+	if (this->thisMapNumber >= MAX_MAP_NUMBER)
 	{
 		return 4;
 	}
@@ -789,7 +867,7 @@ BOOL MapClass::GetStandAttr(int x, int y)
 		return FALSE;
 	}
 
-	if (this->thisMapNumber > MAX_MAP_NUMBER)
+	if (this->thisMapNumber >= MAX_MAP_NUMBER)
 	{
 		return FALSE;
 	}

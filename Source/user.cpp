@@ -3333,9 +3333,9 @@ BOOL gObjSetCharacter(LPBYTE lpdata, int aIndex, bool hasSavedPosition)
 		//lpObj->m_OldX = lpObj->X;
 		//lpObj->m_OldY = lpObj->Y;
 	
-	if ( MAX_MAP_RANGE(lpObj->MapNumber) == FALSE )
+	if ( MapNumberCheck(lpObj->MapNumber) == FALSE )
 	{
-		LogAdd("error : Map Number max over. %s %d", __FILE__, __LINE__);
+		LogAdd("[Map] Unavailable saved map %d, returning to Lorencia", lpObj->MapNumber);
 		lpObj->MapNumber = MAP_INDEX_LORENCIA;
 		MapC[lpObj->MapNumber].GetMapPos(lpObj->MapNumber, (short &)lpObj->X,(short &)lpObj->Y);
 	}
@@ -3510,7 +3510,7 @@ BOOL gObjSetCharacter(LPBYTE lpdata, int aIndex, bool hasSavedPosition)
 	{
 		short sSVR_CODE = ::g_MapServerManager.CheckMoveMapSvr(lpObj->m_Index, lpObj->m_sDestMapNumber, lpObj->m_sPrevMapSvrCode);
 
-		if ( sSVR_CODE == gGameServerCode )
+		if ( sSVR_CODE == gGameServerCode && MapNumberCheck(lpObj->m_sDestMapNumber) )
 		{
 			lpObj->MapNumber = lpObj->m_sDestMapNumber;
 			lpObj->X = lpObj->m_btDestX;
@@ -23464,13 +23464,14 @@ BOOL gObjMoveGate(int aIndex, int gt)
 	if(gGateC.IsGate(gt) == false)
 	{
 		LogAdd(lMsg.Get(545),gt,__FILE__,__LINE__);
-		movefail = 1;
+		return false;
 	}
 
 	if(gGateC.GetGate(gt,(short &)x,(short &)y,(BYTE &)mapNumber,(BYTE &)dir,(short &)level) < 0)
 	{
 		LogAdd("Error : GetGate: %d (%s %d)",gt,__FILE__,__LINE__);
-		movefail = 1;
+		GCTeleportSend(lpObj, gt, lpObj->MapNumber, lpObj->X, lpObj->Y, lpObj->Dir);
+		return false;
 	}
 
 	if(gGateC.CheckGateLevel(aIndex,gt) == 0)
@@ -27981,7 +27982,7 @@ void MakeRewardSetItem(int aIndex, BYTE cDropX, BYTE cDropY, int iRewardType, in
 
 void gObjRecall(int aIndex, int mapnumber, int x, int y)
 {
-	if(OBJMAX_RANGE(aIndex) == 0)
+	if(OBJMAX_RANGE(aIndex) == 0 || !MapNumberCheck(mapnumber))
 	{
 		return;
 	}
