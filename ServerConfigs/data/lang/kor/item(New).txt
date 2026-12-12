@@ -761,6 +761,7 @@ end
 142	10	0	1	1	0	0	0	"Lucky ticket 2nd Helm"		0	255	1	0	0	0	0	0	0	0	1	1	1	1	1	1	1
 143	10	0	1	1	0	0	0	"Lucky Glove 2nd ticket"	0	255	1	0	0	0	0	0	0	0	1	1	1	1	1	1	1
 144	10	0	1	1	0	0	0	"Boots 2nd Lucky Ticket"	0	255	1	0	0	0	0	0	0	0	1	1	1	1	1	1	1
+200	8	0	1	1	0	0	0	"Campo Flicker"		1	255	0	0	0	0	0	0	0	0	1	1	1	1	1	1	1
 end
 //Index	Slot	Skill	X	Y	Serial	Option	Drop	ItemName			Value	ItemLvl
 14

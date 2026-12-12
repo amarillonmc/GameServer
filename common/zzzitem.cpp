@@ -21,6 +21,7 @@
 #include "..\SOURCE\DarkSpirit.h"
 #include "..\SOURCE\MuItemShop.h"
 #include "..\SOURCE\CustomWings.h"
+#include "..\SOURCE\CompanionPet.h"
 
 
 
@@ -4548,9 +4549,6 @@ BOOL OpenItemScript(char* FileName) // Save Item(kor) Values Into ItemAttribute
 					continue;
 				}
 
-				if (g_MaxItemIndexOfEachItemType[ItemType] < ItemSubType)
-					g_MaxItemIndexOfEachItemType[ItemType] = ItemSubType;
-
 				p = &ItemAttribute[ItemType*MAX_SUBTYPE_ITEMS + ItemSubType];
 
 				Token = GetToken();
@@ -4573,6 +4571,12 @@ BOOL OpenItemScript(char* FileName) // Save Item(kor) Values Into ItemAttribute
 
 				Token = GetToken();
 				p->MondownFlag = TokenNumber;
+
+				// Random loot samples the entire index range before checking eligibility.
+				// Preserve its old distribution while Campo Flicker has no natural drops.
+				if (!(ItemType == 13 && ItemSubType == CompanionPet::CampoFlicker && p->MondownFlag == 0) &&
+					g_MaxItemIndexOfEachItemType[ItemType] < ItemSubType)
+					g_MaxItemIndexOfEachItemType[ItemType] = ItemSubType;
 
 				Token = GetToken();
 				strcpy(&p->Name[0], TokenString );

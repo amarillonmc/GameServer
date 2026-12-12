@@ -11,6 +11,7 @@
 	void SkillFrustrum()	-	Wrong Symbol NAmes of the zzmath functions
 */
 #include "stdafx.h"
+#include "CompanionPet.h"
 #include "Plugins/StaticItemOptions/Status.h"
 #include "Plugins/StaticItemOptions/StaticItemOptions.h"
 #include "Plugins/PlayerHosting/PlayerHostSession.h"
@@ -17830,6 +17831,10 @@ DW,DK,ELF,SU,MG,DL,RF
 		lpObj->CharSet[5] &= 0xFC;
 		lpObj->CharSet[10] |= 0x01;
 		lpObj->CharSet[16] |= 0xA0;
+	}
+	else if (lpObj->pInventory[8].m_Type == ITEMGET(13,CompanionPet::CampoFlicker))
+	{
+		CompanionPet::SetFlicker(lpObj->CharSet, CompanionPet::Scene::World);
 	}
 	else if(lpObj->pInventory[8].m_Type == ITEMGET(13,123) ) //Skeleton Visual Bug
 	{

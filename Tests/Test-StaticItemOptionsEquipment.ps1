@@ -27,6 +27,7 @@ foreach ($mode in $modes) {
     Push-Location $work
     try {
         Copy-Item -LiteralPath (Join-Path $config ItemOptions.txt),(Join-Path $config settings.ini) -Destination $work
+        Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../ServerConfigs/data/lang/kor/item(New).txt') -Destination $work
         if (!$rulesTested) {
             # The rules suite uses assert. Explicitly enable assertions even under a release developer shell.
             & cl.exe /nologo /EHsc /MT /utf-8 /UNDEBUG (Join-Path $PSScriptRoot 'StaticItemOptionsRules.cpp') (Join-Path $src 'Plugins/StaticItemOptions/OptionRules.cpp') /Fe:rules.exe

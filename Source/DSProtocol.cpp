@@ -7,6 +7,7 @@
 
 
 #include "stdafx.h"
+#include "CompanionPet.h"
 #include "Plugins/PlayerHosting/PlayerHostSession.h"
 #include "Plugins/PlayerHosting/HostWire.h"
 #include "Plugins/FakeOnline/FakeSession.h"
@@ -1579,6 +1580,9 @@ void JGPGetCharList(unsigned char * lpRecv)
 					pCList.CharSet[5] &= 0xFC;
 					pCList.CharSet[16] |= 0xA0;
 
+				}else if (TempInventory[8] == CompanionPet::CampoFlicker && (lpCL->dbInventory[35] >> 4) == 13)
+				{
+					CompanionPet::SetFlicker(pCList.CharSet, CompanionPet::Scene::CharacterList);
 				}else if ( TempInventory[8] == 0x7B && TempInventory[8] != 0x1FF )
 				{
 					pCList.CharSet[5] &= 0xFC;

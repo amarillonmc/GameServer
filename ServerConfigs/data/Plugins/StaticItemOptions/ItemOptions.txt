@@ -11,4 +11,6 @@
 // Bronze Armor +9 or higher: +30 max HP. At +13 it also grants +15 max SD.
 8  0  9 15 0 -1 0 -1 -1   7 30 10000 0 0
 8  0 13 15 0 -1 0 -1 -1  53 15 10000 0 0
+// Campo Flicker: +50 EXP percentage points while equipped in its native helper slot.
+13 200 0 15 0 -1 0 -1 -1 50 50 10000 0 0
 end

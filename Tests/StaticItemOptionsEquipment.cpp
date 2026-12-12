@@ -2,7 +2,9 @@
 #include "stdafx.h"
 #include "user.h"
 #include "LogProc.h"
+#include "CompanionPet.h"
 #include "Plugins/StaticItemOptions/StaticItemOptions.h"
+#include "Plugins/StaticItemOptions/Stats.h"
 #include <fstream>
 #include <iostream>
 #include <iterator>
@@ -34,6 +36,107 @@ void Equip(CItem& item, int type, int level, int excellent) {
     item.m_NewOption = excellent;
     item.m_Durability = 50;
     item.m_IsValidItem = true;
+}
+void CheckFlicker(int index, CItem* inventory) {
+    using namespace StaticItemOptions;
+    auto& owner = gObj[index];
+    auto& pet = inventory[8];
+    auto& bag = inventory[INVETORY_WEAR_SIZE];
+    constexpr int type = ITEMGET(13,CompanionPet::CampoFlicker);
+    static_assert(type == 6856, "Campo Flicker must stay 13/200");
+    ReadConfig.S6E1 = TRUE;
+    // The test runner works in a private directory. Model fresh starts because
+    // OpenItemScript keeps the maximum across reloads in the same process.
+    char probe[] = "pet-drop-range.txt";
+    const std::string fields = " \"Fixture\" 1 255 0 0 0 0 0 0 0 0 1 1 1 1 1 1 1\n";
+    for (int drop : {0,1}) {
+        Save(probe, "13\n199 8 0 1 1 0 0 0" + fields +
+                    "200 8 0 1 1 0 0 " + std::to_string(drop) + fields + "end\n");
+        g_MaxItemIndexOfEachItemType[13] = 0;
+        Check(OpenItemScript(probe) && g_MaxItemIndexOfEachItemType[13] == (drop ? 200 : 199),
+              "only the undroppable Flicker may be excluded from the sampling range");
+    }
+    g_MaxItemIndexOfEachItemType[13] = 0;
+    char script[] = "item(New).txt";
+    Check(OpenItemScript(script) && ItemGetNumberMake(13,200)==type, "missing 13/200 server item");
+    int originalMaximum = 0;
+    for (int id=0; id<MAX_SUBTYPE_ITEMS; ++id)
+        if (id!=200 && ItemAttribute[ITEMGET(13,id)].HaveItemInfo) originalMaximum = id;
+    Check(originalMaximum>0 && g_MaxItemIndexOfEachItemType[13]==originalMaximum,
+          "Campo Flicker changed the original random loot range");
+    const auto& definition = ItemAttribute[type];
+    Check(definition.HaveItemInfo && !strcmp(definition.Name,"Campo Flicker") &&
+          definition.ItemSlot == 8 && definition.Width == 1 && definition.Height == 1 &&
+          definition.MondownFlag == 0 && GetLevelItem(13,200,100) == -1, "wrong pet item definition");
+    for (auto allowed : definition.RequireClass) Check(allowed == 1, "missing pet class flag");
+    Equip(bag,type,0,0);
+    Rebuild(index);
+    Check(!Value(index,50), "carried pet granted XP");
+    pet = bag;
+    bag.Clear();
+    Rebuild(index);
+    Check(Value(index,50)==50, "missing or doubled pet XP");
+    owner.m_wExprienceRate = 100;
+    owner.m_btDisableExpGain = false;
+    Stats::ApplyDerived(&owner);
+    Check(owner.m_wExprienceRate==150, "pet XP on base rate");
+    owner.m_wExprienceRate = 125;
+    Stats::ApplyDerived(&owner);
+    Check(owner.m_wExprienceRate==175, "pet adds percentage points");
+    owner.m_btDisableExpGain = true;
+    Stats::ApplyDerived(&owner);
+    Check(owner.m_wExprienceRate==175, "pet overrode disabled XP");
+    owner.m_btDisableExpGain = false;
+    owner.m_wExprienceRate = 100;
+
+    // Both native encoders split the group and the index over three bytes.
+    BYTE wire[12], db[16];
+    ItemByteConvert(wire,pet);
+    wire[1] = 8 << 4; // equipment-change frame
+    Check((wire[0] | ((wire[3]&0x80)*2) | ((wire[5]&0xF0)*32)) == type &&
+          (wire[1]>>4) == 8 && wire[2]==50, "equipment-change type or durability");
+    ItemByteConvert16(db,&pet,1);
+    int saved = db[0] | ((db[7]&0x80)*2) | ((db[9]&0xF0)*32);
+    Check(saved==type && db[2]==50 && (db[9]>>4)==13, "16-byte pet save format");
+    // TitanLinkServer sends bytes 0,1,7,9 for each preview item.
+    const BYTE preview[4] = {db[0],db[1],db[7],db[9]};
+    Check((preview[3]>>4)==13 && (preview[0]+(preview[2]&0x80)*2)==200,
+          "character-list item code");
+    for (int low=0; low<32; ++low) {
+        BYTE list[18]{};
+        char world[18]{};
+        list[5]=0xFF; world[5]=static_cast<char>(0xFF);
+        list[10]=0x34; world[10]=0x34;
+        list[16]=static_cast<BYTE>(0x20 | low); world[16]=static_cast<char>(0x20 | low);
+        list[17]=0x34; world[17]=0x34;
+        CompanionPet::SetFlicker(list,CompanionPet::Scene::CharacterList);
+        CompanionPet::SetFlicker(world,CompanionPet::Scene::World);
+        Check(list[5]==0xFC && static_cast<BYTE>(world[5])==0xFC &&
+              list[10]==0x34 && world[10]==0x35 && list[16]==(0xC0|low) &&
+              static_cast<BYTE>(world[16])==list[16] && list[17]==0x34 && world[17]==0x34,
+              "companion appearance overwrote unrelated bits");
+    }
+
+    pet.m_IsValidItem = false;
+    Rebuild(index);
+    Check(!Value(index,50), "invalid pet granted XP");
+    pet.m_IsValidItem = true;
+    Rebuild(index);
+    pet.m_Durability = 0;
+    OnBrokenEquipment(index,8);
+    Check(!Value(index,50), "broken pet granted XP");
+    for (int id : {0,1,2,3,4,37,64,65,67,80,106,123}) {
+        Equip(pet,ITEMGET(13,id),0,0);
+        Rebuild(index);
+        Check(!Value(index,50), "native pet inherited the Flicker rule");
+    }
+    Equip(pet,saved,0,0);
+    Rebuild(index);
+    Check(Value(index,50)==50, "re-equipping saved pet");
+    pet.Clear();
+    Rebuild(index);
+    Check(!Value(index,50), "unequipped pet granted XP");
+    puts("Campo Flicker: appearance, wire, save, change, durability, XP and native pet checks passed.");
 }
 }
 void EquipmentTestCalCharacter(int index) {
@@ -97,6 +200,7 @@ int main(int argc, char** argv) {
         inventory[0].Clear();
         Rebuild(index);
         Check(!HasOptions(index), "backpack staff granted a worn option");
+        CheckFlicker(index, inventory);
 
         Equip(inventory[0], ITEMGET(5,10), 13, 3);
         Equip(inventory[3], ITEMGET(8,0), 13, 0);
