@@ -38,16 +38,20 @@ struct SDHP_RECVBOT
 	PBMSG_HEAD h;	// C1:FA:20
 	BYTE SubCode;
 	char Name[11];
+	BYTE RefillTier; // former padding at offset 15, 0xA1 or 0xA2
 	int Level;
 	int Defense;
 	int Power;
 	int Lives1;
 	int Lives2;
 };
+static_assert(sizeof(SDHP_RECVBOT) == 36 && offsetof(SDHP_RECVBOT, Level) == 16,
+	"Preserve the MAIN companion status layout");
 
 class ObjBotPet
 {
 public:
+	bool OwnsActive(int aIndex, int petIndex) const;
 	bool Command(int aIndex,char * cmd, int opt1,char * Name);
 	void OpenTrade(int index, int nindex);
 	BYTE IsInTrade(int aIndex);

@@ -17,7 +17,9 @@ void AccountBalanceLoaded(int index, int balance);
 bool IsClaimPending(int index);
 bool FitsReservedWallet(int index, long long zenBalance, long long vipBalance);
 int CreditZen(int index, long long amount);
-bool StartCastleWithdrawal(int index, int amount);
-void EndCastleWithdrawal(int index, int amount);
+bool ReserveZen(int index, int amount);
+void ReleaseZen(int index, int amount);
+inline bool StartCastleWithdrawal(int index,int amount) { return ReserveZen(index,amount); }
+inline void EndCastleWithdrawal(int index,int amount) { ReleaseZen(index,amount); }
 bool NeedsFullClaimSave(int index);
 }

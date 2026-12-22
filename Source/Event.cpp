@@ -31,14 +31,14 @@ void EventChipEventProtocolCore(BYTE protoNum, LPBYTE aRecv, int aLen)
 		case 0x01:
 			EGRecvEventChipInfo((PMSG_ANS_VIEW_EC_MN *)aRecv);
 		break;
-		case 0x02:
-			EGResultRegEventChip((PMSG_ANS_REGISTER_EVENTCHIP *)aRecv);
+	case 0x02:
+	case 0x04:
+		// EProtocolCore removes the link subcode from the reported size.
+		if (aRecv[1] == sizeof(PMSG_ANS_RENA) - 1)
+			ReceiveRena(protoNum, (const PMSG_ANS_RENA*)aRecv);
 		break;
-		case 0x03:
-			EGRecvRegMutoNum((PMSG_ANS_REGISTER_MUTONUM *)aRecv);
-		break;
-		case 0x04:
-			EGRecvChangeRena((PMSG_ANS_RESET_EVENTCHIP *)aRecv);
+	case 0x03:
+		EGRecvRegMutoNum((PMSG_ANS_REGISTER_MUTONUM *)aRecv);
 		break;
 		case 0x05:
 			EGRecvStoneInfo((PMSG_ANS_VIEW_STONES *)aRecv);
@@ -2053,70 +2053,196 @@ BOOL AttackEvent55BagOpen(LPOBJ lpObj)
 
 
 
-#pragma warning ( disable : 4101 )
-void EGRecvEventChipInfo(PMSG_ANS_VIEW_EC_MN * aRecv)
+namespace
 {
-	if(OBJMAX_RANGE(aRecv->iINDEX) == 0)
+	struct RenaPending
 	{
-		return;
+		DWORD request;
+		DWORD serial;
+		BYTE command;
+		BYTE pos;
+		short expected;
+		bool close;
+	};
+	RenaPending rena[OBJMAX] = {};
+	DWORD nextRenaRequest = 0;
+
+	bool AtRoss(LPOBJ user)
+	{
+		return user->MapNumber == MAP_INDEX_LORENCIA && user->m_IfState.use && user->m_IfState.type == 9;
 	}
 
-	LPOBJ lpObj = &gObj[aRecv->iINDEX];
+	bool IsRena(int index, int pos)
+	{
+		if (pos < INVENTORY_BAG_START || pos >= ReadConfig.MAIN_INVENTORY_SIZE(index, false))
+			return false;
+		CItem& item = gObj[index].pInventory[pos];
+		return item.IsItem() && item.m_Type == ITEMGET(14,21) && item.m_Level == 0;
+	}
 
-	PMSG_EVENTCHIPINFO eventchipeventinfo;
-	char msg[255];
+	void RenaResult(int index, short count)
+	{
+		PMSG_REGEVENTCHIP_RESULT result = {};
+		PHeadSetB((LPBYTE)&result, 0x95, sizeof(result));
+		result.Type = 0;
+		result.ChipCount = count;
+		DataSend(index, (LPBYTE)&result, sizeof(result));
+	}
 
-	PHeadSetB((LPBYTE)&eventchipeventinfo, 0x94, sizeof(eventchipeventinfo));
-	eventchipeventinfo.Type = 0;
-	eventchipeventinfo.ChipCount = aRecv->nEVENT_CHIPS;
-	lpObj->EventChipCount = aRecv->nEVENT_CHIPS;
-	lpObj->MutoNumber = aRecv->iMUTO_NUM;
-
-	DataSend(lpObj->m_Index, (LPBYTE)&eventchipeventinfo, eventchipeventinfo.h.size);
-
-	lpObj->UseEventServer = false;
+	void FinishRena(int index)
+	{
+		LPOBJ user = &gObj[index];
+		if (rena[index].close && AtRoss(user))
+		{
+			user->m_IfState.state = 0;
+			user->m_IfState.type = 0;
+			user->m_IfState.use = 0;
+		}
+		rena[index] = RenaPending();
+		user->UseEventServer = false;
+	}
 }
-#pragma warning ( default : 4101 )
 
-
-
-void EGResultRegEventChip(PMSG_ANS_REGISTER_EVENTCHIP * aRecv)
+void OpenRena(int index, char* view)
 {
-	PMSG_REGEVENTCHIP_RESULT Result;
-	LPOBJ lpObj;
-	int aIndex;
-
-	if(OBJMAX_RANGE(aRecv->iINDEX) == 0)
+	GremoryCase::InventorySaveLock guard;
+	LPOBJ user = &gObj[index];
+	user->EventChipCount = -1;
+	user->UseEventServer = true;
+	rena[index] = RenaPending();
+	rena[index].command = 1;
+	if (ReadConfig.SCFESON == FALSE)
+		DataSendEventChip(view, (BYTE)view[1]);
+	else if (!EProtocolSendTransform(view))
 	{
-		return;
+		PMSG_ANS_VIEW_EC_MN failed = {};
+		failed.iINDEX = index;
+		memcpy(failed.szUID, user->AccountID, 10);
+		EGRecvEventChipInfo(&failed);
 	}
+}
 
-	PHeadSetB((LPBYTE)&Result, 0x95, sizeof(Result));
-	lpObj = &gObj[aRecv->iINDEX];
-	aIndex = aRecv->iINDEX;
+bool DeferRenaClose(int index)
+{
+	GremoryCase::InventorySaveLock guard;
+	if (!gObj[index].UseEventServer || !rena[index].command || !AtRoss(&gObj[index]))
+		return false;
+	rena[index].close = true;
+	return true;
+}
 
-	if ( aRecv->bSUCCESS == FALSE )
+void EGRecvEventChipInfo(PMSG_ANS_VIEW_EC_MN* reply)
+{
+	GremoryCase::InventorySaveLock guard;
+	const int index = reply->iINDEX;
+	if (!OBJMAX_RANGE(index) || !gObjIsConnectedGP(index))
+		return;
+	LPOBJ user = &gObj[index];
+	if (!user->UseEventServer || rena[index].command != 1 || strncmp(reply->szUID, user->AccountID, 10))
+		return;
+	PMSG_EVENTCHIPINFO info = {};
+	PHeadSetB((LPBYTE)&info, 0x94, sizeof(info));
+	if (reply->bSUCCESS == TRUE && reply->nEVENT_CHIPS >= 0)
 	{
-		Result.ChipCount = -1;
-		ITEMBAG_DROP_LOG.Output("[EventChip] [%s][%s] RegEventServer Fail (RegEventchip) %d",
-			lpObj->AccountID, lpObj->Name, aRecv->Pos);
-
+		user->EventChipCount = reply->nEVENT_CHIPS;
+		info.ChipCount = reply->nEVENT_CHIPS;
+		user->MutoNumber = reply->iMUTO_NUM;
 	}
 	else
 	{
-		Result.ChipCount = aRecv->nEVENT_CHIPS;
-		gObjInventoryDeleteItem(aIndex, aRecv->Pos);
-		GCInventoryItemDeleteSend(aIndex, aRecv->Pos, 1);
+		user->EventChipCount = -1;
+		user->MutoNumber = 0;
+	}
+	if (AtRoss(user) && !rena[index].close)
+		DataSend(index, (LPBYTE)&info, sizeof(info));
+	FinishRena(index);
+}
 
-		ITEMBAG_DROP_LOG.Output("[EventChip] [%s][%s] Delete EventChip (%d)",
-			lpObj->AccountID, lpObj->Name, aRecv->Pos);
+// The only spendable balance is a successful view or registration result.
+// Freeze the item serial or wallet space until Link confirms this request.
+void RequestRena(int index, BYTE command, int pos)
+{
+	GremoryCase::InventorySaveLock guard;
+	if (!OBJMAX_RANGE(index) || !gObjIsConnectedGP(index))
+		return;
+	LPOBJ user = &gObj[index];
+	const short chips = user->EventChipCount;
+	if (ReadConfig.SCFESON == FALSE || !AtRoss(user) || user->UseEventServer ||
+		user->pTransaction || user->m_bMapSvrMoveQuit || user->CloseType != -1 ||
+		(command != 2 && command != 4) || chips < 0 ||
+		(command == 2 && (chips >= 32767 || !IsRena(index, pos))) ||
+		(command == 4 && (!chips || !GremoryCase::ReserveZen(index, chips * 3000))))
+	{
+		RenaResult(index, -1);
+		return;
 	}
 
-	Result.Type = 0;
+	RenaPending& active = rena[index];
+	active = RenaPending();
+	active.command = command;
+	active.expected = chips;
+	active.request = ++nextRenaRequest;
+	if (command == 2)
+	{
+		active.pos = (BYTE)pos;
+		active.serial = user->pInventory[pos].m_Number;
+	}
+	user->UseEventServer = true;
+	PMSG_REQ_RENA request = {};
+	PHeadSetB((LPBYTE)&request, command, sizeof(request));
+	request.iINDEX = index;
+	request.Pos = active.pos;
+	request.Expected = chips;
+	request.Request = active.request;
+	memcpy(request.szUID, user->AccountID, 10);
+	if (!EProtocolSendTransform((char*)&request))
+	{
+		if (command == 4)
+			GremoryCase::ReleaseZen(index, chips * 3000);
+		FinishRena(index);
+		RenaResult(index, -1);
+	}
+}
 
-	DataSend(aIndex, (LPBYTE)&Result, Result.h.size);
+void ReceiveRena(BYTE command, const PMSG_ANS_RENA* reply)
+{
+	GremoryCase::InventorySaveLock guard;
+	const int index = reply->iINDEX;
+	if (!OBJMAX_RANGE(index) || !gObjIsConnectedGP(index))
+		return;
+	LPOBJ user = &gObj[index];
+	const RenaPending active = rena[index];
+	if (!user->UseEventServer || active.command != command || active.request != reply->Request ||
+		strncmp(reply->szUID, user->AccountID, 10) || active.pos != reply->Pos)
+		return;
 
-	lpObj->UseEventServer = false;
+	short result = -1;
+	if (command == 2)
+	{
+		if (reply->bSUCCESS && reply->nEVENT_CHIPS == active.expected + 1 &&
+			IsRena(index, active.pos) && user->pInventory[active.pos].m_Number == active.serial)
+		{
+			gObjInventoryDeleteItem(index, active.pos);
+			GCInventoryItemDeleteSend(index, active.pos, 1);
+			user->EventChipCount = result = reply->nEVENT_CHIPS;
+		}
+	}
+	else if (command == 4)
+	{
+		const int amount = active.expected * 3000;
+		GremoryCase::ReleaseZen(index, amount);
+		if (reply->bSUCCESS && reply->nEVENT_CHIPS == active.expected && active.expected > 0)
+		{
+			GremoryCase::CreditZen(index, amount);
+			GCMoneySend(index, user->Money);
+			user->EventChipCount = -1; // Check_Code=2: this account is settled
+			result = 0;
+		}
+	}
+	ITEMBAG_DROP_LOG.Output("[EventChip] [%s][%s] Rena op:%d before:%d result:%d",
+		user->AccountID, user->Name, command, active.expected, result);
+	FinishRena(index);
+	RenaResult(index, result);
 }
 
 
@@ -2168,42 +2294,7 @@ void EGRecvRegMutoNum( PMSG_ANS_REGISTER_MUTONUM* aRecv)
 
 
 
-void EGRecvChangeRena( PMSG_ANS_RESET_EVENTCHIP* aRecv)
-{
-	PMSG_REGEVENTCHIP_RESULT Result;
-	LPOBJ lpObj;
-	int aIndex;
-
-	if(OBJMAX_RANGE(aRecv->iINDEX) == 0)
-	{
-		return;
-	}
-
-	PHeadSetB((LPBYTE)&Result, 0x95, sizeof(Result));
-	lpObj = &gObj[aRecv->iINDEX];
-	aIndex = aRecv->iINDEX;
-
-	if ( aRecv->bSUCCESS != FALSE )
-	{
-		GremoryCase::CreditZen(lpObj->m_Index,lpObj->EventChipCount * 3000);
-		GCMoneySend(aIndex, lpObj->Money);
-
-		ITEMBAG_DROP_LOG.Output("[EventChip] [%s][%s] ChangeRena AddMoney(%d)",
-			lpObj->AccountID, lpObj->Name, lpObj->EventChipCount * 3000);
-	}
-	else
-	{
-		ITEMBAG_DROP_LOG.Output("[EventChip] [%s][%s] ChangeRena Fail",
-			lpObj->AccountID, lpObj->Name);
-	}
-
-	Result.ChipCount = 0;
-	lpObj->EventChipCount = 0;
-
-	DataSend(aIndex, (LPBYTE)&Result, Result.h.size);
-
-	lpObj->UseEventServer = false;
-}
+// The 0x04 Rena reply shares the guarded ReceiveRena path with 0x02.
 
 
 

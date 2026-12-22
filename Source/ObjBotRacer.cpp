@@ -529,6 +529,10 @@ BOOL ObjBotRacer::TradeOpen(int index, int nindex)
 	char tmp[512]={0};
 	if(number == 0)
 	{
+		// Reopening the start judge during a race must not charge again
+		// or reset the timer. The finish and timeout paths clear RaceCheck.
+		if (lpObj->RaceCheck == 1 || this->req.Zen < 0)
+			return 1;
 		if(this->req.MinLevel > gObj[index].Level)
 		{
 			LocalizedNotice(0x01, MSGGET(14, 159), this->req.MinLevel).SendTo(lpObj->m_Index);

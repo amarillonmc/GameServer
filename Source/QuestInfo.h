@@ -55,7 +55,7 @@ typedef struct QUEST_CONDITION
 	short MinLevel;	// 8
 	short MaxLevel;	// C
 	short ReqStr;	// 10
-	short NeedZen;	// 14
+	int NeedZen;	// full configured price in Zen
 	short StartContext;	// 18
 
 /*	int iConditionalIndex;

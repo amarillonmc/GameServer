@@ -948,7 +948,7 @@ void cImperialGuardian::Fail(int Status)
 		LogAddC(13, "[Imperial Guardian] (Day:%d) State -> FAIL: TIME EXCEED",this->ActiveDay);
 	}
 	
-	PMSG_STATE_IMPERIALGUARDIAN failMsg;
+	PMSG_STATE_IMPERIALGUARDIAN failMsg = {};
 	PHeadSubSetB((LPBYTE)&failMsg, 0xF7, 0x06, sizeof(failMsg));
 	failMsg.State = 0;
 	this->DataSend((BYTE*)&failMsg,sizeof(failMsg));
@@ -958,11 +958,12 @@ void cImperialGuardian::Success()
 {
 	LogAddC(13, "[Imperial Guardian] (Day:%d) State -> SUCCESS PartyNumber: %d, PartyLeader:(%d) %s",this->ActiveDay,this->m_UserData.PartyIndex,this->m_UserData.PartyLeaderUserNumber,gObj[this->m_UserData.PartyLeaderUserNumber].Name);
 	
-	PMSG_STATE_IMPERIALGUARDIAN winMsg;
+	PMSG_STATE_IMPERIALGUARDIAN winMsg = {};
 	PHeadSubSetB((LPBYTE)&winMsg, 0xF7, 0x06, sizeof(winMsg));
 	winMsg.State = 2;
 
-	unsigned long Exp = gObj[this->m_UserData.PartyLeaderUserNumber].Experience - this->m_UserData.PlayerExp;
+	const unsigned long leaderExp = gObj[this->m_UserData.PartyLeaderUserNumber].Experience;
+	const unsigned long Exp = leaderExp > this->m_UserData.PlayerExp ? leaderExp - this->m_UserData.PlayerExp : 0;
 	
 	WORD Tmp1 = HIWORD(Exp);
 	WORD Tmp2 = LOWORD(Exp);
@@ -1043,6 +1044,7 @@ void cImperialGuardian__InsideTrigger(void *  lpParam)
 	g_ImperialGuardian.Stage = 0;
 	g_ImperialGuardian.OnStage = 0;
 	BYTE pAlive = 0;
+	bool completed = false;
 	g_ImperialGuardian.SetMonsters(g_ImperialGuardian.Stage);
 	int IngameSeconds = 0;
 	int WaitSeconds = 0;
@@ -1057,7 +1059,7 @@ void cImperialGuardian__InsideTrigger(void *  lpParam)
 		//Check Finish
 		if( cImperialGuardian__Stages[g_ImperialGuardian.ActiveDay] <= g_ImperialGuardian.Stage )
 		{
-			//FINISHED SUCCESS
+			completed = true;
 			break;
 		}
 
@@ -1106,7 +1108,8 @@ void cImperialGuardian__InsideTrigger(void *  lpParam)
 	if(pAlive != 0)
 	{
 		g_ImperialGuardian.GCServerMsgStringSend("Imperial Guardian will close in 30 seconds.",1);
-		if(pAlive == 2)
+		// A healthy party can also time out. Only clearing every stage wins.
+		if(completed && pAlive == 2)
 		{
 			//Success
 			g_ImperialGuardian.Success();
@@ -1213,7 +1216,8 @@ void cImperialGuardian::StartEvent(LPOBJ lpObj)
 			this->m_UserData.PartyIndex				 = lpObj->PartyNumber;
 			this->m_UserData.PartyLeaderUserNumber	 = gParty.m_PartyS[lpObj->PartyNumber].Number[0];
 			this->m_UserData.PartyLeaderDBNumber	 = gParty.m_PartyS[lpObj->PartyNumber].DbNumber[0];
-			this->m_UserData.PlayerExp				 = lpObj->Experience;
+			const int leader = this->m_UserData.PartyLeaderUserNumber;
+			this->m_UserData.PlayerExp = OBJMAX_RANGE(leader) ? gObj[leader].Experience : 0;
 			this->m_UserData.PartyCount				 = gParty.GetCount(lpObj->PartyNumber);
 			this->KillDoor							 = 0;
 			

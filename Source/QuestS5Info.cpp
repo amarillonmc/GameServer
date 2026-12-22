@@ -716,6 +716,11 @@ void QuestS5::AddQuest(int aIndex,WORD Number,WORD Quest)
 	}
 }
 
+// QuestRunning returns the zero-based requirement row when active. The
+// third registration row (quest 20, status 4) has the valid index 2.
+// Keep a filtered offer distinct from both an active row and -1 (new).
+static constexpr int kQuestUnavailable = -2;
+
 int QuestS5::QuestRunning(int aIndex,WORD Number,WORD Quest)
 {
 	if ( gObjIsConnectedGP(aIndex) == FALSE )
@@ -747,7 +752,7 @@ int QuestS5::QuestRunning(int aIndex,WORD Number,WORD Quest)
 				if(q != -1)
 				{
 					if(gObj[aIndex].S5Quest[q].Active == 0)
-						return 2;
+						return kQuestUnavailable;
 				}
 			}else
 			{
@@ -755,7 +760,7 @@ int QuestS5::QuestRunning(int aIndex,WORD Number,WORD Quest)
 				if(q != -1)
 				{
 					if(gObj[aIndex].S5Quest[q].Active == 0)
-						return 2;
+						return kQuestUnavailable;
 				}	
 				if(	Number == 9 || 
 					Number == 16 || 
@@ -768,7 +773,7 @@ int QuestS5::QuestRunning(int aIndex,WORD Number,WORD Quest)
 				{
 					int x = this->GetQuestID(5,20);
 					if(gObj[aIndex].S5Quest[x].State[0] == 0)
-						return 2;
+						return kQuestUnavailable;
 				}
 
 				if(Number != 59 && 
@@ -791,7 +796,7 @@ int QuestS5::QuestRunning(int aIndex,WORD Number,WORD Quest)
 						case 1:
 						{
 							if(Number != 10 && Number != 13)
-								return 2;
+								return kQuestUnavailable;
 							else
 							{
 								if(Number == 13)
@@ -800,7 +805,7 @@ int QuestS5::QuestRunning(int aIndex,WORD Number,WORD Quest)
 									if(q != -1)
 									{
 										if(gObj[aIndex].S5Quest[q].Active != 2)
-											return 2;
+											return kQuestUnavailable;
 									}
 								}else
 								{
@@ -808,7 +813,7 @@ int QuestS5::QuestRunning(int aIndex,WORD Number,WORD Quest)
 									if(q != -1)
 									{
 										if(gObj[aIndex].S5Quest[q].Active != 2)
-											return 2;
+											return kQuestUnavailable;
 									}
 								}
 							}
@@ -816,7 +821,7 @@ int QuestS5::QuestRunning(int aIndex,WORD Number,WORD Quest)
 						case 2:
 						{
 							if(Number != 17 && Number != 20)
-								return 2;
+								return kQuestUnavailable;
 							else
 							{
 								if(Number == 20)
@@ -825,7 +830,7 @@ int QuestS5::QuestRunning(int aIndex,WORD Number,WORD Quest)
 									if(q != -1)
 									{
 										if(gObj[aIndex].S5Quest[q].Active != 2)
-											return 2;
+											return kQuestUnavailable;
 									}
 								}else
 								{
@@ -833,7 +838,7 @@ int QuestS5::QuestRunning(int aIndex,WORD Number,WORD Quest)
 									if(q != -1)
 									{
 										if(gObj[aIndex].S5Quest[q].Active != 2)
-											return 2;
+											return kQuestUnavailable;
 									}
 								}
 							}
@@ -841,7 +846,7 @@ int QuestS5::QuestRunning(int aIndex,WORD Number,WORD Quest)
 						case 3:
 						{
 							if(Number != 24 && Number != 27)
-								return 2;
+								return kQuestUnavailable;
 							else
 							{
 								if(Number == 27)
@@ -850,7 +855,7 @@ int QuestS5::QuestRunning(int aIndex,WORD Number,WORD Quest)
 									if(q != -1)
 									{
 										if(gObj[aIndex].S5Quest[q].Active != 2)
-											return 2;
+											return kQuestUnavailable;
 									}
 								}else
 								{
@@ -858,7 +863,7 @@ int QuestS5::QuestRunning(int aIndex,WORD Number,WORD Quest)
 									if(q != -1)
 									{
 										if(gObj[aIndex].S5Quest[q].Active != 2)
-											return 2;
+											return kQuestUnavailable;
 									}
 								}
 							}
@@ -866,7 +871,7 @@ int QuestS5::QuestRunning(int aIndex,WORD Number,WORD Quest)
 						case 4:
 						{
 							if(Number != 31 && Number != 34)
-								return 2;
+								return kQuestUnavailable;
 							else
 							{
 								if(Number == 34)
@@ -875,7 +880,7 @@ int QuestS5::QuestRunning(int aIndex,WORD Number,WORD Quest)
 									if(q != -1)
 									{
 										if(gObj[aIndex].S5Quest[q].Active != 2)
-											return 2;
+											return kQuestUnavailable;
 									}
 								}else
 								{
@@ -883,7 +888,7 @@ int QuestS5::QuestRunning(int aIndex,WORD Number,WORD Quest)
 									if(q != -1)
 									{
 										if(gObj[aIndex].S5Quest[q].Active != 2)
-											return 2;
+											return kQuestUnavailable;
 									}
 								}
 							}
@@ -891,7 +896,7 @@ int QuestS5::QuestRunning(int aIndex,WORD Number,WORD Quest)
 						case 5:
 						{
 							if(Number != 38 && Number != 41)
-								return 2;
+								return kQuestUnavailable;
 							else
 							{
 								if(Number == 41)
@@ -900,7 +905,7 @@ int QuestS5::QuestRunning(int aIndex,WORD Number,WORD Quest)
 									if(q != -1)
 									{
 										if(gObj[aIndex].S5Quest[q].Active != 2)
-											return 2;
+											return kQuestUnavailable;
 									}
 								}else
 								{
@@ -908,7 +913,7 @@ int QuestS5::QuestRunning(int aIndex,WORD Number,WORD Quest)
 									if(q != -1)
 									{
 										if(gObj[aIndex].S5Quest[q].Active != 2)
-											return 2;
+											return kQuestUnavailable;
 									}
 								}
 							}
@@ -916,7 +921,7 @@ int QuestS5::QuestRunning(int aIndex,WORD Number,WORD Quest)
 						case 6:
 						{
 							if(Number != 45 && Number != 48)
-								return 2;
+								return kQuestUnavailable;
 							else
 							{
 								if(Number == 48)
@@ -925,7 +930,7 @@ int QuestS5::QuestRunning(int aIndex,WORD Number,WORD Quest)
 									if(q != -1)
 									{
 										if(gObj[aIndex].S5Quest[q].Active != 2)
-											return 2;
+											return kQuestUnavailable;
 									}
 								}else
 								{
@@ -933,7 +938,7 @@ int QuestS5::QuestRunning(int aIndex,WORD Number,WORD Quest)
 									if(q != -1)
 									{
 										if(gObj[aIndex].S5Quest[q].Active != 2)
-											return 2;
+											return kQuestUnavailable;
 									}
 								}
 							}
@@ -941,7 +946,7 @@ int QuestS5::QuestRunning(int aIndex,WORD Number,WORD Quest)
 						case 0:
 						{
 							if(Number != 52 && Number != 56)
-								return 2;
+								return kQuestUnavailable;
 							else
 							{
 								if(Number == 56)
@@ -950,7 +955,7 @@ int QuestS5::QuestRunning(int aIndex,WORD Number,WORD Quest)
 									if(q != -1)
 									{
 										if(gObj[aIndex].S5Quest[q].Active != 2)
-											return 2;
+											return kQuestUnavailable;
 									}
 								}else
 								{
@@ -958,7 +963,7 @@ int QuestS5::QuestRunning(int aIndex,WORD Number,WORD Quest)
 									if(q != -1)
 									{
 										if(gObj[aIndex].S5Quest[q].Active != 2)
-											return 2;
+											return kQuestUnavailable;
 									}
 								}
 							}
@@ -1053,7 +1058,7 @@ void QuestS5::SendNPCQuest(int aIndex)
 			//	}
 			//}
 			
-			if(Quest == 20 && IsRunning == 2)
+			if(Quest == 20 && IsRunning == kQuestUnavailable)
 				continue;
 
 			if(IsRunning == -1)

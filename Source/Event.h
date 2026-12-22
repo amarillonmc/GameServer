@@ -53,15 +53,28 @@ struct PMSG_ANS_VIEW_EC_MN
 };
 
 
-struct PMSG_ANS_REGISTER_EVENTCHIP
+// TT internal event link only. The client still uses C1:94/95/97/98.
+// The subcode fits the alignment byte before iINDEX in either direction.
+struct PMSG_REQ_RENA
 {
 	PBMSG_HEAD h;
-	int iINDEX;	// 4
-	BYTE Pos;	// 8
-	char szUID[11];	// 9
-	char bSUCCESS;	// 14
-	short nEVENT_CHIPS;	// 16
+	int iINDEX;
+	char szUID[11];
+	BYTE Pos;
+	short Expected;
+	DWORD Request;
 };
+struct PMSG_ANS_RENA
+{
+	PBMSG_HEAD h;
+	int iINDEX;
+	char szUID[11];
+	BYTE Pos;
+	short nEVENT_CHIPS;
+	BYTE bSUCCESS;
+	DWORD Request;
+};
+static_assert(sizeof(PMSG_REQ_RENA) == 28 && sizeof(PMSG_ANS_RENA) == 28, "Rena packet alignment");
 
 
 
@@ -245,9 +258,11 @@ void LuckyBoxOpenEven(LPOBJ lpObj);
 BOOL AttackEvent53BagOpen(LPOBJ lpObj);
 BOOL AttackEvent55BagOpen(LPOBJ lpObj);
 void EGRecvEventChipInfo(PMSG_ANS_VIEW_EC_MN * aRecv);
-void EGResultRegEventChip(PMSG_ANS_REGISTER_EVENTCHIP * aRecv);
+void OpenRena(int index, char* view);
+bool DeferRenaClose(int index);
+void RequestRena(int index, BYTE command, int pos);
+void ReceiveRena(BYTE command, const PMSG_ANS_RENA* reply);
 void EGRecvRegMutoNum( PMSG_ANS_REGISTER_MUTONUM* aRecv);
-void EGRecvChangeRena( PMSG_ANS_RESET_EVENTCHIP* aRecv);
 void EGRecvStoneInfo( PMSG_ANS_VIEW_STONES* aRecv);
 void EGRecvRegStone( PMSG_ANS_REGISTER_STONES* aRecv);
 void EGRecvDeleteStone( PMSG_ANS_DELETE_STONES* aRecv);

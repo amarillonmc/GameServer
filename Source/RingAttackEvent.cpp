@@ -191,6 +191,10 @@ CRingAttackEvent::CRingAttackEvent()
 {
 	this->m_bDoEvent = FALSE;
 	this->m_bHasData = FALSE;
+	this->m_bMenualStart = FALSE;
+	this->m_bMonsterToDest = FALSE;
+	this->m_iEVENT_STATE = 0;
+	this->m_iTIME_TICK_COUNT = 0;
 	this->m_iRADIUS_MIN = 3;
 	this->m_iRADIUS_MAX = 6;
 	this->m_iMOVE_RAND_SIZE = 15;
@@ -412,7 +416,8 @@ BOOL CRingAttackEvent::Load(char * lpszFileName)
 
 void CRingAttackEvent::Run()
 {
-	if ( this->m_bMenualStart )
+	// The event manager owns the schedule, not the active round.
+	if ( this->m_bMenualStart && this->m_iEVENT_STATE != 2 )
 		return;
 
 	if ( this->m_bDoEvent )
@@ -604,14 +609,15 @@ void CRingAttackEvent::ProcState_Closed()
 
 void CRingAttackEvent::ProcState_Playing()
 {
-	int iTICK_MSEC = GetTickCount() - this->m_iTIME_TICK_COUNT;
-
-	if ( iTICK_MSEC >= 1000 )
+	const DWORD now = GetTickCount();
+	const DWORD elapsed = now - this->m_iTIME_TICK_COUNT;
+	if ( elapsed >= 1000 )
 	{
-		this->m_iTIME_MSEC_REMAIN -= iTICK_MSEC;
-		this->m_iTIME_TICK_COUNT = GetTickCount();
+		this->m_iTIME_MSEC_REMAIN = elapsed >= static_cast<DWORD>(this->m_iTIME_MSEC_REMAIN)
+			? 0 : this->m_iTIME_MSEC_REMAIN - static_cast<int>(elapsed);
+		this->m_iTIME_TICK_COUNT = now;
 
-		if ( (rand()%10) == 0 )
+		if ( this->m_iTIME_MSEC_REMAIN > 0 && (rand()%10) == 0 )
 		{
 			this->Move();
 		}
@@ -646,7 +652,7 @@ void CRingAttackEvent::ProcState_Playing()
 		}
 	}
 
-	if ( this->m_iTIME_MSEC_REMAIN <= (this->m_iTIME_MONSTER_TO_DEST * 60 * 1000) && this->m_bMonsterToDest == FALSE )
+	if ( this->m_iTIME_MSEC_REMAIN > 0 && this->m_iTIME_MSEC_REMAIN <= (this->m_iTIME_MONSTER_TO_DEST * 60 * 1000) && this->m_bMonsterToDest == FALSE )
 	{
 		
 		for ( int i=0;i<MAX_RINGMONSTER_MAP;i++)
@@ -704,6 +710,10 @@ void CRingAttackEvent::SetState_Closed()
 {
 	this->StopEvent();
 
+	// Managed rounds wait for the next EventManagement entry.
+	if ( this->m_bMenualStart )
+		return;
+
 	if ( this->m_bDoEvent )
 	{
 		this->CheckSync();
@@ -717,6 +727,7 @@ void CRingAttackEvent::SetState_Closed()
 
 void CRingAttackEvent::SetState_Playing()
 {
+	this->m_iTIME_TICK_COUNT = GetTickCount();
 	this->m_iTIME_MSEC_REMAIN = this->m_iTIME_MIN_PLAY * 60 * 1000;
 	this->StartEvent();
 }
@@ -729,6 +740,7 @@ void CRingAttackEvent::Move()
 		if ( this->m_bMonsterToDest )
 			return;
 
+		const int stepRange = this->m_iMOVE_RAND_SIZE ? this->m_iMOVE_RAND_SIZE : 1;
 		BYTE iRandX=0;
 		BYTE iRandY=0;
 		BYTE iCX=0;
@@ -743,8 +755,8 @@ void CRingAttackEvent::Move()
 
 			while ( iCount-- != 0 )
 			{
-				iRandX = (rand() % this->m_iMOVE_RAND_SIZE) * ( (rand() % 3 -1) * -1 ) + iCX;
-				iRandY = (rand() % this->m_iMOVE_RAND_SIZE) * ( (rand() % 3 -1) * -1 ) + iCY;
+				iRandX = (rand() % stepRange) * ( (rand() % 3 -1) * -1 ) + iCX;
+				iRandY = (rand() % stepRange) * ( (rand() % 3 -1) * -1 ) + iCY;
 
 				if ( iRandX < g_RingMapPosition[i][0] || iRandX > g_RingMapPosition[i][2] )
 					continue;
@@ -767,12 +779,7 @@ void CRingAttackEvent::Move()
 			if ( iDIVIDE <= 0 )
 				iDIVIDE = 1;
 
-			int iRADIUS = iDIVIDE + this->m_iRADIUS_MIN;
-
-			if ( iRADIUS <= 3 )
-				iRADIUS = 3;
-
-			this->m_RingMonsterHerd[i].SetRadius((rand() % (this->m_iRADIUS_MAX - this->m_iRADIUS_MIN)) + this->m_iRADIUS_MIN);
+			this->m_RingMonsterHerd[i].SetRadius((rand() % iDIVIDE) + this->m_iRADIUS_MIN);
 		}
 	}
 }

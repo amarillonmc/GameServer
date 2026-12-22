@@ -936,6 +936,8 @@ BOOL NpcEventChipNPC(LPOBJ lpNpc, LPOBJ lpObj)
 	
 	if ( lpNpc->MapNumber == MAP_INDEX_LORENCIA )
 	{
+		if (lpObj->UseEventServer)
+			return TRUE;
 		PMSG_REQ_VIEW_EC_MN pMsgTha = {0};
 
 		PHeadSetB((LPBYTE)&pMsgTha, 0x01, sizeof(pMsgTha));
@@ -943,18 +945,17 @@ BOOL NpcEventChipNPC(LPOBJ lpNpc, LPOBJ lpObj)
 		strcpy(pMsgTha.szUID, lpObj->AccountID);
 		pEventObj = lpNpc;
 
-		DataSendEventChip((char*)&pMsgTha, sizeof(pMsgTha));
-		
 		lpObj->m_IfState.type = 9;
 		lpObj->m_IfState.state = 0;
 		lpObj->m_IfState.use = 1;
+		OpenRena(lpObj->m_Index, (char*)&pMsgTha);
 
 		return TRUE;
 	}
 
 	if ( lpNpc->MapNumber == MAP_INDEX_DEVIAS )
 	{
-		PMSG_EVENTCHIPINFO Result;
+		PMSG_EVENTCHIPINFO Result = {};
 
 		PHeadSetB((LPBYTE)&Result, 0x94, sizeof(Result));
 		Result.Type = 2;

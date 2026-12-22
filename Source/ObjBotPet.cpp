@@ -59,6 +59,7 @@ void ObjBotPet::SendInfo(int aIndex)
 			SDHP_RECVBOT pInfo;
 			PHeadSubSetB((LPBYTE)&pInfo, 0xFA,0x20, sizeof(pInfo));
 			memcpy(pInfo.Name,lpObj->Name,sizeof(pInfo.Name));
+			pInfo.RefillTier = lpObj->BotVersion > 1 ? 0xA2 : 0xA1;
 			pInfo.Level = lpObj->Level;
 			pInfo.Defense = lpObj->m_Defense;
 			pInfo.Power = lpObj->BotPower;
@@ -305,6 +306,16 @@ BOOL ObjBotPet::BotDecreaseArrow(LPOBJ lpObj)
 	return TRUE;
 }
 
+
+bool ObjBotPet::OwnsActive(int aIndex, int petIndex) const
+{
+	if (!OBJMAX_RANGE(aIndex) || petIndex < OBJ_MAXMONSTER || petIndex >= OBJMAX)
+		return false;
+	const auto& owner = gObj[aIndex];
+	const auto& pet = gObj[petIndex];
+	return owner.Type == OBJ_USER && owner.BotNumOwner == petIndex && owner.m_RecallMon == petIndex
+		&& pet.Type == OBJ_MONSTER && pet.IsBot == 1 && pet.BotNumOwner == aIndex && pet.m_RecallMon == aIndex;
+}
 
 bool ObjBotPet::Command(int aIndex,char * cmd, int opt1,char * Name)
 {
@@ -707,25 +718,39 @@ bool ObjBotPet::Command(int aIndex,char * cmd, int opt1,char * Name)
 	}
 	else if(!stricmp(cmd,"relife"))
 	{
-		if((botNum >= 0) && (gObjIsConnected(botNum) >= 0))
+		if (!this->OwnsActive(aIndex, botNum) || !gObjIsConnected(botNum))
+			return true;
+		LPOBJ pet = &gObj[botNum];
+		if (pet->BotLife <= 0 || pet->BotLife >= pet->BotMaxLife)
 		{
-			int Refill = gObj[botNum].Level * this->RelifeBot1;
-			if(gObj[botNum].BotVersion > 1)
-			{
-				Refill = gObj[botNum].Level * this->RelifeBot2;
-			}
-			if(gObj[aIndex].VipMoney - Refill < 0)
-			{
-				wsprintf(sbuf,"You need %d VipMoney and you have %d!",Refill,gObj[aIndex].VipMoney);
-				GCServerMsgStringSend(sbuf, aIndex, 1);
-			}else
-			{
-				gObj[aIndex].VipMoney = gObj[aIndex].VipMoney - Refill;
-				gObj[botNum].BotMaxLife = 0;
-				ChatSend(&gObj[botNum], "Thanks! i feel my lifes back!");	
-			}
-			return true;		
+			GCServerMsgStringSend("No lives to refill.", aIndex, 1);
+			this->SendInfo(aIndex);
+			return true;
 		}
+		const int rate = pet->BotVersion > 1 ? this->RelifeBot2 : this->RelifeBot1;
+		const long long price = static_cast<long long>(pet->Level) * rate;
+		if (rate < 0 || pet->Level < 1 || price > INT_MAX)
+			return true;
+		const int fee = static_cast<int>(price);
+		// MAIN may use plain "relife". A confirmed quote also binds
+		// the displayed fee to the companion, even when the price is zero.
+		if (Name && (opt1 != fee || strncmp(Name, pet->Name, 11) != 0))
+		{
+			GCServerMsgStringSend("BotPet refill quote changed.", aIndex, 1);
+			this->SendInfo(aIndex);
+			return true;
+		}
+		if (gObj[aIndex].VipMoney < fee)
+		{
+			wsprintf(sbuf,"You need %d VipMoney and you have %d!",fee,gObj[aIndex].VipMoney);
+			GCServerMsgStringSend(sbuf, aIndex, 1);
+			return true;
+		}
+		gObj[aIndex].VipMoney -= fee;
+		gObj[aIndex].AccountExtraInfoModified = 1;
+		pet->BotLife = 0; // used lives, keep the configured limit
+		this->SendInfo(aIndex);
+		ChatSend(pet, "Thanks! i feel my lifes back!");
 		return true;
 	}
 	else if((!stricmp(cmd,"?"))||(!stricmp(cmd,"help")))

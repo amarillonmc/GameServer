@@ -139,7 +139,7 @@ void CEventManagement::Init(BOOL bEventStart)
 
 			for (std::vector<EVENT_ID_TIME>::iterator it = this->m_vtEventTime.begin() ; it != this->m_vtEventTime.end(); it++)
 			{
-				if ( (*(it)).m_eEventKind == EVENT_ID_ELDORADO )	// #error Deathway Fix Here (GS says ELEDORADO
+				if ( (*(it)).m_eEventKind == EVENT_ID_WHITEMAGE )
 				{
 					lpEvent->SetMenualStart(TRUE);
 				}

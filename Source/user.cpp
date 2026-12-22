@@ -5572,7 +5572,14 @@ BOOL gObjGameClose(int aIndex)
 
 	PandoraMining::Leave(aIndex);
 
-	if ( lpObj->m_RecallMon >= 0 )
+	// GJSetCharacterInfo owns the guarded pet save. Keep the companion
+	// intact through trade rollback and serialization, then release it.
+	int pendingPet = -1;
+#if (PACK_EDITION>=3)
+	if (botPet.OwnsActive(aIndex, lpObj->m_RecallMon))
+		pendingPet = lpObj->m_RecallMon;
+#endif
+	if (lpObj->m_RecallMon >= 0 && pendingPet == -1)
 	{
 		gObjMonsterCallKill(lpObj->m_Index);
 	}
@@ -5686,6 +5693,13 @@ BOOL gObjGameClose(int aIndex)
 	g_CashItemPeriodSystem.ClearPeriodItemEffect(lpObj);
 
 	GJSetCharacterInfo(lpObj, aIndex, 0);
+#if (PACK_EDITION>=3)
+	if (pendingPet >= 0 && botPet.OwnsActive(aIndex, pendingPet))
+	{
+		gObjMonsterCallKill(lpObj->m_Index);
+		lpObj->BotNumOwner = -1;
+	}
+#endif
 	gObjItemTextSave(lpObj);
 	gObjStatTextSave(lpObj);
 	gObjSavePetItemInfo(lpObj->m_Index, 0);

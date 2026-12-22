@@ -36,7 +36,7 @@ struct FHP_FRIEND_MEMO_SEND
 
 void cResetSystem::Init(char * FilePath, BYTE ResetType)
 {
-	ResetStruct ResetTmp;
+	ResetStruct ResetTmp = {};
 
 	ResetTmp.Enabled			=GetPrivateProfileInt("Reset System", "SCFIsReset",0, FilePath) ;
 	ResetTmp.EnabledWriteLog	=GetPrivateProfileInt("Reset System", "SCFIsResetLog",0, FilePath) ;
@@ -107,13 +107,13 @@ void cResetSystem::Init(char * FilePath, BYTE ResetType)
 	ResetTmp.ItemNeedSkill[5]	=GetPrivateProfileInt("Reset Items", "SCFSUResetNeedSpecialItemSkill",0, FilePath) ;
 	ResetTmp.ItemNeedCount[5]	=GetPrivateProfileInt("Reset Items", "SCFSUResetNeedSpecialItemCount",1, FilePath) ;
 
-	ResetTmp.ItemNeedType[5]	=GetPrivateProfileInt("Reset Items", "SCFRFResetNeedSpecialItemType",12, FilePath) ;
-	ResetTmp.ItemNeedIndex[5]	=GetPrivateProfileInt("Reset Items", "SCFRFResetNeedSpecialItemIndex",15, FilePath) ;
-	ResetTmp.ItemNeedLevel[5]	=GetPrivateProfileInt("Reset Items", "SCFRFResetNeedSpecialItemLevel",0, FilePath) ;
-	ResetTmp.ItemNeedOpt[5]		=GetPrivateProfileInt("Reset Items", "SCFRFResetNeedSpecialItemOpt",0, FilePath) ;
-	ResetTmp.ItemNeedLuck[5]	=GetPrivateProfileInt("Reset Items", "SCFRFResetNeedSpecialItemLuck",0, FilePath) ;
-	ResetTmp.ItemNeedSkill[5]	=GetPrivateProfileInt("Reset Items", "SCFRFResetNeedSpecialItemSkill",0, FilePath) ;
-	ResetTmp.ItemNeedCount[5]	=GetPrivateProfileInt("Reset Items", "SCFRFResetNeedSpecialItemCount",1, FilePath) ;
+	ResetTmp.ItemNeedType[6]	=GetPrivateProfileInt("Reset Items", "SCFRFResetNeedSpecialItemType",12, FilePath) ;
+	ResetTmp.ItemNeedIndex[6]	=GetPrivateProfileInt("Reset Items", "SCFRFResetNeedSpecialItemIndex",15, FilePath) ;
+	ResetTmp.ItemNeedLevel[6]	=GetPrivateProfileInt("Reset Items", "SCFRFResetNeedSpecialItemLevel",0, FilePath) ;
+	ResetTmp.ItemNeedOpt[6]		=GetPrivateProfileInt("Reset Items", "SCFRFResetNeedSpecialItemOpt",0, FilePath) ;
+	ResetTmp.ItemNeedLuck[6]	=GetPrivateProfileInt("Reset Items", "SCFRFResetNeedSpecialItemLuck",0, FilePath) ;
+	ResetTmp.ItemNeedSkill[6]	=GetPrivateProfileInt("Reset Items", "SCFRFResetNeedSpecialItemSkill",0, FilePath) ;
+	ResetTmp.ItemNeedCount[6]	=GetPrivateProfileInt("Reset Items", "SCFRFResetNeedSpecialItemCount",1, FilePath) ;
 
 	ResetTmp.ClearInventory		=GetPrivateProfileInt("Reset System", "SCFResetClearInventory",0, FilePath) ;
 	
@@ -283,6 +283,60 @@ void cResetSystem::SetPoints(LPOBJ lpObj, ResetStruct ResetTmp, int ResetNum, in
 	}
 }
 
+// The legacy item-count helper removes every match. Keep reset validation
+// read-only, then consume just the selected slots after all checks pass.
+struct ResetMaterials
+{
+	int count;
+	BYTE slots[MAIN_INVENTORY_NORMAL_SIZE];
+};
+
+static bool SelectResetMaterials(LPOBJ player, const ResetStruct& policy, ResetMaterials& result)
+{
+	result.count = 0;
+	if (policy.ItemNeed == 0)
+		return true;
+	const int job = player->Class;
+	if (policy.ItemNeed != 1 || job < 0 || job >= 7)
+		return false;
+	const int needed = policy.ItemNeedCount[job];
+	const int group = policy.ItemNeedType[job];
+	const int index = policy.ItemNeedIndex[job];
+	if (needed < 0 || needed > MAIN_INVENTORY_NORMAL_SIZE ||
+		group < 0 || group >= 16 || index < 0 || index >= 512)
+		return false;
+	const int type = group * 512 + index;
+	for (int pos = 0; pos < MAIN_INVENTORY_NORMAL_SIZE && result.count < needed; ++pos)
+	{
+		const auto& current = player->pInventory[pos];
+		if (current.m_Type == type && current.m_Level == policy.ItemNeedLevel[job] &&
+			current.m_SkillOption == policy.ItemNeedSkill[job] &&
+			current.m_LuckOption == policy.ItemNeedLuck[job] &&
+			current.m_Z28Option == policy.ItemNeedOpt[job])
+			result.slots[result.count++] = static_cast<BYTE>(pos);
+	}
+	return result.count == needed;
+}
+
+static bool TakeResetMaterials(LPOBJ player, const ResetStruct& policy)
+{
+	ResetMaterials selected = {};
+	if (!SelectResetMaterials(player, policy, selected))
+		return false;
+	if (policy.ClearInventory == 1)
+		DeleteAllItems(player->m_Index);
+	else
+	{
+		for (int i = 0; i < selected.count; ++i)
+		{
+			const int pos = selected.slots[i];
+			gObjInventoryDeleteItem(player->m_Index, pos);
+			GCInventoryItemDeleteSend(player->m_Index, pos, 1);
+		}
+	}
+	return true;
+}
+
 void cResetSystem::Start(LPOBJ lpObj)
 {
 	if ( lpObj->Type != OBJ_USER )
@@ -341,22 +395,8 @@ void cResetSystem::Start(LPOBJ lpObj)
 		
 			if(MeZen >= 0)
 			{
-				int cClass = lpObj->Class;
-				int item = ((ResetTmp.ItemNeedType[cClass] * 512) + ResetTmp.ItemNeedIndex[cClass]);
-				
-				if( ((ResetTmp.ItemNeed == 1) && (gObjCheckItemsCount(lpObj->m_Index,item,ResetTmp.ItemNeedLevel[cClass],ResetTmp.ItemNeedOpt[cClass],ResetTmp.ItemNeedLuck[cClass],ResetTmp.ItemNeedSkill[cClass]) >= ResetTmp.ItemNeedCount[cClass])) || (ResetTmp.ItemNeed == 0))
+				if (TakeResetMaterials(lpObj, ResetTmp))
 				{
-					if(ResetTmp.ClearInventory == 1)
-					{
-						DeleteAllItems(lpObj->m_Index);
-					}else
-					{
-						if(ResetTmp.ItemNeed == 1)
-						{
-							for(int i=0;i<ResetTmp.ItemNeedCount[cClass];i++)
-								DeleteItemByMultipleValues(lpObj->m_Index,item,ResetTmp.ItemNeedLevel[cClass],ResetTmp.ItemNeedOpt[cClass],ResetTmp.ItemNeedLuck[cClass],ResetTmp.ItemNeedSkill[cClass]);
-						}
-					}
 					lpObj->Money = MeZen;
 					CGZenSend(lpObj->m_Index);	
 					lpObj->Resets++;

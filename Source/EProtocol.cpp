@@ -22,14 +22,16 @@ void EProtocolCore(BYTE protoNum, LPBYTE aRecv)
 	EventChipEventProtocolCore(pResult[2],(LPBYTE)pResult,pResult[2]);
 }
 
-void EProtocolSendTransform(char * aSend)
+bool EProtocolSendTransform(char* aSend)
 {
-	char pSend [256] = {0};
-	memcpy(&pSend[0],&aSend[0],3);
-	memcpy(&pSend[3],&aSend[3],(aSend[1]-1));
-	pSend[1] += 1;
+	const unsigned int size = (BYTE)aSend[1];
+	if (size < 4 || size > 254)
+		return false;
+	char pSend[256] = {};
+	// Replace only the header padding. Keep TT's trailing link byte zero.
+	memcpy(pSend, aSend, size);
+	pSend[1] = (char)(size + 1);
 	pSend[2] = SCFExDB_GSSend_EProtocol;
 	pSend[3] = aSend[2];
-
-	cDBSMng.Send((PCHAR)&pSend, pSend[1]);
+	return cDBSMng.Send(pSend, size + 1) != 0;
 }

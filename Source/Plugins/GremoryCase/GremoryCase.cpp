@@ -36,7 +36,7 @@ struct OnlineState {
     bool legacyLayout;
     DWORD retry;
     int lastLookup;
-    int castleWithdrawal;
+    int reservedZen;
     LookupRequest inspecting;
     std::unique_ptr<CItem> prepared;
 };
@@ -192,7 +192,7 @@ void StartDelivery(int index,const SharedEntry& entry,const LookupRequest& reque
     const RewardSpec& r=entry.reward;
     if (r.zen<0 || r.vip<0 || (r.item==0xFFFF && !r.zen && !r.vip)) { Status(index,window,req,InvalidReward,0); return; }
     if (r.vip && (!obj->AccountExtraInfoReceived || state.tag.vipBase<0)) { Status(index,window,req,Unavailable,0); return; }
-    if ((r.zen && static_cast<__int64>(obj->Money)+state.castleWithdrawal+r.zen>MAX_ZEN) ||
+    if ((r.zen && static_cast<__int64>(obj->Money)+state.reservedZen+r.zen>MAX_ZEN) ||
         (r.vip && static_cast<__int64>(obj->VipMoney)+r.vip>INT_MAX)) { Status(index,window,req,WalletFull,0); return; }
     SaveTag tag=state.tag;
     tag.reward=r; tag.width=tag.height=0; tag.slot=255;
@@ -358,7 +358,7 @@ bool FitsReservedWallet(int index,long long zenBalance,long long vipBalance) {
     const OnlineState& s=online[index];
     const int zen=s.tag.rewardId ? s.tag.reward.zen : 0;
     const int vip=s.tag.rewardId ? s.tag.reward.vip : 0;
-    return (!(zen || s.castleWithdrawal) || zenBalance+zen+s.castleWithdrawal<=MAX_ZEN) &&
+    return (!(zen || s.reservedZen) || zenBalance+zen+s.reservedZen<=MAX_ZEN) &&
         (!vip || vipBalance+vip<=INT_MAX);
 }
 int CreditZen(int index,long long amount) {
@@ -366,26 +366,26 @@ int CreditZen(int index,long long amount) {
     if (!OBJMAX_RANGE(index)) return 0;
     OnlineState& s=online[index];
     long long room=static_cast<long long>(MAX_ZEN)-gObj[index].Money;
-    if (Same(s,index)) room-=s.castleWithdrawal+(s.tag.rewardId ? static_cast<long long>(s.tag.reward.zen) : 0);
+    if (Same(s,index)) room-=s.reservedZen+(s.tag.rewardId ? static_cast<long long>(s.tag.reward.zen) : 0);
     if (room<0) room=0;
     int credit=static_cast<int>(amount>room ? room : amount);
     gObj[index].Money+=credit;
     return credit;
 }
-bool StartCastleWithdrawal(int index,int amount) {
+bool ReserveZen(int index,int amount) {
     Guard guard;
     if (!OBJMAX_RANGE(index) || amount<=0) return false;
     OnlineState& s=online[index];
-    long long balance=static_cast<long long>(gObj[index].Money)+s.castleWithdrawal+amount+
+    long long balance=static_cast<long long>(gObj[index].Money)+s.reservedZen+amount+
         (s.tag.rewardId ? s.tag.reward.zen : 0);
     if (balance>MAX_ZEN) return false;
-    s.castleWithdrawal+=amount;
+    s.reservedZen+=amount;
     return true;
 }
-void EndCastleWithdrawal(int index,int amount) {
+void ReleaseZen(int index,int amount) {
     Guard guard;
-    if (OBJMAX_RANGE(index) && amount>0 && online[index].castleWithdrawal>=amount)
-        online[index].castleWithdrawal-=amount;
+    if (OBJMAX_RANGE(index) && amount>0 && online[index].reservedZen>=amount)
+        online[index].reservedZen-=amount;
 }
 static int SendTaggedSave(int index,const void* original,unsigned int length,bool account) {
     Guard guard;

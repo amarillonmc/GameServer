@@ -5396,6 +5396,12 @@ void CGInventoryItemMove(PMSG_INVENTORYITEMMOVE * lpMsg, int aIndex)
 
 	LPOBJ lpObj = &gObj[aIndex];
 	int it_type = 0;
+	if (lpObj->UseEventServer && lpObj->m_IfState.use && lpObj->m_IfState.type == 9)
+	{
+		memset(ItemInfo, 0, sizeof(ItemInfo));
+		GCItemMoveResultSend(aIndex, -1, 0, ItemInfo);
+		return;
+	}
 
 	if ( lpObj->m_ReqWarehouseOpen != false )
 	{
@@ -16681,13 +16687,7 @@ void GCPingSendRecv(PMSG_PING_RESULT* aRecv, int aIndex)
 
 
 
-struct PMSG_REQ_REGISTER_EVENTCHIP
-{
-	PBMSG_HEAD h;	// C1:02
-	int iINDEX;	// 4
-	BYTE Pos;	// 8
-	char szUID[11];	// 9
-};
+// The TT Rena request and response are defined in Event.h.
 
 
 struct PMSG_REQ_REGISTER_STONES
@@ -16711,6 +16711,11 @@ void GCRegEventChipRecv(PMSG_REGEVENTCHIP* lpMsg, int aIndex)
 	}
 
 	LPOBJ lpObj = &gObj[aIndex];
+	if (lpMsg->Type == 0)
+	{
+		RequestRena(aIndex, 2, INVENTORY_BAG_START + lpMsg->ChipPos);
+		return;
+	}
 
 	if ( lpObj->m_IfState.type == 1 )
 	{
@@ -16745,6 +16750,8 @@ void GCRegEventChipRecv(PMSG_REGEVENTCHIP* lpMsg, int aIndex)
 	}
 
 	int Pos = lpMsg->ChipPos + INVENTORY_BAG_START;
+	if (Pos < INVENTORY_BAG_START || Pos >= ReadConfig.MAIN_INVENTORY_SIZE(aIndex, false))
+		return;
 	CItem * sitem = &lpObj->pInventory[Pos];
 
 	if ( !sitem->IsItem() )
@@ -16767,33 +16774,6 @@ void GCRegEventChipRecv(PMSG_REGEVENTCHIP* lpMsg, int aIndex)
 
 	switch ( lpMsg->Type )
 	{
-		case 0x00:
-			if ( sitem->m_Type == ITEMGET(14,21) && sitem->m_Level == 0 ) // Rena
-			{
-				PMSG_REQ_REGISTER_EVENTCHIP pMsg;
-
-				PHeadSetB((LPBYTE)&pMsg, 0x02, sizeof(pMsg));
-				pMsg.iINDEX = aIndex;
-				pMsg.Pos = Pos;
-				strcpy(pMsg.szUID, lpObj->AccountID);
-
-				DataSendEventChip((PCHAR)&pMsg, sizeof(pMsg));
-			}
-			else
-			{
-				PMSG_REGEVENTCHIP_RESULT Result;
-
-				PHeadSetB((LPBYTE)&Result, 0x95, sizeof(Result));
-				Result.ChipCount = -1;
-				Result.Type = 0x00;
-
-				LogAddTD("[EventChip] [%s][%s] Not Found EventChip (RegEventchip) #3 %d",
-					lpObj->AccountID, lpObj->Name, lpMsg->ChipPos);
-
-				DataSend(aIndex, (LPBYTE)&Result, Result.h.size);
-				lpObj->UseEventServer = false;
-			}
-			break;
 		case 0x01:
 			if ( sitem->m_Type == ITEMGET(14,21) && sitem->m_Level == 1 ) // Stone
 			{
@@ -16897,6 +16877,8 @@ void GCUseEndEventChipRescv(int aIndex)
 		return;
 	}
 
+	if (DeferRenaClose(aIndex))
+		return;
 	if ( gObj[aIndex].m_IfState.use && gObj[aIndex].m_IfState.type == 9 )
 	{
 		gObj[aIndex].m_IfState.state = 0;
@@ -16921,27 +16903,21 @@ void GCUseRenaChangeZenRecv(PMSG_EXCHANGE_EVENTCHIP* lpMsg, int aIndex)
 		return;
 	}
 
-	if ( gObj[aIndex].UseEventServer )
+	if (lpMsg->btType == 0)
+	{
+		RequestRena(aIndex, 4, 0);
+		return;
+	}
+	if (lpMsg->btType != 1 || gObj[aIndex].UseEventServer)
 		return;
 
 	gObj[aIndex].UseEventServer = true;
-
-	PMSG_REQ_RESET_EVENTCHIP pMsg;
-
-	if ( lpMsg->btType == 1 )	// Stone?
-		PHeadSetB((LPBYTE)&pMsg, 0x09, sizeof(pMsg));
-	else
-		PHeadSetB((LPBYTE)&pMsg, 0x04, sizeof(pMsg));
-
+	PMSG_REQ_RESET_EVENTCHIP pMsg = {};
+	PHeadSetB((LPBYTE)&pMsg, 0x09, sizeof(pMsg));
 	pMsg.iINDEX = aIndex;
 	strcpy(pMsg.szUID, gObj[aIndex].AccountID);
-
 	DataSendEventChip((PCHAR)&pMsg, sizeof(pMsg));
-
-	if ( lpMsg->btType == 0x01 )
-		LogAddTD("[EventChip] [%s][%s] Request Change Stones", gObj[aIndex].AccountID, gObj[aIndex].Name);
-	else
-		LogAddTD("[EventChip] [%s][%s] Request Change Rena", gObj[aIndex].AccountID, gObj[aIndex].Name);
+	LogAddTD("[EventChip] [%s][%s] Request Change Stones", gObj[aIndex].AccountID, gObj[aIndex].Name);
 }
 
 

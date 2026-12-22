@@ -33,7 +33,7 @@ struct botRacerStruct
 struct botRacerReqStruct
 {
 	BYTE OnlyVIP;
-	float Zen;
+	int Zen;
 	int VipMoney;
 	int MinLevel;
 };

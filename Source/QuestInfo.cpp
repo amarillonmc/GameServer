@@ -17,6 +17,18 @@
 #include "SCFExDBProtocol.h"
 #include "SCFExDB_Defines.h"
 
+// Only quest 4 ("Certificate of Strength") stores one monster class
+// instead of a level interval. Old TT tables put it first, S6 tables
+// mark the first value -1 and put the class in the second column.
+static constexpr int CertificateMonster(int first, int second)
+{
+    return first == -1 && second > 0 ? second : first;
+}
+
+static_assert(CertificateMonster(309, 150) == 309, "classic TT quest drop");
+static_assert(CertificateMonster(-1, 309) == 309, "S6 quest drop");
+static_assert(CertificateMonster(-1, -1) == -1, "unassigned quest drop");
+
 // GS-N 0.99.60T 0x0046EBF0
 //	GS-N	1.00.18	JPN	0x00485BA0	-	Completed
 
@@ -545,7 +557,8 @@ BYTE CQuestInfo::SetQuestState(LPOBJ lpObj, int QuestIndex, int State)
 			return btCond;
 		}
 
-		this->QuestAccept(lpObj, QuestIndex);
+		if (!this->QuestAccept(lpObj, QuestIndex))
+			return 0xFF;
 		LogAddTD("[Quest] AcceptQuest [%s][%s] (%s)", lpObj->AccountID, lpObj->Name,
 			this->GetQuestInfo(QuestIndex)->Name);
 		State = 1;
@@ -805,7 +818,7 @@ BOOL CQuestInfo::CompareCondition(LPOBJ lpObj, LPQUEST_CONDITION lpCondition)
 		}
 	}
 
-	if ( lpCondition->NeedZen > lpObj->Money )
+	if ( lpCondition->NeedZen < 0 || lpCondition->NeedZen > lpObj->Money )
 	{
 		return FALSE;
 	}
@@ -1024,11 +1037,12 @@ BOOL CQuestInfo::MonsterItemDrop(LPOBJ lpObj)
 					{
 						if ( this->GetQuestState(lpTarget, lpQuestInfo->QuestIndex) == TRUE )
 						{
+							const int monster = CertificateMonster(lpSubInfo->NeedTargetMinLevel, lpSubInfo->NeedTargetMaxLevel);
 							LogAddTD("[Quest][Season 3] Drop Attempt [%s][%s] (%s) (%d,%d,%d)(%d,%d) Type:%d", 
 								lpTarget->AccountID, lpTarget->Name, lpQuestInfo->Name, 
-								lpQuestInfo->QuestIndex, this->GetQuestState(lpTarget, lpQuestInfo->QuestIndex), lpSubInfo->NeedTargetMinLevel, 
+								lpQuestInfo->QuestIndex, this->GetQuestState(lpTarget, lpQuestInfo->QuestIndex), monster,
 								lpSubInfo->NeedType, lpSubInfo->NeedSubType,lpObj->Class);
-							if ( lpObj->Class == lpSubInfo->NeedTargetMinLevel)	//Get Class of the Monster
+							if ( monster >= 0 && lpObj->Class == monster )	//Get Class of the Monster
 							{
 								if ( (rand() % ITEM_QUEST_DROP_PROBABILITY) < lpSubInfo->NeedDropRate)
 								{
@@ -1128,36 +1142,33 @@ BOOL CQuestInfo::MonsterItemDrop(LPOBJ lpObj)
 
 BOOL CQuestInfo::QuestAccept(LPOBJ lpObj, int QuestIndex)
 {
-	LPQUEST_INFO lpQuestInfo = this->GetQuestInfo(QuestIndex);
+	LPQUEST_INFO quest = this->GetQuestInfo(QuestIndex);
+	if (!quest) return FALSE;
 
-	if ( lpQuestInfo == NULL )
+	// Conditions may be referenced by several objectives in one quest.
+	// Charge the matching quest price once, regardless of item/kill count.
+	bool eligible = false;
+	int price = 0;
+	for (int i = 0; i < quest->QuestSubInfoCount; ++i)
 	{
-		return 0xFF;
-	}
-
-	int subquestcount = lpQuestInfo->QuestSubInfoCount;
-	int concount = lpQuestInfo->QuestConditionCount;
-	LPQUEST_SUB_INFO lpSubInfo;
-	LPQUEST_CONDITION lpCondition;
-	int NeedZen = 0;
-
-	for ( int subquest=0;subquest<subquestcount;subquest++)
-	{
-		lpSubInfo = this->GetSubquestInfo(lpObj, lpQuestInfo, subquest);
-
-		if ( lpSubInfo != NULL )
+		LPQUEST_SUB_INFO sub = this->GetSubquestInfo(lpObj, quest, i);
+		if (!sub) continue;
+		eligible = true;
+		for (int n = 0; n < quest->QuestConditionCount; ++n)
 		{
-			for ( int n = 0;n<concount;n++)
-			{
-				lpCondition = this->GetQuestCondition(lpQuestInfo, n);
-				NeedZen += lpCondition->NeedZen;
-			}
+			LPQUEST_CONDITION condition = this->GetQuestCondition(quest, n);
+			if (!condition) return FALSE;
+			if (condition->Index != -1 && condition->Index != sub->LinkConditionIndex) continue;
+			const int amount = condition->NeedZen;
+			if (!amount) continue;
+			if (amount < 0 || (price && price != amount)) return FALSE;
+			price = amount;
 		}
 	}
-
-	lpObj->Money -= NeedZen;
+	if (!eligible || lpObj->Money < price) return FALSE;
+	lpObj->Money -= price;
 	GCMoneySend(lpObj->m_Index, lpObj->Money);
-	return true;
+	return TRUE;
 }
 
 BOOL CQuestInfo::QuestClear(LPOBJ lpObj, int QuestIndex)

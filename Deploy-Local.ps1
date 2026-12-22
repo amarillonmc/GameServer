@@ -2,11 +2,13 @@
 param(
     [ValidateSet('Normal','Castle','Both')][string]$Variant='Both',
     [switch]$VerifyOnly,
-    [string]$Runtime=(Join-Path (Split-Path $PSScriptRoot -Parent) 'TTBuild/runtime')
+    [string]$Runtime=(Join-Path (Split-Path $PSScriptRoot -Parent) 'TTBuild/runtime'),
+    [switch]$RestartOnly
 )
 $ErrorActionPreference='Stop'
+if($RestartOnly -and $VerifyOnly){throw 'Use either -RestartOnly or -VerifyOnly'}
 $Runtime=(Resolve-Path -LiteralPath $Runtime).Path
-$bin=(Resolve-Path -LiteralPath (Join-Path $Runtime '../bin')).Path
+if(!$RestartOnly){$bin=(Resolve-Path -LiteralPath (Join-Path $Runtime '../bin')).Path}
 if(!('TitanLocalGSFrame' -as [type])){
 Add-Type -TypeDefinition @'
 using System;
@@ -105,11 +107,21 @@ foreach($mode in $variants){
     $port=if($castle){55909}else{55901}
     $dir=(Resolve-Path -LiteralPath (Join-Path $Runtime "server/$name")).Path
     $exe=Join-Path $dir "$name.exe"
-    $artifact=(Resolve-Path -LiteralPath (Join-Path $bin "$name.exe")).Path
-    $wanted=(Get-FileHash -LiteralPath $artifact).Hash
     $releaseEditor=Join-Path $Runtime '../../TitanServerStudio/bin/Release/TitanServerStudio.exe'
     $installedEditor=Join-Path $dir 'TitanServerStudio.exe'
     $running=Find-Instance $name $exe
+    if($RestartOnly){
+        # Re-read the shared data files without installing a new GS, editor or defaults.
+        if(!$running){throw "No running local instance of $name"}
+        $null=Check-Instance $running $role $dir $port
+        Stop-Instance $running $port
+        $env:TT_BIND_LOOPBACK='1'
+        $fresh=Start-Process -FilePath $exe -WorkingDirectory $dir -WindowStyle Hidden -PassThru
+        Check-Instance $fresh $role $dir $port
+        continue
+    }
+    $artifact=(Resolve-Path -LiteralPath (Join-Path $bin "$name.exe")).Path
+    $wanted=(Get-FileHash -LiteralPath $artifact).Hash
     $current=(Test-Path -LiteralPath $exe) -and ((Get-FileHash -LiteralPath $exe).Hash -eq $wanted)
     $current=$current -and (Test-Path -LiteralPath $installedEditor) -and (Test-Path -LiteralPath (Join-Path $dir 'TitanServerStudio.ini'))
     if($current -and (Test-Path -LiteralPath $releaseEditor)){

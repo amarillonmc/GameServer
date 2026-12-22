@@ -1434,7 +1434,7 @@ void JGPGetCharList(unsigned char * lpRecv)
 						case 5:
 						case 6:
 						{
-							if ( (TempInventory[8] & 0x04) == 0 )
+							if ( TempInventory[8] == 0x1FF || (TempInventory[8] & 0x04) == 0 )
 							{
 								if ( TempInventory[8] == 0x1FF )
 								{

@@ -3830,7 +3830,7 @@ BOOL CItemBagEx::DropRainItemEvent(int map, int x, int y)
 				//MapC[map].MonsterItemDrop(type, level, dur, x, y,
 				//	Option1, Option2, Option3, ExOption, 0, -1, 0, 0,0,0,0,0,0);
 		ItemSerialCreateSend(-1, map, x, y, type, level, dur,
-			Option1, Option2, Option3, 0, ExOption, 0);
+			Option1, Option2, Option3, -1, ExOption, 0);
 
 		ITEMBAG_DROP_LOG.Output("[Rain Item Event] Box ItemDrop : (%d)(%d/%d) Item:(%s)%d Level:%d op1:%d op2:%d op3:%d",
 			map, x, y, ItemAttribute[type].Name,

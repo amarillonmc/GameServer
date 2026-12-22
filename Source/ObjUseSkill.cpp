@@ -5627,7 +5627,7 @@ void CObjUseSkill::SkillRecallParty(int aIndex, int skill_level)
 	if(gMoveCommand.CheckMainToMove(lpObj) == 0)
 	{
 		char msg[255];
-		LocalizedNotice(1, 1249).SendTo(lpObj->m_Index);
+		LocalizedNotice(1, 1252).SendTo(lpObj->m_Index);
 		return;
 	}
 
@@ -5706,7 +5706,7 @@ void CObjUseSkill::SkillRecallParty(int aIndex, int skill_level)
 
 						char msg[255];
 
-						LocalizedNotice(1, 1251).SendTo(lpPartyObj->m_Index);
+						LocalizedNotice(1, 1243, lpPartyObj->SkillRecallParty_Time).SendTo(lpPartyObj->m_Index);
 						recallcount++;
 					}
 					else

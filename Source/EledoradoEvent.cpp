@@ -561,7 +561,14 @@ void CEledoradoEvent::End_Menual()
 
 
 
-//
+// Match the inclusive field and both goal rectangles from InitBattleSoccer.
+// The pitch is reserved even when no match is running at spawn time.
+static bool IsGoldenSoccerCell(int map, int x, int y)
+{
+	return map == 6 && ((x >= 54 && x <= 70 && y >= 141 && y <= 180) ||
+		(x >= 60 && x <= 64 && ((y >= 139 && y <= 140) || (y >= 181 && y <= 182))));
+}
+
 void CEledoradoEvent::RegenElDorado2(int Num)
 {
 	if(gIsEledorado2Event == TRUE && ReadConfig.S5E2 == TRUE)
@@ -575,13 +582,16 @@ void CEledoradoEvent::RegenElDorado2(int Num)
 		{
 			if ( gObj[n].Class == MobClass )
 			{
-				gObj[n].Live = TRUE;
 				MapNumber = gObj[n].MapNumber;
 
-				while ( gMSetBase.GetBoxPosition(MapNumber, 50, 50, 200, 200, gObj[n].X, gObj[n].Y) == 0 )
+				short x, y;
+				while (gMSetBase.GetBoxPosition(MapNumber, 50, 50, 200, 200, x, y) == 0 ||
+					IsGoldenSoccerCell(MapNumber, x, y))
 				{
-
 				}
+				gObj[n].X = x;
+				gObj[n].Y = y;
+				gObj[n].Live = TRUE;
 
 				this->m_BossElDorado2MapNumber[Num] = gObj[n].MapNumber;
 				this->m_BossElDorado2MapX[Num] = gObj[n].X;

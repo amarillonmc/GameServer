@@ -84,7 +84,7 @@ private:
 	int m_iTIME_MIN_OPEN;	// F8
 	int m_iTIME_MIN_PLAY;	// FC
 	int m_iTIME_MONSTER_TO_DEST;	// 100
-	int m_iTIME_TICK_COUNT;	// 104
+	DWORD m_iTIME_TICK_COUNT;	// 104
 	int m_iTIME_NOTIFY_COUNT;	// 108
 	BYTE m_iEVENT_STATE;	// 10C
 	BYTE m_iMOVE_RAND_SIZE;	// 110

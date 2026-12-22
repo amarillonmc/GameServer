@@ -5185,22 +5185,20 @@ LPITEM_ATTRIBUTE GetItemAttr(int item_num)
 }
 
 //Season 3 EP2 Third Wings Addition
+static bool UsesThirdWingOptions(int type)
+{
+#if (CRYSTAL_EDITION == 1)
+	if (type >= ITEMGET(12,200) && type <= ITEMGET(12,254))
+		return true;
+#endif
+	return (type >= ITEMGET(12,36) && type <= ITEMGET(12,40)) ||
+		type == ITEMGET(12,43) || type == ITEMGET(12,50);
+}
+
 BOOL CItem::CheckDamageReturnWing()
 {
-	if((this->m_Type < ITEMGET(12,36) || this->m_Type > ITEMGET(12,43)) || (this->m_Type == ITEMGET(12,41)) || (this->m_Type == ITEMGET(12,42)))
-	{
-		
-#if (CRYSTAL_EDITION == 1)
-		if(this->m_Type >= ITEMGET(12,200) && this->m_Type <= ITEMGET(12,254))
-		{
-		}else
-		{
-#endif
-			return FALSE;		
-#if (CRYSTAL_EDITION == 1)
-		}
-#endif
-	}
+	if (!UsesThirdWingOptions(this->m_Type))
+		return FALSE;
 
 	if ( this->m_Durability  < 1.0f )
 	{
@@ -5225,20 +5223,8 @@ BOOL CItem::CheckDamageReturnWing()
 
 BOOL CItem::CheckFullLifeRecoveryWing()
 {
-	if((this->m_Type < ITEMGET(12,36) || this->m_Type > ITEMGET(12,43)) || (this->m_Type == ITEMGET(12,41)) || (this->m_Type == ITEMGET(12,42)))
-	{
-		
-#if (CRYSTAL_EDITION == 1)
-		if(this->m_Type >= ITEMGET(12,200) && this->m_Type <= ITEMGET(12,254))
-		{
-		}else
-		{
-#endif
-		return FALSE;		
-#if (CRYSTAL_EDITION == 1)
-		}
-#endif
-	}
+	if (!UsesThirdWingOptions(this->m_Type))
+		return FALSE;
 
 	if ( this->m_Durability  < 1.0f )
 	{
@@ -5263,19 +5249,8 @@ BOOL CItem::CheckFullLifeRecoveryWing()
 
 BOOL CItem::CheckFullManaRecoveryWing()
 {
-	if((this->m_Type < ITEMGET(12,36) || this->m_Type > ITEMGET(12,43)) || (this->m_Type == ITEMGET(12,41)) || (this->m_Type == ITEMGET(12,42)))
-	{		
-#if (CRYSTAL_EDITION == 1)
-		if(this->m_Type >= ITEMGET(12,200) && this->m_Type <= ITEMGET(12,254))
-		{
-		}else
-		{
-#endif
-		return FALSE;		
-#if (CRYSTAL_EDITION == 1)
-		}
-#endif
-	}
+	if (!UsesThirdWingOptions(this->m_Type))
+		return FALSE;
 
 	if ( this->m_Durability  < 1.0f )
 	{
@@ -5300,19 +5275,8 @@ BOOL CItem::CheckFullManaRecoveryWing()
 
 BOOL CItem::CheckThirdWingsSuccessfulBlocking()
 {
-	if((this->m_Type < ITEMGET(12,36) || this->m_Type > ITEMGET(12,43)) || (this->m_Type == ITEMGET(12,41)) || (this->m_Type == ITEMGET(12,42)))
-	{		
-#if (CRYSTAL_EDITION == 1)
-		if(this->m_Type >= ITEMGET(12,200) && this->m_Type <= ITEMGET(12,254))
-		{
-		}else
-		{
-#endif
-		return FALSE;		
-#if (CRYSTAL_EDITION == 1)
-		}
-#endif
-	}
+	if (!UsesThirdWingOptions(this->m_Type))
+		return FALSE;
 
 	if ( this->m_Durability  < 1.0f )
 	{
